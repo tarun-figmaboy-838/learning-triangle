@@ -5843,7 +5843,7 @@ setOut(0);
 sides[index].group.classList.add('is-measuring');
 await playClassAnimation(group, 'is-arriving', reduced() ? 0 : 500);
 audio?.play('tapeOut', { seconds: 1.5 });
-await tween({ duration: reduced() ? 0 : 1500, ease: easings.mechanical, signal, onUpdate: setOut });
+await tween({ duration: reduced() ? 0 : 1500, ease: easings.mechanical, signal, onUpdate: (t) => setOut(length * t) });
 setOut(length);
 audio?.play('tapeLock');
 group.classList.add('is-locked');
