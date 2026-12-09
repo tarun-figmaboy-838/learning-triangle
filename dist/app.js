@@ -3870,8 +3870,8 @@ const ORIGIN = { x: 960, y: 0.72 * 1080 };
 const AT_BRIDGE = pose(540 - ORIGIN.y - BRIDGE.zoom * (BRIDGE.y - ORIGIN.y), 0, 0, BRIDGE.zoom, 960 - ORIGIN.x - BRIDGE.zoom * (BRIDGE.x - ORIGIN.x));
 const TALK_ZOOM = 1.1;
 const SPEAKERS = Object.freeze({
-builder: { tip: { x: 1058, y: 352 }, bottom: 160, tail: { at: 0.12, lean: -1 } },
-left: { tip: { x: 528, y: 445 }, bottom: 200, tail: { at: 0.88, lean: -1 } },
+builder: { tip: { x: 1052, y: 356 }, bottom: 160, tail: { at: 0.12, lean: -1 } },
+left: { tip: { x: 520, y: 442 }, bottom: 200, tail: { at: 0.88, lean: -1 } },
 right: { tip: { x: 1278, y: 438 }, bottom: 182, tail: { at: 0.12, lean: -1 } },
 });
 const bubbleAt = (who, zoom) => ({
@@ -5167,6 +5167,28 @@ if (inside(cx, cy)) return [vertices[i][0] + cx, vertices[i][1] + cy];
 const [cx, cy] = reach(bisector, (x, y) => offArc(x, y) && inside(x, y));
 return [vertices[i][0] + cx, vertices[i][1] + cy];
 }
+function boxInTriangle(vertices, at, hw, hh) {
+const [cx, cy] = vertices.reduce(([x, y], p) => [x + p[0] / 3, y + p[1] / 3], [0, 0]);
+for (let i = 0; i < 3; i += 1) {
+const a = vertices[i];
+const b = vertices[(i + 1) % 3];
+let n = [a[1] - b[1], b[0] - a[0]];
+const len = Math.hypot(n[0], n[1]) || 1;
+n = [n[0] / len, n[1] / len];
+if ((cx - a[0]) * n[0] + (cy - a[1]) * n[1] < 0) n = [-n[0], -n[1]];
+const reach = Math.abs(n[0]) * hw + Math.abs(n[1]) * hh;
+if ((at[0] - a[0]) * n[0] + (at[1] - a[1]) * n[1] < reach + 1) return false;
+}
+return true;
+}
+function outsideLabelPoint(vertices, i, text, fontSize) {
+const { bisector } = cornerFrame(vertices, i);
+const w = text.length * fontSize * 0.29 + 3;
+const h = fontSize * 0.5 + 2;
+const [vx, vy] = vertices[i];
+if (bisector[1] < -0.2) return [vx + (bisector[0] > 0 ? -1 : 1) * w * 0.55, vy + h + 6];
+return [vx - bisector[0] * (w + 10), vy - bisector[1] * (h + 12)];
+}
 function placeClearOfEachOther(vertices, points, texts, degrees, fontSize) {
 const half = (i) => [texts[i].length * fontSize * 0.29 + 3, fontSize * 0.5 + 2];
 const overlap = (i, j) => {
@@ -5257,6 +5279,9 @@ out.push({ kind: 'side', i, text, at: sideLabelPoint(vertices, i, gap) });
 if (labels === 'angles' || labels === 'both') {
 const texts = [0, 1, 2].map((i) => formatDeg(m.shownDeg[i]));
 const points = [0, 1, 2].map((i) => insideLabelPoint(vertices, i, { radius: (arcs || (square && m.rightAt === i)) ? radius : 0, fontSize: labelSize, text: texts[i] }));
+for (let i = 0; i < 3; i += 1) {
+if (!boxInTriangle(vertices, points[i], texts[i].length * labelSize * 0.29 + 2, labelSize * 0.5)) points[i] = outsideLabelPoint(vertices, i, texts[i], labelSize);
+}
 placeClearOfEachOther(vertices, points, texts, m.shownDeg, labelSize);
 for (let i = 0; i < 3; i += 1) out.push({ kind: 'angle', i, text: texts[i], at: points[i] });
 }
