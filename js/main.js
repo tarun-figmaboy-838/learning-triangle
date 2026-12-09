@@ -28,6 +28,7 @@ import { createHookScreen } from './screens/hook-screen.js';
 import { createLearningScreen } from './screens/learning-screen.js';
 import { createLearningEndScreen } from './screens/learning-end-screen.js';
 import { BOARD } from './learning/workshop-board.js';
+import { WIDGET_IMAGES } from './learning/workshop-widgets.js';
 import { LEARNING_SCREENS } from './learning/learning-content.js';
 
 /**
@@ -96,7 +97,7 @@ const CRITICAL_IMAGES = [
 /** The worktable the blueprint lies on (lossless): fetched while the title and the hook play, and only
  *  waited for, if it is still coming, when the lesson opens. Everything else in the lesson is SVG and CSS. */
 const LESSON_IMAGES = [
-  BOARD.backdrop, ...INTRO_IMAGES].map((src) => ({ key: src, src }));
+  BOARD.backdrop, ...INTRO_IMAGES, ...WIDGET_IMAGES].map((src) => ({ key: src, src }));
 
 function queryElements() {
   const byId = (id) => document.getElementById(id);
@@ -107,9 +108,10 @@ function queryElements() {
   };
 }
 
-function whenImageReady(image) {
+function whenImageReady(image, timeoutMs = 12000) {
   if (!image || (image.complete && image.naturalWidth)) return Promise.resolve();
   return new Promise((resolve) => {
+    setTimeout(resolve, timeoutMs);          // a stalled backdrop never holds the game (it shows when it lands)
     image.addEventListener('load', resolve, { once: true });
     image.addEventListener('error', () => { console.error('[assets] required asset failed to load:', image.currentSrc || image.src); resolve(); }, { once: true });
   });

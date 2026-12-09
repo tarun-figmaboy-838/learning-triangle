@@ -163,6 +163,10 @@
 @keyframes title-settle { 0% { transform: scale(1.08); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
 @keyframes title-sign-in { 0% { opacity: 0; transform: translateY(-36px); } 100% { opacity: 1; transform: none; } }
 @keyframes title-crew-idle { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 0.988) translateY(-2px); } }
-@keyframes title-play-in { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+@keyframes play-breathe { 0%, 100% { scale: 1; } 50% { scale: 1.045; } }
+@keyframes play-shine { 0%, 50% { background-position: 85% 0; } 80%, 100% { background-position: 10% 0; } }
+@keyframes play-shine-now { from { background-position: 85% 0; } to { background-position: 10% 0; } }
+@keyframes play-press { 0% { scale: 1; filter: drop-shadow(0 16px 20px rgba(12, 32, 60, 0.38)); } 28% { scale: 0.84 0.9; filter: drop-shadow(0 8px 10px rgba(12, 32, 60, 0.3)) brightness(1.05); } 62% { scale: 1.16; filter: drop-shadow(0 22px 24px rgba(12, 32, 60, 0.4)) brightness(1.25); } 100% { scale: 1.08; filter: drop-shadow(0 18px 22px rgba(12, 32, 60, 0.38)) brightness(1.1); } }
+@keyframes title-play-in { 0% { opacity: 0; transform: scale(0.5); } 100% { opacity: 1; transform: scale(1); } }
 @keyframes title-shimmer { from { background-position: 0 0; } to { background-position: 480px 0; } }
 @keyframes title-architect { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-0.8deg) translateY(-2px); } }

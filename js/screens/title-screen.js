@@ -1,4 +1,5 @@
-import { wait } from '../core/motion.js';
+import { wait, prefersReducedMotion } from '../core/motion.js';
+import { burst } from '../learning/workshop-juice.js';
 
 const TITLE = 'Bridge Builder';
 const LOGO = 'assets/images/ui/title-logo.webp';   // Figma AI game logo: chunky gold letters, navy outline, on a navy truss girder
@@ -62,10 +63,15 @@ export function createTitleScreen({ els, audio, voice, camera, builder, screenMa
         if (pressed) return;
         pressed = true;
         audio.unlock();
-        audio.play('uiTap');
+        audio.play('playStart');
         audio.startMusic();
         voice.unlock();
         voice.prefetch();
+        // Play pops: it squashes and springs, and gold sparkles fly off it (no ring), then the camera pushes in.
+        button.classList.add('is-pressed');
+        const at = [button.offsetLeft, button.offsetTop];          // its centre (it is placed by its centre)
+        burst(root, at, { count: 28, spread: 200, up: 0.75, size: 1.25, duration: 1050, colors: ['#ffc83d', '#ffb000', '#ffe27a', '#ffffff', '#2d69ad'] });
+        await wait(prefersReducedMotion() ? 0 : 420);
         audio.play('whoosh');
         // The camera pushes in on the empty slot in the bridge, then the site cross-fades to the live scene.
         root.classList.remove('is-entering');

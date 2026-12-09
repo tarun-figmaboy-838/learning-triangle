@@ -52,7 +52,13 @@ def split_cells(path, options=None):
     {"dup": {"3": 0}} replaces a bad frame with another one, {"flip": [0, 1]} mirrors frames drawn facing the
     other way."""
     options = options or {}
-    rgba = key_magenta(np.asarray(Image.open(path).convert("RGB")))
+    src = Image.open(path)
+    if src.mode == "RGBA" and (np.asarray(src)[..., 3] == 0).mean() > 0.2:
+        # Generated with a transparent background already: keep its own alpha (opaque parts come as 254).
+        rgba = np.asarray(src).copy()
+        rgba[..., 3] = np.where(rgba[..., 3] >= 250, 255, rgba[..., 3])
+    else:
+        rgba = key_magenta(np.asarray(src.convert("RGB")))
     h, w = rgba.shape[:2]
     cells = []
     for row in range(2):

@@ -78,14 +78,28 @@
 .title-mark__logo { display: block; width: 780px; height: auto; filter: drop-shadow(0 12px 18px rgba(12, 32, 60, 0.32)); }
 /* Play: a glossy gold button in a bolted navy steel ring (Figma AI, the logo's style), at the foot of the screen. */
 .start-button {
-  position: absolute; left: 960px; top: 932px; width: 220px; height: 231px; padding: 0; transform: translate(-50%, -50%);
+  position: absolute; left: 960px; top: 932px; width: 220px; height: 231px; padding: 0; translate: -50% -50%;   /* centred by `translate`, so every scale (hover, breathe, press) is about its own centre */
   border: 0; border-radius: 0; cursor: pointer; background: url("../assets/images/ui/play-button.webp") center / 100% 100% no-repeat;
   filter: drop-shadow(0 16px 20px rgba(12, 32, 60, 0.38));
   transition: transform var(--t-micro) var(--ease-out);
 }
-@media (hover: hover) { .start-button:hover { transform: translate(-50%, -50%) scale(1.05); } }
-.start-button:active { transform: translate(-50%, -50%) scale(0.95); }
-.start-button:focus-visible { outline: none; transform: translate(-50%, -50%) scale(1.05); }
+@media (hover: hover) { .start-button:hover { transform: scale(1.06); filter: drop-shadow(0 20px 22px rgba(12, 32, 60, 0.42)) brightness(1.08) saturate(1.08); } }
+.start-button:active { transform: scale(0.95); }
+/* Play is alive (never a ring): it breathes, and a glossy shine sweeps across its own shape now and then. */
+.start-button { animation: play-breathe 2.4s ease-in-out 0.3s infinite; }
+.start-button::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.62) 47%, rgba(255, 255, 255, 0.18) 53%, transparent 60%) no-repeat;
+  background-size: 300% 100%; background-position: 85% 0;
+  -webkit-mask: url("../assets/images/ui/play-button.webp") center / 100% 100% no-repeat;
+  mask: url("../assets/images/ui/play-button.webp") center / 100% 100% no-repeat;
+  animation: play-shine 3.6s ease-in-out 1.2s infinite;
+}
+/* Pressed: a squash, a spring past full size and a bright flash, then it steps aside for the push in. */
+.start-button.is-pressed { animation: play-press 420ms cubic-bezier(0.3, 0.9, 0.4, 1) both; }
+.start-button.is-pressed::after { animation: play-shine-now 420ms ease-out both; }
+@media (prefers-reduced-motion: reduce) { .start-button, .start-button::after, .start-button.is-pressed, .start-button.is-pressed::after { animation: none; } }
+.start-button:focus-visible { outline: none; transform: scale(1.05); }
 /* Entry: the site settles, the wordmark drops in, the builder and Play follow. */
 .title-scene.is-entering .title-scene__view { animation: title-settle 1400ms var(--ease-out) both; }
 .title-scene.is-entering .title-mark { animation: title-sign-in 700ms var(--ease-out) 250ms both; }
@@ -93,7 +107,7 @@
 /* Play: the camera pushes in on the empty slot; the wordmark and Play step aside (the crew stay in the scene). */
 .title-scene.is-pushing .title-scene__view { transform: scale(1.6); transition: transform 1100ms cubic-bezier(0.55, 0, 0.25, 1); }
 .title-scene.is-pushing .title-mark { opacity: 0; transform: translateY(-40px); transition: opacity 400ms, transform 500ms var(--ease-in); }
-.title-scene.is-pushing .start-button { opacity: 0; transform: translate(-50%, -50%) scale(0.6); transition: opacity 260ms, transform 300ms var(--ease-in); }
+.title-scene.is-pushing .start-button { opacity: 0; transform: scale(0.6); transition: opacity 260ms, transform 300ms var(--ease-in); }
 .title-scene.is-leaving { opacity: 0; }
 
 /* ?dev=1: the developer panel at the foot of the stage (hidden from learners). */
