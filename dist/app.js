@@ -1926,11 +1926,11 @@ const x1 = w - s / 2;
 const y1 = h - s / 2;
 const L = tail.len ? Math.max(BUBBLE.tailLenMin, tail.len) : lim(h * BUBBLE.tailLen, BUBBLE.tailLenMin, BUBBLE.tailLenMax);
 const bw = Math.min(BUBBLE.tailBaseMax, w * BUBBLE.tailBase, L * 0.8, tail.len ? 54 : Infinity);
-const lean = tail.lean < 0 ? -1 : 1;
+const lean = (tail.dx ?? tail.lean) < 0 ? -1 : 1;
 const cx = lim(tail.at * w, r + bw / 2 + 6, w - r - bw / 2 - 6);
 const b0 = cx - bw / 2;
 const b1 = cx + bw / 2;
-const tipX = cx + lean * bw * 0.62;
+const tipX = cx + (tail.dx ?? lean * bw * 0.62);
 const tipY = y1 + L;
 let d = `M${f(x0 + r)} ${f(y0)} H${f(x1 - r)} A${f(r)} ${f(r)} 0 0 1 ${f(x1)} ${f(y0 + r)} `
 + `V${f(y1 - r)} A${f(r)} ${f(r)} 0 0 1 ${f(x1 - r)} ${f(y1)} `;
@@ -2956,7 +2956,7 @@ revealWords(element, text, typingMs, focus, { times: spoken.clipId ? VO_WORD_TIM
 return spoken.finished;
 }
 return {
-showBubble(text, { anchor, speaker = 'builder', tail = { at: 0.12, lean: -1 }, className = '' } = {}) {
+showBubble(text, { anchor, speaker = 'builder', tail = { at: 0.12, lean: -1 }, className = '', minTop = 24 } = {}) {
 this.hideBubble({ instant: true });
 bubbleEl = document.createElement('div');
 bubbleEl.className = `speech-bubble ${className || 'speech-bubble--cab'}`;
@@ -2965,12 +2965,12 @@ overlaysEl.appendChild(bubbleEl);
 const finished = speakAndType(bubbleEl.querySelector('.speech-bubble__text'), text, { speaker });
 hugWords(bubbleEl, bubbleEl.querySelector('.speech-bubble__text'));
 const shape = anchor && tail.bottom != null
-? { ...tail, len: anchor.y - Math.max(tail.bottom, 24 + bubbleEl.offsetHeight) }
+? { ...tail, len: anchor.y - Math.max(tail.bottom, minTop + bubbleEl.offsetHeight) }
 : tail;
 const tip = fitBubble(bubbleEl.querySelector('.speech-bubble__shape'), bubbleEl, shape);
 if (anchor) {
 bubbleEl.style.left = `${Math.round(anchor.x - tip[0])}px`;
-bubbleEl.style.top = `${Math.round(Math.max(24, anchor.y - tip[1]))}px`;
+bubbleEl.style.top = `${Math.round(Math.max(minTop, anchor.y - tip[1]))}px`;
 bubbleEl.style.transformOrigin = `${Math.round(tip[0])}px ${Math.round(tip[1])}px`;
 }
 playClassAnimation(bubbleEl, 'is-entering', 620);
@@ -3868,17 +3868,12 @@ const OVERHEAD = pose(-257, 0, 0, 1.9, 4);
 const BRIDGE = { x: 933, y: 168, zoom: 2.2 };
 const ORIGIN = { x: 960, y: 0.72 * 1080 };
 const AT_BRIDGE = pose(540 - ORIGIN.y - BRIDGE.zoom * (BRIDGE.y - ORIGIN.y), 0, 0, BRIDGE.zoom, 960 - ORIGIN.x - BRIDGE.zoom * (BRIDGE.x - ORIGIN.x));
-const TALK_ZOOM = 1.1;
 const SPEAKERS = Object.freeze({
-builder: { tip: { x: 1030, y: 366 }, bottom: 160, tail: { at: 0.12, lean: -1 } },
-left: { tip: { x: 496, y: 435 }, bottom: 200, tail: { at: 0.88, lean: -1 } },
-right: { tip: { x: 1306, y: 442 }, bottom: 178, tail: { at: 0.88, lean: 1 } },
+builder: { tip: { x: 1032, y: 196 }, tail: { at: 0.12, lean: -1, dx: -45 } },
+left: { tip: { x: 360, y: 207 }, tail: { at: 0.5, lean: -1 } },
+right: { tip: { x: 1455, y: 197 }, tail: { at: 0.5, lean: -1 } },
 });
-const bubbleAt = (who, zoom) => ({
-anchor: atZoom(who.tip, zoom),
-tail: { ...who.tail, bottom: atZoom({ x: 0, y: who.bottom }, zoom).y },
-className: 'speech-bubble--huddle',
-});
+const bubbleAt = (who, zoom) => ({ anchor: atZoom(who.tip, zoom), tail: who.tail, className: 'speech-bubble--huddle', minTop: 8 });
 const TALK_PUSH = { zoom: 1.06, ms: 14000 };
 const atZoom = (p, zoom) => ({ x: Math.round(ORIGIN.x + zoom * (p.x - ORIGIN.x)), y: Math.round(ORIGIN.y + zoom * (p.y - ORIGIN.y)) });
 function mountHuddle({ hostEl, beforeEl = null, audio, signal, className = '' }) {
@@ -3927,8 +3922,8 @@ await wait(30, both);
 layer.classList.add('is-on');
 audio?.play?.('whoosh');
 const talking = lines.length && say;
-const push = reduced ? null : rig.animate([{ transform: pose(0, 0, 0, 1) }, { transform: pose(0, 0, 0, TALK_PUSH.zoom) }],
-{ duration: talking ? TALK_PUSH.ms : HUDDLE_MS, easing: talking ? 'linear' : 'ease-in-out', fill: 'forwards' });
+const push = reduced || talking ? null : rig.animate([{ transform: pose(0, 0, 0, 1) }, { transform: pose(0, 0, 0, TALK_PUSH.zoom) }],
+{ duration: HUDDLE_MS, easing: 'ease-in-out', fill: 'forwards' });
 if (push) huddle.animations.push(push);
 const zoomNow = () => (push ? 1 + (TALK_PUSH.zoom - 1) * Math.min(1, (push.currentTime ?? 0) / push.effect.getTiming().duration) : 1);
 if (talking) {
@@ -3943,7 +3938,7 @@ await wait(reduced ? 1600 : HUDDLE_MS, both);
 }
 if (!reduced) {
 const from = pose(0, 0, 0, zoomNow());
-push.pause();
+push?.pause();
 audio?.play?.('whoosh');
 layer.classList.add('is-flying');
 const arc = run(rig, [
@@ -4004,10 +3999,7 @@ await wait(800, both);
 covered = onCovered?.();
 }
 await covered;
-const talk = reduced ? null : rig.animate([{ transform: EYE_LEVEL }, { transform: pose(0, 0, 0, TALK_ZOOM) }],
-{ duration: 5200, easing: 'linear', fill: 'forwards' });
-if (talk) huddle.animations.push(talk);
-const zoomNow = () => (talk ? 1.05 + (TALK_ZOOM - 1.05) * Math.min(1, (talk.currentTime ?? 0) / 5200) : 1);
+const zoomNow = () => (reduced ? 1 : 1.05);
 await Promise.race([wait(500, both), huddle.aborted]);
 await Promise.race([say?.(line, { ...bubbleAt(SPEAKERS.builder, zoomNow()), speaker: 'builder' }), huddle.aborted]);
 await Promise.race([wait(400, both), huddle.aborted]);
@@ -4015,7 +4007,6 @@ if (!reduced) {
 audio?.play?.('whoosh');
 layer.classList.add('is-flying');
 const from = pose(0, 0, 0, zoomNow());
-talk.pause();
 const push = run(rig, [
 { transform: from, filter: 'blur(0px)' },
 { transform: AT_BRIDGE, filter: 'blur(2px)' },
@@ -7272,7 +7263,13 @@ return;
 const room = roomOf(screen);
 prepared = 'new';
 const shown = canvas.visible.sides;
-const keepable = screen.keep && shown && (!screen.requires || classificationOf(screen.requires) === screen.requires);
+const sameShape = () => {
+const lengths = (p) => [0, 1, 2].map((i) => Math.hypot(p[(i + 1) % 3][0] - p[i][0], p[(i + 1) % 3][1] - p[i][1])).sort((x, y) => x - y);
+const want = lengths(layoutFromSpec(screen.triangle, { ...WORLD_CENTRE, pxPerCm: canvas.pxPerCm }));
+const have = lengths(canvas.points);
+return want.every((v, i) => Math.abs(v - have[i]) <= Math.max(2, v * 0.02));
+};
+const keepable = screen.keep && shown && (screen.requires ? classificationOf(screen.requires) === screen.requires : sameShape());
 if (keepable && screen.kind === 'drag' && screen.goal) {
 const shapeK = cameraFor(room, canvas.points, screen).k;
 const goalK = cameraFor(room, framed(screen, canvas.points), screen).k;
