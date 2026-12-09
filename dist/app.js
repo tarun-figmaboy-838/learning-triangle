@@ -1924,8 +1924,8 @@ const x0 = s / 2;
 const y0 = s / 2;
 const x1 = w - s / 2;
 const y1 = h - s / 2;
-const L = lim(h * BUBBLE.tailLen, BUBBLE.tailLenMin, BUBBLE.tailLenMax);
-const bw = Math.min(BUBBLE.tailBaseMax, w * BUBBLE.tailBase, L * 0.8);
+const L = tail.len ? Math.max(BUBBLE.tailLenMin, tail.len) : lim(h * BUBBLE.tailLen, BUBBLE.tailLenMin, BUBBLE.tailLenMax);
+const bw = Math.min(BUBBLE.tailBaseMax, w * BUBBLE.tailBase, L * 0.8, tail.len ? 54 : Infinity);
 const lean = tail.lean < 0 ? -1 : 1;
 const cx = lim(tail.at * w, r + bw / 2 + 6, w - r - bw / 2 - 6);
 const b0 = cx - bw / 2;
@@ -2956,22 +2956,25 @@ revealWords(element, text, typingMs, focus, { times: spoken.clipId ? VO_WORD_TIM
 return spoken.finished;
 }
 return {
-showBubble(text, { anchor } = {}) {
+showBubble(text, { anchor, speaker = 'builder', tail = { at: 0.12, lean: -1 }, className = '' } = {}) {
 this.hideBubble({ instant: true });
 bubbleEl = document.createElement('div');
-bubbleEl.className = 'speech-bubble speech-bubble--cab';
+bubbleEl.className = `speech-bubble ${className || 'speech-bubble--cab'}`;
 bubbleEl.innerHTML = '<svg class="speech-bubble__shape" aria-hidden="true"><path class="speech-bubble__face"/></svg><p class="speech-bubble__text"></p>';
 overlaysEl.appendChild(bubbleEl);
-const finished = speakAndType(bubbleEl.querySelector('.speech-bubble__text'), text, { speaker: 'builder' });
+const finished = speakAndType(bubbleEl.querySelector('.speech-bubble__text'), text, { speaker });
 hugWords(bubbleEl, bubbleEl.querySelector('.speech-bubble__text'));
-const tip = fitBubble(bubbleEl.querySelector('.speech-bubble__shape'), bubbleEl, { at: 0.12, lean: -1 });
+const shape = anchor && tail.bottom != null
+? { ...tail, len: anchor.y - Math.max(tail.bottom, 24 + bubbleEl.offsetHeight) }
+: tail;
+const tip = fitBubble(bubbleEl.querySelector('.speech-bubble__shape'), bubbleEl, shape);
 if (anchor) {
 bubbleEl.style.left = `${Math.round(anchor.x - tip[0])}px`;
 bubbleEl.style.top = `${Math.round(Math.max(24, anchor.y - tip[1]))}px`;
 bubbleEl.style.transformOrigin = `${Math.round(tip[0])}px ${Math.round(tip[1])}px`;
 }
 playClassAnimation(bubbleEl, 'is-entering', 620);
-builder?.talkUntil(finished);
+if (speaker === 'builder') builder?.talkUntil(finished);
 return { element: bubbleEl, finished };
 },
 async hideBubble({ instant = false } = {}) {
@@ -3865,8 +3868,19 @@ const OVERHEAD = pose(-257, 0, 0, 1.9, 4);
 const BRIDGE = { x: 933, y: 168, zoom: 2.2 };
 const ORIGIN = { x: 960, y: 0.72 * 1080 };
 const AT_BRIDGE = pose(540 - ORIGIN.y - BRIDGE.zoom * (BRIDGE.y - ORIGIN.y), 0, 0, BRIDGE.zoom, 960 - ORIGIN.x - BRIDGE.zoom * (BRIDGE.x - ORIGIN.x));
-const BUILDER_MOUTH = { x: 958, y: 371 };
 const TALK_ZOOM = 1.1;
+const SPEAKERS = Object.freeze({
+builder: { tip: { x: 1058, y: 352 }, bottom: 160, tail: { at: 0.12, lean: -1 } },
+left: { tip: { x: 528, y: 445 }, bottom: 200, tail: { at: 0.88, lean: -1 } },
+right: { tip: { x: 1278, y: 438 }, bottom: 182, tail: { at: 0.12, lean: -1 } },
+});
+const bubbleAt = (who, zoom) => ({
+anchor: atZoom(who.tip, zoom),
+tail: { ...who.tail, bottom: atZoom({ x: 0, y: who.bottom }, zoom).y },
+className: 'speech-bubble--huddle',
+});
+const TALK_PUSH = { zoom: 1.06, ms: 14000 };
+const atZoom = (p, zoom) => ({ x: Math.round(ORIGIN.x + zoom * (p.x - ORIGIN.x)), y: Math.round(ORIGIN.y + zoom * (p.y - ORIGIN.y)) });
 function mountHuddle({ hostEl, beforeEl = null, audio, signal, className = '' }) {
 const layer = document.createElement('div');
 layer.className = `ws-intro ${className}`.trim();
@@ -3902,7 +3916,7 @@ skip.abort();
 }, { once: true });
 return huddle;
 }
-async function playWorkshopIntro({ hostEl, audio, signal, onOverhead }) {
+async function playWorkshopIntro({ hostEl, audio, signal, lines = [], say, hush, onOverhead }) {
 const huddle = mountHuddle({ hostEl, audio, signal });
 const { layer, rig, run } = huddle;
 const both = huddle.signal;
@@ -3912,15 +3926,28 @@ try {
 await wait(30, both);
 layer.classList.add('is-on');
 audio?.play?.('whoosh');
-if (reduced) {
-await wait(1600, both);
+const talking = lines.length && say;
+const push = reduced ? null : rig.animate([{ transform: pose(0, 0, 0, 1) }, { transform: pose(0, 0, 0, TALK_PUSH.zoom) }],
+{ duration: talking ? TALK_PUSH.ms : HUDDLE_MS, easing: talking ? 'linear' : 'ease-in-out', fill: 'forwards' });
+if (push) huddle.animations.push(push);
+const zoomNow = () => (push ? 1 + (TALK_PUSH.zoom - 1) * Math.min(1, (push.currentTime ?? 0) / push.effect.getTiming().duration) : 1);
+if (talking) {
+await Promise.race([wait(reduced ? 300 : 700, both), huddle.aborted]);
+for (const { speaker, text } of lines) {
+const who = SPEAKERS[speaker] ?? SPEAKERS.builder;
+await Promise.race([say(text, { ...bubbleAt(who, zoomNow()), speaker: speaker === 'builder' ? 'builder' : 'crew' }), huddle.aborted]);
+await Promise.race([wait(220, both), huddle.aborted]);
+}
 } else {
-run(rig, [{ transform: pose(0, 0, 0, 1) }, { transform: EYE_LEVEL }], { duration: HUDDLE_MS, easing: 'ease-in-out' });
-await wait(HUDDLE_MS, both);
+await wait(reduced ? 1600 : HUDDLE_MS, both);
+}
+if (!reduced) {
+const from = pose(0, 0, 0, zoomNow());
+push.pause();
 audio?.play?.('whoosh');
 layer.classList.add('is-flying');
 const arc = run(rig, [
-{ transform: EYE_LEVEL, filter: 'blur(0px)' },
+{ transform: from, filter: 'blur(0px)' },
 { transform: RISING, filter: 'blur(0px)', offset: 0.45 },
 { transform: OVERHEAD, filter: 'blur(3px)' },
 ], { duration: ARC_MS, easing: 'cubic-bezier(0.45, 0.05, 0.3, 1)' });
@@ -3930,6 +3957,7 @@ layer.classList.add('is-leaving');
 await Promise.race([arc, huddle.aborted]);
 }
 } catch (error) {
+hush?.();
 if (!huddle.skipped && signal?.aborted) {
 huddle.cleanup();
 throw error;
@@ -3976,18 +4004,20 @@ await wait(800, both);
 covered = onCovered?.();
 }
 await covered;
-if (!reduced) run(rig, [{ transform: EYE_LEVEL }, { transform: pose(0, 0, 0, TALK_ZOOM) }], { duration: 5200, easing: 'ease-in-out' });
-const mouth = reduced ? BUILDER_MOUTH : {
-x: ORIGIN.x + TALK_ZOOM * (BUILDER_MOUTH.x - ORIGIN.x), y: ORIGIN.y + TALK_ZOOM * (BUILDER_MOUTH.y - ORIGIN.y),
-};
+const talk = reduced ? null : rig.animate([{ transform: EYE_LEVEL }, { transform: pose(0, 0, 0, TALK_ZOOM) }],
+{ duration: 5200, easing: 'linear', fill: 'forwards' });
+if (talk) huddle.animations.push(talk);
+const zoomNow = () => (talk ? 1.05 + (TALK_ZOOM - 1.05) * Math.min(1, (talk.currentTime ?? 0) / 5200) : 1);
 await Promise.race([wait(500, both), huddle.aborted]);
-await Promise.race([say?.(line, mouth), huddle.aborted]);
+await Promise.race([say?.(line, { ...bubbleAt(SPEAKERS.builder, zoomNow()), speaker: 'builder' }), huddle.aborted]);
 await Promise.race([wait(400, both), huddle.aborted]);
 if (!reduced) {
 audio?.play?.('whoosh');
 layer.classList.add('is-flying');
+const from = pose(0, 0, 0, zoomNow());
+talk.pause();
 const push = run(rig, [
-{ transform: pose(0, 0, 0, TALK_ZOOM), filter: 'blur(0px)' },
+{ transform: from, filter: 'blur(0px)' },
 { transform: AT_BRIDGE, filter: 'blur(2px)' },
 ], { duration: ON_TO_SITE_MS, easing: 'cubic-bezier(0.55, 0, 0.7, 0.45)' });
 await Promise.race([wait(ON_TO_SITE_MS * 0.4, both), huddle.aborted]);
@@ -4283,6 +4313,12 @@ enter: "Let's explore triangles!",
 leave: "You're ready!",
 wrapUp: "The plan is ready. Now let's build the bridge!",
 },
+huddle: Object.freeze([
+Object.freeze({ speaker: 'builder', text: "Here's the plan for our bridge, team." }),
+Object.freeze({ speaker: 'left', text: "Wow, it's full of triangles!" }),
+Object.freeze({ speaker: 'right', text: 'Are all the triangles the same?' }),
+Object.freeze({ speaker: 'builder', text: "No! Let's study them on the blueprint." }),
+]),
 check: 'Check',
 continue: 'Continue',
 praise: Object.freeze(['Great job!', 'Amazing work!']),
@@ -8346,6 +8382,13 @@ els.crane.classList.add('is-away');
 els.platform.classList.add('is-away');
 await playWorkshopIntro({
 hostEl: els.workshop, audio, signal: scope.signal,
+lines: LEARNING_COPY.huddle,
+say: async (text, options) => {
+const line = feedback.showBubble(text, options);
+await line.finished;
+await feedback.hideBubble();
+},
+hush: () => { voice.stop(); feedback.hideBubble({ instant: true }); },
 onOverhead: async ({ settle }) => {
 await enterWorkshop({ settle, under: true });
 board.ready();
@@ -8370,8 +8413,8 @@ await board.lower({ signal: scope.signal });
 await playWorkshopOutro({
 hostEl: els.stage, beforeEl: els.hud, tableEl: backdrop, audio, signal: scope.signal,
 line: LEARNING_COPY.beaver.wrapUp,
-say: async (text, anchor) => {
-const line = feedback.showBubble(text, { anchor });
+say: async (text, options) => {
+const line = feedback.showBubble(text, options);
 await line.finished;
 await feedback.hideBubble();
 },
