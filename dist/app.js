@@ -5716,10 +5716,11 @@ const lightTimers = new Set();
 function queueLight(key, duration, run) {
 if (reduced()) return;
 const now = performance.now();
-if ((lightKeys.get(key) ?? 0) > now) return;
+const keys = Array.isArray(key) ? key : [key];
+if (keys.every((k) => (lightKeys.get(k) ?? 0) > now)) return;
 const start = Math.max(now, lightsFreeAt);
 lightsFreeAt = start + duration;
-lightKeys.set(key, lightsFreeAt);
+keys.forEach((k) => lightKeys.set(k, lightsFreeAt));
 const timer = setTimeout(() => {
 lightTimers.delete(timer);
 runningUntil = performance.now() + duration;
@@ -5743,6 +5744,16 @@ queueLight(`side${index}`, duration, () => {
 const [a, b] = isClockwise() ? [points[index], points[(index + 1) % 3]] : [points[(index + 1) % 3], points[index]];
 runTrace(svgEl('line', { class: 'ws-trace', x1: fmt(a[0]), y1: fmt(a[1]), x2: fmt(b[0]), y2: fmt(b[1]), pathLength: 1 }), duration);
 playClassAnimation(sideLabels[index].group, 'is-pulse', 700);
+});
+}
+function traceSidesTogether(indices, { duration = TRACE_SIDE_MS } = {}) {
+if (!indices.length) return;
+queueLight(indices.map((i) => `side${i}`), duration, () => {
+for (const index of indices) {
+const [a, b] = isClockwise() ? [points[index], points[(index + 1) % 3]] : [points[(index + 1) % 3], points[index]];
+runTrace(svgEl('line', { class: 'ws-trace', x1: fmt(a[0]), y1: fmt(a[1]), x2: fmt(b[0]), y2: fmt(b[1]), pathLength: 1 }), duration);
+playClassAnimation(sideLabels[index].group, 'is-pulse', 700);
+}
 });
 }
 function traceAngle(index, { duration = TRACE_CORNER_MS } = {}) {
@@ -6086,11 +6097,12 @@ clearTones() {
 for (const el of [...sides, ...sideLabels]) delete el.group.dataset.tone;
 },
 traceMs: Object.freeze({ side: TRACE_SIDE_MS, corner: TRACE_CORNER_MS }),
-emphasiseSides(indices) {
+emphasiseSides(indices, { together = false } = {}) {
 sides.forEach((s, i) => s.group.classList.toggle('is-emphasis', indices.includes(i)));
 sideLabels.forEach((l, i) => l.group.classList.toggle('is-emphasis', indices.includes(i)));
 tri.classList.toggle('is-focusing', indices.length > 0);
-clockwise(indices).forEach((i) => traceSide(i));
+if (together) traceSidesTogether(indices);
+else clockwise(indices).forEach((i) => traceSide(i));
 },
 emphasiseAngles(indices) {
 angles.forEach((a, i) => angleClass(a, 'is-emphasis', indices.includes(i)));
@@ -7353,6 +7365,7 @@ setTimeout(() => audio.play('sparkle'), reduced() ? 0 : 600);
 }
 const optionEl = (options, text) => [...options.element.querySelectorAll('.ws-option')].find((b) => b.textContent.trim() === text);
 async function pulseLabelsInOrder(indices, gapMs = canvas.traceMs.side + 80) {
+gapMs = Math.max(gapMs, canvas.traceMs.side + 80);
 for (const i of indices) {
 canvas.pulseSide(i);
 canvas.pulseSideLabel(i);
@@ -7361,6 +7374,7 @@ await pause(gapMs);
 }
 }
 async function pulseAnglesInOrder(indices, gapMs = canvas.traceMs.corner + 80) {
+gapMs = Math.max(gapMs, canvas.traceMs.corner + 80);
 for (const i of indices) {
 canvas.pulseAngle(i);
 audio.play('bloop');
@@ -7372,7 +7386,7 @@ async function reinforce(kind) {
 const m = canvas.measured;
 if (kind === 'sides') await pulseLabelsInOrder(SIDE_ORDER);
 else if (kind === 'angles') await pulseAnglesInOrder(CORNER_ORDER);
-else if (kind === 'equalSides') { canvas.emphasiseSides(equalSideIndices()); await pulseLabelsInOrder(equalSideIndices()); }
+else if (kind === 'equalSides') { canvas.emphasiseSides(equalSideIndices(), { together: true }); audio.play('bloop'); await pause(canvas.traceMs.side + 80); }
 else if (kind === 'rightAngle' && m.rightAt >= 0) { canvas.emphasiseAngles([m.rightAt]); await pulseAnglesInOrder([m.rightAt]); }
 else if (kind === 'obtuseAngle' && m.obtuseAt >= 0) { canvas.emphasiseAngles([m.obtuseAt]); await pulseAnglesInOrder([m.obtuseAt]); }
 await pause(200);
@@ -7488,8 +7502,9 @@ stopGhost();
 async function showGoal(goal, gapMs = 320) {
 const m = canvas.measured;
 if (goal === 'isosceles' || goal === 'equilateral') {
-canvas.emphasiseSides(equalSideIndices());
-await pulseLabelsInOrder(equalSideIndices(), gapMs);
+canvas.emphasiseSides(equalSideIndices(), { together: true });
+audio.play('bloop');
+await pause(Math.max(gapMs, canvas.traceMs.side + 80));
 } else if (goal === 'right' && m.rightAt >= 0) {
 canvas.emphasiseAngles([m.rightAt]);
 await pulseAnglesInOrder([m.rightAt], gapMs);
@@ -7620,7 +7635,6 @@ canvas.clearEmphasis();
 let comparing = Promise.resolve();
 const spoken = board.narrate(screen.narration, { focus: screen.focus, cues: [
 { phrase: 'All three angles', run: () => { comparing = eachAngle(); } },
-{ phrase: 'acute', run: () => canvas.emphasiseAngles([0, 1, 2]) },
 ] });
 setState('NARRATING');
 await withSignal(spoken.finished, signal());
@@ -7668,9 +7682,9 @@ await pause(canvas.traceMs.side + 80);
 }
 }
 if (screen.highlightEqual) {
-const equal = equalSideIndices();
-canvas.emphasiseSides(equal);
-await pulseLabelsInOrder(equal);
+canvas.emphasiseSides(equalSideIndices(), { together: true });
+audio.play('bloop');
+await pause(canvas.traceMs.side + 80);
 }
 if (screen.highlightAngles) {
 const which = screen.highlightAngles === 'right' ? [m.rightAt] : screen.highlightAngles === 'obtuse' ? [m.obtuseAt] : screen.highlightAngles;
@@ -7950,7 +7964,7 @@ await reinforce(question.reinforce);
 if (screen.success) {
 const m = canvas.measured;
 const cues = [];
-if (screen.success.cues?.sides) cues.push({ phrase: screen.success.cues.sides, run: () => { canvas.emphasiseSides([0, 1, 2]); dock.pulse(0); } });
+if (screen.success.cues?.sides) cues.push({ phrase: screen.success.cues.sides, run: () => { canvas.emphasiseSides(m.equalSides.some(Boolean) ? equalSideIndices() : [0, 1, 2], { together: true }); dock.pulse(0); } });
 if (screen.success.cues?.angles) cues.push({ phrase: screen.success.cues.angles, run: () => { canvas.clearEmphasis(); if (m.obtuseAt >= 0) canvas.emphasiseAngles([m.obtuseAt]); else if (m.rightAt >= 0) canvas.emphasiseAngles([m.rightAt]); dock.pulse(1); } });
 if (screen.id.startsWith('CFU') && !assisted) checkpointCheer();
 await narrate(screen.success.narration, { tone: 'correct', cues });
@@ -7967,7 +7981,7 @@ const box = viewBox();
 await dock.moveTo({ left: Math.round(box.cx), top: Math.round(Math.min(VIEW.height - 58, box.bottom + belowLabels())) }, { row: true });
 const m = canvas.measured;
 await narrate(screen.narration, { focus: screen.focus, cues: [
-{ phrase: screen.cues.sides, run: () => { canvas.clearEmphasis(); canvas.emphasiseSides(equalSideIndices()); equalSideIndices().forEach((i) => canvas.pulseSideLabel(i)); dock.pulse(0); audio.play('bloop'); } },
+{ phrase: screen.cues.sides, run: () => { canvas.clearEmphasis(); canvas.emphasiseSides(equalSideIndices(), { together: true }); dock.pulse(0); audio.play('bloop'); } },
 { phrase: screen.cues.angles, run: () => { canvas.clearEmphasis(); if (m.rightAt >= 0) { canvas.emphasiseAngles([m.rightAt]); canvas.pulseAngle(m.rightAt); } dock.pulse(1); audio.play('bloop'); } },
 ] });
 await pause(400);
