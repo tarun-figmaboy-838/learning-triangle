@@ -4996,27 +4996,37 @@ const { cmPointsFromSpec, layoutFromSpec, measure, formatDeg, PX_PER_CM } = __re
 const { svgEl, fmt, sideLabelPoint, arcPath, squarePoints, tickSegment, outwardNormal, cornerFrame, valueHues } = __require('js/learning/triangle-draw.js');
 const MAX_SCALE = PX_PER_CM * 0.78;
 function insideLabelPoint(vertices, i, { radius, fontSize, text = '00°' }) {
-const { u, w, bisector } = cornerFrame(vertices, i);
+const { u, w, theta, bisector } = cornerFrame(vertices, i);
 const hw = text.length * fontSize * 0.29 + 2;
 const hh = fontSize * 0.5;
 const arcGap = radius > 0 ? fontSize * 0.3 : 0;
-const sideGap = 0;
+const sideGap = fontSize * 0.12;
 const inward = (dir, other) => { const n = [-dir[1], dir[0]]; return n[0] * other[0] + n[1] * other[1] > 0 ? n : [-n[0], -n[1]]; };
 const normals = [inward(u, w), inward(w, u)];
 const corners = [[-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh]];
-const clearAt = (d) => {
-const cx = bisector[0] * d;
-const cy = bisector[1] * d;
-if (Math.hypot(Math.max(0, Math.abs(cx) - hw), Math.max(0, Math.abs(cy) - hh)) < radius + arcGap) return false;
-return normals.every((n) => Math.min(...corners.map(([ox, oy]) => (cx + ox) * n[0] + (cy + oy) * n[1])) >= sideGap);
-};
+const offArc = (cx, cy) => Math.hypot(Math.max(0, Math.abs(cx) - hw), Math.max(0, Math.abs(cy) - hh)) >= radius + arcGap;
+const inside = (cx, cy) => normals.every((n) => Math.min(...corners.map(([ox, oy]) => (cx + ox) * n[0] + (cy + oy) * n[1])) >= sideGap);
+const reach = (dir, ok) => {
 let lo = 0;
 let hi = (radius + fontSize) * 10;
 for (let step = 0; step < 28; step += 1) {
 const mid = (lo + hi) / 2;
-if (clearAt(mid)) hi = mid; else lo = mid;
+if (ok(dir[0] * mid, dir[1] * mid)) hi = mid; else lo = mid;
 }
-return [vertices[i][0] + bisector[0] * hi, vertices[i][1] + bisector[1] * hi];
+return [dir[0] * hi, dir[1] * hi];
+};
+const base = Math.atan2(bisector[1], bisector[0]);
+const limit = theta / 2 - 0.05;
+const STEP = Math.PI / 90;
+for (let k = 0; k * STEP <= limit; k += 1) {
+for (const sign of k === 0 ? [1] : [1, -1]) {
+const phi = base + sign * k * STEP;
+const [cx, cy] = reach([Math.cos(phi), Math.sin(phi)], offArc);
+if (inside(cx, cy)) return [vertices[i][0] + cx, vertices[i][1] + cy];
+}
+}
+const [cx, cy] = reach(bisector, (x, y) => offArc(x, y) && inside(x, y));
+return [vertices[i][0] + cx, vertices[i][1] + cy];
 }
 function placeClearOfEachOther(vertices, points, texts, degrees, fontSize) {
 const half = (i) => [texts[i].length * fontSize * 0.29 + 3, fontSize * 0.5 + 2];
@@ -5348,8 +5358,12 @@ const l = sideLabels[i];
 l.group.dataset.hue = String(sideHue[i]);
 l.text.textContent = measured.shownCm[i];
 const normal = outwardNormal(points, i);
-const gap = 34 + Math.abs(normal[0]) * (l.text.textContent.length * 9.5) + Math.abs(normal[1]) * 18;
-const [sx, sy] = sideLabelPoint(points, i, gap);
+const half = l.text.textContent.length * 9.5;
+const nx = Math.abs(normal[0]);
+const gap = 34 + Math.abs(normal[1]) * 18 + nx * (1 - nx) * half;
+const [px, py] = sideLabelPoint(points, i, gap);
+const sx = px + normal[0] * half;
+const sy = py;
 l.group.style.setProperty('--ox', `${fmt(-normal[0] * gap * 0.75)}px`);
 l.group.style.setProperty('--oy', `${fmt(-normal[1] * gap * 0.75)}px`);
 l.text.setAttribute('x', fmt(sx)); l.text.setAttribute('y', fmt(sy));
@@ -5621,38 +5635,40 @@ const dir = vec.unit(vec.sub(end, start));
 const length = vec.dist(start, end);
 const n = outwardNormal(points, index);
 const s = vec.dot(n, vec.perp(dir)) >= 0 ? 1 : -1;
-const OFFSET = 18;
-const BLADE = 30;
+const OFFSET = 9;
+const BLADE = 24;
+const GAP = 15;
+const TUCK = 6;
 const angle = (Math.atan2(dir[1], dir[0]) * 180) / Math.PI;
 const origin = vec.add(start, vec.mul(n, OFFSET));
 const clipId = `ws-tape-clip-${(clipCount += 1)}`;
 const clip = svgEl('clipPath', { id: clipId });
-const clipRect = svgEl('rect', { x: -2, y: -200, width: 0, height: 400 });
+const clipRect = svgEl('rect', { x: -GAP - TUCK, y: -200, width: 0, height: 400 });
 clip.appendChild(clipRect);
 defs.appendChild(clip);
 const group = svgEl('g', { class: 'ws-tape', transform: `translate(${fmt(origin[0])} ${fmt(origin[1])}) rotate(${fmt(angle)})` });
 const y0 = s > 0 ? 0 : -BLADE;
 const blade = svgEl('g', { 'clip-path': `url(#${clipId})` });
-blade.appendChild(svgEl('rect', { class: 'ws-tape__blade', x: 0, y: y0, width: fmt(length + 4), height: BLADE, rx: 2 }));
-blade.appendChild(svgEl('rect', { class: 'ws-tape__shine', x: 0, y: fmt(y0 + 3), width: fmt(length + 4), height: 5, rx: 2 }));
+blade.appendChild(svgEl('rect', { class: 'ws-tape__blade', x: -GAP - TUCK, y: y0, width: fmt(length + GAP + TUCK + 4), height: BLADE, rx: 2 }));
+blade.appendChild(svgEl('rect', { class: 'ws-tape__shine', x: -GAP - TUCK, y: fmt(y0 + 3), width: fmt(length + GAP + TUCK + 4), height: 4, rx: 2 }));
 const cms = Math.floor(length / pxPerCm + 1e-6);
 for (let h = 1; h <= cms * 2 + 1; h += 1) {
 const x = (h * pxPerCm) / 2;
 if (x > length + 0.5) break;
 const long = h % 2 === 0;
-const len = long ? 13 : 7;
+const len = long ? 11 : 6;
 blade.appendChild(svgEl('line', { class: 'ws-tape__tick', x1: fmt(x), x2: fmt(x), y1: 0, y2: fmt(s * len) }));
-if (long) blade.appendChild(svgEl('text', { class: 'ws-tape__num', x: fmt(x - 4), y: fmt(s * (BLADE - 9)), 'text-anchor': 'end' }, [document.createTextNode(String(h / 2))]));
+if (long) blade.appendChild(svgEl('text', { class: 'ws-tape__num', x: fmt(x - 3), y: fmt(s * (BLADE - 8)), 'text-anchor': 'end' }, [document.createTextNode(String(h / 2))]));
 }
 blade.appendChild(svgEl('line', { class: 'ws-tape__zero', x1: 0, x2: 0, y1: 0, y2: fmt(s * BLADE) }));
 const hook = svgEl('rect', { class: 'ws-tape__hook', x: -3, y: fmt(s > 0 ? -6 : -BLADE), width: 7, height: BLADE + 6, rx: 1.5 });
-const CASE_H = 64;
+const CASE_H = 54;
 const CASE_W = (CASE_H * 237) / 240;
-const caseGroup = svgEl('g', { class: 'ws-tape__case', transform: `translate(-16 ${fmt(y0 + BLADE / 2)})` });
-caseGroup.appendChild(svgEl('image', { class: 'ws-tape__art', href: 'assets/images/workshop/tape-case.webp', x: fmt(-CASE_W), y: fmt(-CASE_H * 0.89), width: fmt(CASE_W), height: fmt(CASE_H) }));
+const caseGroup = svgEl('g', { class: 'ws-tape__case', transform: `translate(${-GAP} ${fmt(y0 + BLADE)})` });
+caseGroup.appendChild(svgEl('image', { class: 'ws-tape__art', href: 'assets/images/workshop/tape-case.webp', x: fmt(-CASE_W + 1), y: fmt(-CASE_H * 0.9), width: fmt(CASE_W), height: fmt(CASE_H) }));
 group.append(blade, hook, caseGroup);
 toolLayer.appendChild(group);
-const setOut = (w) => { clipRect.setAttribute('width', fmt(w + 2)); hook.setAttribute('x', fmt(w - 3)); };
+const setOut = (w) => { clipRect.setAttribute('width', fmt(w + GAP + TUCK + 2)); hook.setAttribute('x', fmt(w - 3)); };
 setOut(0);
 sides[index].group.classList.add('is-measuring');
 await playClassAnimation(group, 'is-arriving', reduced() ? 0 : 500);
@@ -5661,29 +5677,29 @@ await tween({ duration: reduced() ? 0 : 1800, ease: easings.outCubic ?? easings.
 setOut(length);
 audio?.play('tapeLock');
 group.classList.add('is-locked');
-await wait(reduced() ? 0 : 650, signal);
+await wait(reduced() ? 0 : 1000, signal);
+audio?.play('tapeIn');
+await tween({ duration: reduced() ? 0 : 750, ease: easings.inOutCubic, signal, onUpdate: (t) => setOut(length * (1 - t)) });
+group.classList.add('is-leaving');
+await wait(reduced() ? 0 : 450, signal);
+group.remove();
+clip.remove();
+sides[index].group.classList.remove('is-measuring');
 visible.sideLabels = [...new Set([...normaliseSet(visible.sideLabels), index])];
 render();
 audio?.play('measure');
 playClassAnimation(sideLabels[index].group, 'is-pop', 600);
-await wait(reduced() ? 0 : 950, signal);
-audio?.play('tapeIn');
-await tween({ duration: reduced() ? 0 : 750, ease: easings.inOutCubic, signal, onUpdate: (t) => setOut(length * (1 - t)) });
-group.classList.add('is-leaving');
-sides[index].group.classList.remove('is-measuring');
-await wait(reduced() ? 0 : 450, signal);
-group.remove();
-clip.remove();
+await wait(reduced() ? 0 : 650, signal);
 }
 async function measureAngle(index, { signal } = {}) {
 const V = points[index];
 const frame = cornerFrame(points, index);
-const { theta, bisector } = frame;
+const { theta } = frame;
 const e2Of = (u, w) => vec.unit(vec.sub(w, vec.mul(u, vec.dot(u, w))));
 const [u, w] = e2Of(frame.u, frame.w)[1] <= e2Of(frame.w, frame.u)[1] ? [frame.u, frame.w] : [frame.w, frame.u];
 const e2 = e2Of(u, w);
 const adjacent = Math.min(measured.px[index], measured.px[(index + 2) % 3]);
-const R = Math.max(84, Math.min(112, adjacent * 0.3));
+const R = Math.max(72, Math.min(90, adjacent * 0.17));
 const at = (phi, r) => vec.add(V, vec.add(vec.mul(u, Math.cos(phi) * r), vec.mul(e2, Math.sin(phi) * r)));
 const sweep = vec.cross(u, e2) > 0 ? 1 : 0;
 const P = (p) => `${fmt(p[0])} ${fmt(p[1])}`;
@@ -5713,13 +5729,6 @@ const needle = svgEl('line', { class: 'ws-protractor__needle', x1: fmt(V[0]), y1
 group.append(reading, needle);
 toolLayer.appendChild(group);
 const a = angles[index];
-const target = measured.shownDeg[index];
-const text = formatDeg(target);
-const F = ANGLE_FONT * 1.1;
-const reach = R + 12 + Math.abs(bisector[0]) * (text.length * F * 0.29 + 4) + Math.abs(bisector[1]) * (F * 0.5 + 4);
-const out = vec.add(V, vec.mul(bisector, reach));
-const home = cornerLabelPoint(points, index, text);
-const putLabel = ([x, y]) => { a.label.setAttribute('x', fmt(x)); a.label.setAttribute('y', fmt(y)); };
 const setPose = (spin, lift) => {
 const off = vec.mul(vec.add(u, e2), -lift);
 group.setAttribute('transform', `translate(${fmt(off[0])} ${fmt(off[1])}) rotate(${fmt(spin)} ${fmt(V[0])} ${fmt(V[1])})`);
@@ -5731,6 +5740,7 @@ const r = R * 0.46;
 reading.setAttribute('d', phi < 0.01 ? '' : `M ${P(V)} L ${P(at(0, r))} A ${r} ${r} 0 0 ${sweep} ${P(at(phi, r))} Z`);
 };
 setReading(0);
+angleClass(a, 'is-measuring', true);
 audio?.play('protractorSlide');
 if (reduced()) setPose(0, 0);
 else {
@@ -5742,34 +5752,26 @@ setPose((sweep ? -1 : 1) * 22 * (1 - t), 46 * (1 - t));
 setPose(0, 0);
 audio?.play('tapeLock');
 await wait(reduced() ? 0 : 400, signal);
-angleClass(a, 'is-measuring', true);
-visible.angleLabels = [...new Set([...normaliseSet(visible.angleLabels), index])];
-render();
-putLabel(out);
-a.label.textContent = '0°';
 audio?.play('protractorSweep', { seconds: 1.8 });
-await tween({ duration: reduced() ? 0 : 1800, ease: easings.inOutCubic, signal, onUpdate: (t) => {
-setReading(theta * t);
-a.label.textContent = `${Math.round(target * t)}°`;
-} });
+await tween({ duration: reduced() ? 0 : 1800, ease: easings.inOutCubic, signal, onUpdate: (t) => setReading(theta * t) });
 setReading(theta);
-a.label.textContent = text;
-audio?.play('measure');
-playClassAnimation(a.label, 'is-pop', 520);
-await wait(reduced() ? 0 : 950, signal);
+await wait(reduced() ? 0 : 900, signal);
 setHidden(a.arc, false);
 setHidden(a.wedge, false);
 await tween({ duration: reduced() ? 0 : 800, ease: easings.inOutCubic, signal, onUpdate: (t) => {
 group.style.opacity = String(1 - t);
 setPose(0, 36 * t);
-putLabel(vec.add(out, vec.mul(vec.sub(home, out), t)));
 a.arc.setAttribute('d', cornerArc(points, index, CORNER_RADIUS, Math.max(0.02, t)));
 a.wedge.setAttribute('d', wedgePath(points, index, CORNER_RADIUS, Math.max(0.02, t)));
 } });
 group.remove();
 angleClass(a, 'is-measuring', false);
 visible.angleArcs = [...new Set([...normaliseSet(visible.angleArcs), index])];
+visible.angleLabels = [...new Set([...normaliseSet(visible.angleLabels), index])];
 render();
+audio?.play('measure');
+playClassAnimation(a.label, 'is-pop', 520);
+await wait(reduced() ? 0 : 600, signal);
 }
 async function compare90(index, { signal, holdMs = 900 } = {}) {
 const V = points[index];
@@ -6062,7 +6064,7 @@ enter(badge, 'is-entering', 560);
 return { element: badge, remove: () => leave(badge), pulse: () => playClassAnimation(badge, 'is-pulse', 700) };
 }
 function createPraise({ overlayEl, text, at }) {
-const chip = element('div', 'ws-praise', `<span class="ws-praise__tick" aria-hidden="true"></span>${escapeHtml(text)}`);
+const chip = element('div', 'ws-praise', escapeHtml(text));
 const { center = false, ...where } = at ?? {};
 place(chip, where);
 if (center) chip.classList.add('ws-praise--centred');
@@ -6078,7 +6080,7 @@ place(root, at);
 if (layout === 'row' && at.left === undefined) root.classList.add('ws-options--centred');
 let enabled = true;
 const buttons = options.map((option, index) => {
-const button = element('button', 'ws-option ws-interactive', `<span class="ws-option__text">${escapeHtml(option)}</span>`);
+const button = element('button', `ws-option ws-interactive${option.length > 14 ? ' ws-option--long' : ''}`, `<span class="ws-option__text">${escapeHtml(option)}</span>`);
 button.type = 'button';
 button.dataset.option = option;
 button.setAttribute('role', 'radio');
@@ -6181,7 +6183,7 @@ button.setAttribute('aria-pressed', 'false');
 button.style.setProperty('--i', String(index));
 button.setAttribute('aria-label', `Triangle ${card.id}`);
 const figure = buildTriangleFigure(card.spec, { width: 302, height: 330, pad: 26, labels: 'angles', arcs: true, square: true, stroke: 4, labelSize: 24, radius: 32 });
-button.append(figure.svg, element('span', 'ws-pick__tick', ''));
+button.append(figure.svg);
 place(button, { left: 35 + index * 380, top: 92 });
 button.addEventListener('click', () => {
 if (!enabled || button.disabled) return;
@@ -6413,14 +6415,14 @@ let enabled = true;
 let selected = null;
 const placed = new Map();
 const W = 690;
-const H = 514;
+const H = 496;
 const lefts = [70, 800];
 const boards = shapes.map((shape, index) => {
 const card = element('button', 'ws-label-card ws-interactive');
 card.type = 'button';
 card.dataset.shape = shape.id;
 card.setAttribute('aria-label', `Triangle ${shape.id}`);
-const figure = buildTriangleFigure(shape.spec, { width: W - 56, height: 402, pad: 22, maxScale: 120, labels: 'both', ticks: true, arcs: true, square: true, stroke: 5, labelSize: 25, radius: 36 });
+const figure = buildTriangleFigure(shape.spec, { width: W - 56, height: 386, pad: 22, maxScale: 120, labels: 'both', ticks: true, arcs: true, square: true, stroke: 5, labelSize: 25, radius: 36 });
 const slots = element('div', 'ws-label-card__slots', '<span class="ws-slot" data-by="sides"></span><span class="ws-slot" data-by="angles"></span>');
 card.append(figure.svg, slots);
 place(card, { left: lefts[index], top: 20, width: W, height: H });
@@ -6543,7 +6545,7 @@ shapes: shapes.map((s) => ({ id: s.id, answers: s.answers, ...centre(boardOf(s.i
 remove: () => leave(root),
 };
 }
-const BRIDGE_PLAN = Object.freeze({ top: 4, scale: 0.96, bottom: 383, cardsTop: 398, roomy: { scale: 0.77, cardsTop: 322 } });
+const BRIDGE_PLAN = Object.freeze({ top: 4, scale: 0.96, bottom: 383, cardsTop: 398, roomy: { scale: 0.74, cardsTop: 304 } });
 function createBridgeDrawing({ overlayEl }) {
 const G = { deckY: 672, left: 224, right: 1696, end: 216, equal: 412 };
 const topY = G.deckY - (G.equal * Math.sqrt(3)) / 2;
@@ -6929,23 +6931,25 @@ __define('js/learning/learning-flow.js', function () {
 const { LEARNING_SCREENS, LEARNING_COPY, SHAPE_TAGS } = __require('js/learning/learning-content.js');
 const { layoutFromSpec, goalMet, measure, snapVertex, solutionFor } = __require('js/learning/triangle-model.js');
 const { fitRow } = __require('js/learning/triangle-figure.js');
+const { sideLabelPoint, outwardNormal } = __require('js/learning/triangle-draw.js');
 const { createPillButton, createBadge, createPraise, createOptions, createTagDock, createMultiGrid, createSortBoard, createLabelBoard, createBridgeDrawing, createGhostHand, createRecapBoard, BRIDGE_PLAN } = __require('js/learning/workshop-widgets.js');
 const { createSequenceScope, wait, isAbortError, prefersReducedMotion } = __require('js/core/motion.js');
 const { burst, burstOn, rain, squash, createStreak } = __require('js/learning/workshop-juice.js');
 const VIEW = Object.freeze({ width: 1560, height: 640 });
 const ROOM = Object.freeze({
 open: { x: 150, y: 4, w: 1260, h: 636 },
-center: { x: 150, y: 4, w: 1260, h: 520 },
+center: { x: 150, y: 4, w: 1260, h: 505 },
 drag: { x: 150, y: 4, w: 1260, h: 600 },
-stack: { x: 150, y: 0, w: 1260, h: 510 },
+stack: { x: 150, y: 0, w: 1260, h: 495 },
 side: { x: 24, y: 4, w: 900, h: 624 },
-classic: { x: 150, y: 0, w: 1260, h: 520 },
-classicDock: { x: 150, y: 0, w: 1260, h: 440 },
+classic: { x: 150, y: 0, w: 1260, h: 505 },
+classicDock: { x: 150, y: 0, w: 1260, h: 425 },
 });
 const MAX_ZOOM = 1.6;
-const ANSWER_TOP = VIEW.height - 84;
+const ANSWER_TOP = VIEW.height - 96;
 const PLATE_TOP = ANSWER_TOP - 78;
 const LABEL_MARGIN = 62;
+const PROTRACTOR_ROOM = 100;
 const WORLD_CENTRE = Object.freeze({ cx: 780, cy: 320 });
 const DRAG_BOUNDS = Object.freeze({ left: 70, top: 24, right: VIEW.width - 70, bottom: VIEW.height - 70 });
 const COLUMN = Object.freeze({ left: 960, top: 96 });
@@ -7044,9 +7048,30 @@ const roomOf = (screen) => {
 if (screen.layout === 'classic' && screen.kind === 'classify' && screen.step === 'angles') return ROOM.classicDock;
 return ROOM[screen.layout] ?? (OPEN_KINDS.has(screen.kind) ? ROOM.open : screen.kind === 'drag' ? ROOM.drag : ROOM.center);
 };
-const nextRoom = (screen) => roomOf(LEARNING_SCREENS[LEARNING_SCREENS.indexOf(screen) + 1] ?? screen.next ?? {});
-function cameraFor(room, pts = canvas.points) {
-return canvas.cameraToFit(canvas.box(LABEL_MARGIN, pts), room, MAX_ZOOM);
+const nextScreen = (screen) => LEARNING_SCREENS[LEARNING_SCREENS.indexOf(screen) + 1] ?? screen.next ?? {};
+const nextRoom = (screen) => roomOf(nextScreen(screen));
+function inkBox(pts, screen) {
+const tri = pts.slice(0, 3);
+const xs = [];
+const ys = [];
+const add = (x, y, hw, hh) => { xs.push(x - hw, x + hw); ys.push(y - hh, y + hh); };
+tri.forEach(([x, y]) => add(x, y, 22, 22));
+for (let i = 0; i < 3; i += 1) {
+const n = outwardNormal(tri, i);
+const nx = Math.abs(n[0]);
+const [lx, ly] = sideLabelPoint(tri, i, 34 + Math.abs(n[1]) * 18 + nx * (1 - nx) * 57);
+add(lx + n[0] * 57, ly, 60, 22);
+}
+pts.slice(3).forEach(([x, y]) => add(x, y, 60, 60));
+if (screen?.kind === 'measureAngles') tri.forEach(([x, y]) => { xs.push(x - PROTRACTOR_ROOM, x + PROTRACTOR_ROOM); ys.push(y - PROTRACTOR_ROOM); });
+if (screen?.kind === 'measureSides') tri.forEach(([x, y]) => add(x, y, LABEL_MARGIN + 24, LABEL_MARGIN));
+const mid = (Math.min(...tri.map((p) => p[0])) + Math.max(...tri.map((p) => p[0]))) / 2;
+const half = Math.max(mid - Math.min(...xs), Math.max(...xs) - mid);
+const y = Math.min(...ys);
+return { x: mid - half, y, w: half * 2, h: Math.max(...ys) - y };
+}
+function cameraFor(room, pts = canvas.points, screen = current) {
+return canvas.cameraToFit(inkBox(pts, screen), room, MAX_ZOOM);
 }
 async function makeRoomUnder() {
 const to = cameraFor(ROOM.center);
@@ -7093,7 +7118,7 @@ const shown = canvas.visible.sides;
 const keepable = screen.keep && shown && (!screen.requires || classificationOf(screen.requires) === screen.requires);
 if (keepable) {
 canvas.setVisible(startVisibility(screen), { merge: false });
-await canvas.moveCamera(cameraFor(room, framed(screen, canvas.points)), { duration: 950, signal: signal() });
+await canvas.moveCamera(cameraFor(room, framed(screen, canvas.points), screen), { duration: 950, signal: signal() });
 return;
 }
 if (shown || canvas.figures.length) {
@@ -7103,7 +7128,7 @@ canvas.clearFigures();
 canvas.setZoom(1);
 const pts = layoutFromSpec(screen.triangle, { ...WORLD_CENTRE, pxPerCm: canvas.pxPerCm });
 canvas.setPoints(pts);
-canvas.setCamera(cameraFor(room, framed(screen, pts)));
+canvas.setCamera(cameraFor(room, framed(screen, pts), screen));
 if (screen.kind === 'draw') {
 canvas.setVisible({ sides: false, vertices: false }, { merge: false, instant: true });
 return;
@@ -7225,10 +7250,10 @@ pxPerCm: row.scale, ticks, stroke: strokeAt(row.scale), ...look,
 items.bottom = y + row.height;
 return items;
 }
-async function zoomIntoFigure(k, spec, room, { duration = 1500 } = {}) {
+async function zoomIntoFigure(k, spec, room, { duration = 1500, next = null } = {}) {
 const figure = canvas.figures[k];
 const livePts = layoutFromSpec(spec, { ...WORLD_CENTRE, pxPerCm: canvas.basePxPerCm });
-const target = cameraFor(room, livePts);
+const target = next ? cameraFor(room, framed(next, livePts), next) : cameraFor(room, livePts);
 const r = canvas.basePxPerCm / figure.item.pxPerCm;
 const c = [livePts[0][0] - r * figure.vertices[0][0], livePts[0][1] - r * figure.vertices[0][1]];
 const end = { k: target.k * r, tx: target.k * c[0] + target.tx, ty: target.k * c[1] + target.ty };
@@ -7386,7 +7411,7 @@ setState('NARRATING');
 await withSignal(drawing, signal());
 await withSignal(Promise.race([exploreSaid, spoken.finished]), signal());
 setState('DEMONSTRATING');
-await zoomIntoFigure(0, screen.next.triangle, nextRoom(screen));
+await zoomIntoFigure(0, screen.next.triangle, nextRoom(screen), { next: nextScreen(screen) });
 await withSignal(spoken.finished, signal());
 await settle('');
 },
@@ -7407,7 +7432,7 @@ const drawing = canvas.showFigures(items, { draw: true, signal: signal(), gapMs:
 await narrate(first, { focus: 'sides' });
 await withSignal(drawing, signal());
 await narrate(second, { focus: 'angles' });
-await zoomIntoFigure(0, screen.next.triangle, nextRoom(screen));
+await zoomIntoFigure(0, screen.next.triangle, nextRoom(screen), { next: nextScreen(screen) });
 await canvas.popQuestionMarks({ signal: signal() });
 await settle('');
 },
@@ -7463,6 +7488,7 @@ record(screen, { attempts: outcome.attempts, assisted: outcome.assisted, correct
 options.markCorrect(question.correct);
 if (outcome.assisted) audio.play('snapEqual');
 else cheerOn(optionEl(options, question.correct));
+await pause(700);
 await say(question.right ?? LEARNING_COPY.feedback.correct, 'correct');
 await reinforce(question.reinforce);
 await settle('');
@@ -7748,7 +7774,7 @@ record(screen, { attempts, assisted, correct: q === questions.length - 1 });
 options.markCorrect(question.correct);
 if (outcome.assisted) audio.play('snapEqual');
 else cheerOn(optionEl(options, question.correct));
-await pause(380);
+await pause(700);
 const tone = tags[q]?.tone ?? TAG_TONE[question.correct];
 const tag = await options.keepAsTag(question.correct, { tone });
 if (tag) { await dock.adopt(tag); audio.play('stamp'); }
@@ -7847,7 +7873,7 @@ record(screen, { correct: true });
 if (assisted) audio.play('correct');
 else {
 checkpointCheer();
-if (screen.success.praise) live.praise = createPraise({ overlayEl: board.overlayEl, text: screen.success.praise, at: { left: VIEW.width / 2, top: 420, center: true } });
+if (screen.success.praise) live.praise = createPraise({ overlayEl: board.overlayEl, text: screen.success.praise, at: { left: VIEW.width / 2, top: ANSWER_TOP + 20, center: true } });
 }
 await narrate(screen.success.narration, { tone: 'correct' });
 await settle(screen.success.narration);
