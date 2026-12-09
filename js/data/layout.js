@@ -12,7 +12,7 @@ export const CRANE_RIG = Object.freeze({
   jibTip: Object.freeze({ src: `${CRANE}jib-tip.webp` }),
   trolley: Object.freeze({ src: `${CRANE}trolley.webp`, width: 200, height: 98.4, top: -0.8 }),
   /** The cab (art 600 × 546, shown at 300 × 273) hangs under the jib; its frames and glass are drawn over the operator. */
-  cabin: Object.freeze({ src: `${CRANE}cabin.webp`, frontSrc: `${CRANE}cabin-front.webp`, left: -12.1, top: 94, width: 300, height: 273 }),
+  cabin: Object.freeze({ src: `${CRANE}cabin-seatless.webp`, frontSrc: `${CRANE}cabin-front.webp`, left: -12.1, top: 94, width: 300, height: 273 }),
   /** Steel mount from the jib down to the cab's back plate. */
   cabinMount: Object.freeze({ left: 132, top: 92, width: 38, height: 42 }),
   /** The seated operator (2 × 2 atlas cells): back against the seat, feet and joystick box on the cab floor. */

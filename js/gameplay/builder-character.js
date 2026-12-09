@@ -8,11 +8,11 @@ const ATLAS = 'assets/images/operator/';
  */
 const SHEETS = Object.freeze({
   // Rebuilt with tools/sprites.py: every frame is already aligned to idle[0], so no per-sheet nudge is needed.
-  idle: { src: `${ATLAS}idle.webp`, scale: 1, x: 0, y: 0 },
-  talk: { src: `${ATLAS}talk.webp`, scale: 1, x: 0, y: 0 },
-  happy: { src: `${ATLAS}happy.webp`, scale: 1, x: 0, y: 0 },
-  sad: { src: `${ATLAS}sad.webp`, scale: 1, x: 0, y: 0 },
-  actions: { src: `${ATLAS}actions.webp`, scale: 1, x: 0, y: 0 },
+  idle: { src: `${ATLAS}seated-idle.webp`, scale: 1, x: 0, y: 0 },
+  talk: { src: `${ATLAS}seated-talk.webp`, scale: 1, x: 0, y: 0 },
+  happy: { src: `${ATLAS}seated-happy.webp`, scale: 1, x: 0, y: 0 },
+  sad: { src: `${ATLAS}seated-sad.webp`, scale: 1, x: 0, y: 0 },
+  actions: { src: `${ATLAS}seated-actions.webp`, scale: 1, x: 0, y: 0 },
 });
 export const BUILDER_FRAME_SOURCES = Object.values(SHEETS).map((sheet) => sheet.src);
 /** Talking: only the mouth moves (closed, open, wide, smile), in an uneven, speech-like rhythm. */

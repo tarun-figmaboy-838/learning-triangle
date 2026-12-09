@@ -24,7 +24,7 @@ tower: Object.freeze({ mastSrc: `${CRANE}tower-mast.webp`, baseSrc: `${CRANE}tow
 jibTile: Object.freeze({ src: `${CRANE}jib-tile.webp` }),
 jibTip: Object.freeze({ src: `${CRANE}jib-tip.webp` }),
 trolley: Object.freeze({ src: `${CRANE}trolley.webp`, width: 200, height: 98.4, top: -0.8 }),
-cabin: Object.freeze({ src: `${CRANE}cabin.webp`, frontSrc: `${CRANE}cabin-front.webp`, left: -12.1, top: 94, width: 300, height: 273 }),
+cabin: Object.freeze({ src: `${CRANE}cabin-seatless.webp`, frontSrc: `${CRANE}cabin-front.webp`, left: -12.1, top: 94, width: 300, height: 273 }),
 cabinMount: Object.freeze({ left: 132, top: 92, width: 38, height: 42 }),
 cabWindow: Object.freeze({ left: 23, top: 165.4, width: 170.7, height: 170.7 }),
 cabBeacon: Object.freeze({ left: -6.3, top: 63.5, size: 90 }),
@@ -3574,11 +3574,11 @@ const { CRANE_RIG } = __require('js/data/layout.js');
 const { prefersReducedMotion } = __require('js/core/motion.js');
 const ATLAS = 'assets/images/operator/';
 const SHEETS = Object.freeze({
-idle: { src: `${ATLAS}idle.webp`, scale: 1, x: 0, y: 0 },
-talk: { src: `${ATLAS}talk.webp`, scale: 1, x: 0, y: 0 },
-happy: { src: `${ATLAS}happy.webp`, scale: 1, x: 0, y: 0 },
-sad: { src: `${ATLAS}sad.webp`, scale: 1, x: 0, y: 0 },
-actions: { src: `${ATLAS}actions.webp`, scale: 1, x: 0, y: 0 },
+idle: { src: `${ATLAS}seated-idle.webp`, scale: 1, x: 0, y: 0 },
+talk: { src: `${ATLAS}seated-talk.webp`, scale: 1, x: 0, y: 0 },
+happy: { src: `${ATLAS}seated-happy.webp`, scale: 1, x: 0, y: 0 },
+sad: { src: `${ATLAS}seated-sad.webp`, scale: 1, x: 0, y: 0 },
+actions: { src: `${ATLAS}seated-actions.webp`, scale: 1, x: 0, y: 0 },
 });
 const BUILDER_FRAME_SOURCES = Object.values(SHEETS).map((sheet) => sheet.src);
 const TALK_FRAMES = [1, 0, 2, 3, 0, 1, 2, 0, 3, 1, 0, 2];
@@ -7477,20 +7477,18 @@ await settle(screen.narration);
 },
 async count(screen) {
 setState('DEMONSTRATING');
-let closedDone = Promise.resolve();
 let counting = Promise.resolve();
 const SIDE_MS = canvas.traceMs.side;
 const countSides = async () => {
-await closedDone;
 for (const i of SIDE_ORDER) {
 canvas.emphasiseSides([i]);
+await pause(SIDE_MS);
 audio.play('bloop');
 await canvas.showCountChip(i, String(SIDE_ORDER.indexOf(i) + 1));
-await pause(SIDE_MS);
+await pause(250);
 }
 };
 const spoken = board.narrate(screen.narration, { focus: screen.focus, cues: [
-{ phrase: 'closed', run: () => { canvas.emphasiseSides([0, 1, 2]); closedDone = pause(SIDE_MS * 3 + 120).then(() => canvas.clearEmphasis()).catch(() => {}); } },
 { phrase: '3', run: () => { counting = countSides(); } },
 ] });
 setState('NARRATING');
