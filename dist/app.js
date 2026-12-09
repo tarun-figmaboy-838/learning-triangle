@@ -3870,9 +3870,9 @@ const ORIGIN = { x: 960, y: 0.72 * 1080 };
 const AT_BRIDGE = pose(540 - ORIGIN.y - BRIDGE.zoom * (BRIDGE.y - ORIGIN.y), 0, 0, BRIDGE.zoom, 960 - ORIGIN.x - BRIDGE.zoom * (BRIDGE.x - ORIGIN.x));
 const TALK_ZOOM = 1.1;
 const SPEAKERS = Object.freeze({
-builder: { tip: { x: 1052, y: 356 }, bottom: 160, tail: { at: 0.12, lean: -1 } },
-left: { tip: { x: 520, y: 442 }, bottom: 200, tail: { at: 0.88, lean: -1 } },
-right: { tip: { x: 1278, y: 438 }, bottom: 182, tail: { at: 0.12, lean: -1 } },
+builder: { tip: { x: 1030, y: 366 }, bottom: 160, tail: { at: 0.12, lean: -1 } },
+left: { tip: { x: 496, y: 435 }, bottom: 200, tail: { at: 0.88, lean: -1 } },
+right: { tip: { x: 1306, y: 442 }, bottom: 178, tail: { at: 0.88, lean: 1 } },
 });
 const bubbleAt = (who, zoom) => ({
 anchor: atZoom(who.tip, zoom),
