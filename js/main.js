@@ -21,13 +21,13 @@ import { createBridgeScenery } from './gameplay/bridge-scenery.js';
 import { FRAME_IMAGES } from './gameplay/frame-shapes.js';
 import { startWater } from './gameplay/water.js';
 import { createBuilderCharacter, BUILDER_FRAME_SOURCES } from './gameplay/builder-character.js';
-import { createTitleScreen } from './screens/title-screen.js';
+import { createTitleScreen, TITLE_IMAGES } from './screens/title-screen.js';
+import { INTRO_IMAGES } from './learning/workshop-intro.js';
+import { createSiteCrew, CREW_IMAGES } from './gameplay/site-crew.js';
 import { createHookScreen } from './screens/hook-screen.js';
 import { createLearningScreen } from './screens/learning-screen.js';
 import { createLearningEndScreen } from './screens/learning-end-screen.js';
 import { BOARD } from './learning/workshop-board.js';
-import { GUIDE_IMAGES } from './learning/beaver-guide.js';
-import { WIDGET_IMAGES } from './learning/workshop-widgets.js';
 
 /** Everything drawn before the first tap; the loader bar follows it. */
 const CRITICAL_IMAGES = [
@@ -36,7 +36,7 @@ const CRITICAL_IMAGES = [
   DECK_LAYOUT.left.src,
   DECK_LAYOUT.tile.src,
   DECK_LAYOUT.right.src,
-  DECK_LAYOUT.bracket.src,
+  PIER_LAYOUT.srcFront,
   ...FRAME_IMAGES,
   CRANE_RIG.cabin.src,
   CRANE_RIG.cabin.frontSrc,
@@ -49,26 +49,21 @@ const CRITICAL_IMAGES = [
   'assets/images/crane/cable-tile.webp',
   ...CRANE_RIG.claw.states.map((state) => state.src),
   ...BUILDER_FRAME_SOURCES,
-  'assets/images/ui/play-button.webp',
-  'assets/images/ui/title-logo.webp',
-  'assets/images/ui/replay-button.webp',
+  ...TITLE_IMAGES,
   'assets/images/fx/ripple-1.webp',
   'assets/images/fx/ripple-2.webp',
 ].map((src) => ({ key: src, src }));
 
-/** The workshop's art (lossless, the larger part of the download): fetched while the title and the hook
- *  play, and only waited for, if it is still coming, when the lesson opens. */
+/** The worktable the blueprint lies on (lossless): fetched while the title and the hook play, and only
+ *  waited for, if it is still coming, when the lesson opens. Everything else in the lesson is SVG and CSS. */
 const LESSON_IMAGES = [
-  BOARD.backdrop,
-  ...GUIDE_IMAGES,
-  ...WIDGET_IMAGES,
-].map((src) => ({ key: src, src }));
+  BOARD.backdrop, ...INTRO_IMAGES].map((src) => ({ key: src, src }));
 
 function queryElements() {
   const byId = (id) => document.getElementById(id);
   return {
     viewport: byId('viewport'), stage: byId('stage'), world: byId('world'), shake: byId('shake'),
-    water: byId('water'), bridge: byId('bridge'), placed: byId('placed'), platform: byId('platform'), crane: byId('crane'), fx: byId('fx'), workshop: byId('workshop'),
+    water: byId('water'), bridge: byId('bridge'), placed: byId('placed'), crew: byId('crew'), platform: byId('platform'), crane: byId('crane'), fx: byId('fx'), workshop: byId('workshop'),
     hud: byId('hud'), overlays: byId('overlays'), mute: byId('mute'), loader: byId('loader'),
   };
 }
@@ -116,7 +111,11 @@ async function boot() {
     whenImageReady(els.stage.querySelector('.backdrop img')),
   ]);
   if (missing.size) console.error('[assets] required assets failed to load:', [...missing]);
-  const lessonImages = preloadImages(LESSON_IMAGES).then(({ missing: lost }) => {
+  // The site crew's sheets come first (the hook needs them right after Start), then the lesson's art.
+  const hookImages = preloadImages(CREW_IMAGES.map((src) => ({ key: src, src }))).then(({ missing: lost }) => {
+    if (lost.size) console.error('[assets] crew sprites failed to load:', [...lost]);
+  });
+  const lessonImages = hookImages.then(() => preloadImages(LESSON_IMAGES)).then(({ missing: lost }) => {
     if (lost.size) console.error('[assets] lesson assets failed to load:', [...lost]);
   });
 
@@ -134,14 +133,19 @@ async function boot() {
   const triangles = createYardController({ platformEl: els.platform, placedLayerEl: els.placed });
   const bridge = createBridgeScenery({ bridgeEl: els.bridge });
   const builder = createBuilderCharacter({ hostEl: els.crane });
+  // The crew stand on the road deck, behind the frames set at the slab's front edge (as in the game, where the
+  // front truss passes in front of them): their layer sits inside the bridge.
+  els.bridge.appendChild(els.crew);
+  const crew = createSiteCrew({ layerEl: els.crew, fx, audio });
   gameState.subscribe((state) => builder.setGameState(state));
   const feedback = createFeedbackController({ overlaysEl: els.overlays, voice, builder });
   const screenManager = createScreenManager({ gameState, onError: (error) => console.error('[screen]', error) });
   crane.teleport(CRANE_LAYOUT.homeX);
 
-  const context = { els, gameState, audio, voice, camera, fx, claw, crane, triangles, bridge, feedback, builder, screenManager, startScreen: 'hook', learningNext: 'end' };
+  const context = { els, gameState, audio, voice, camera, fx, claw, crane, triangles, bridge, feedback, builder, crew, screenManager, startScreen: 'hook', learningNext: 'end' };
   screenManager.register('title', createTitleScreen(context));
-  screenManager.register('hook', createHookScreen({ ...context, nextScreen: 'learning', sayFramesLine: true }));
+  const hook = createHookScreen({ ...context, nextScreen: 'learning', sayFramesLine: true });
+  screenManager.register('hook', { ...hook, async enter(payload) { await hookImages; return hook.enter(payload); } });
   const learning = createLearningScreen(context);
   screenManager.register('learning', { ...learning, async enter(payload) { await lessonImages; return learning.enter(payload); } });
   screenManager.register('end', createLearningEndScreen(context));

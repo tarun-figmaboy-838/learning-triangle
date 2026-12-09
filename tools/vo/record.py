@@ -62,17 +62,8 @@ Source Language: English
 Target Language: {target}"""
 
 EXTRACT = r"""
-import { LEARNING_SCREENS, LEARNING_COPY } from '%(root)s/js/learning/learning-content.js';
-const out = [];
-const add = (t) => { if (typeof t === 'string' && t.trim()) out.push(t.replace(/\s+/g, ' ').trim()); };
-for (const s of LEARNING_SCREENS) {
-  add(s.narration); add(s.instruction); add(s.question?.prompt);
-  if (typeof s.success === 'string') add(s.success); else add(s.success?.narration);
-  for (const item of [...(s.bySides ?? []), ...(s.byAngles ?? [])]) add(`${item.name}. ${item.text}`);
-}
-add(LEARNING_COPY.summary?.heading); add(LEARNING_COPY.summary?.both);
-add(LEARNING_COPY.beaver?.enter); add(LEARNING_COPY.beaver?.leave);
-print(JSON.stringify([...new Set(out)]));
+import { SPOKEN_LINES } from '%(root)s/js/learning/learning-content.js';
+print(JSON.stringify(SPOKEN_LINES));
 """
 
 

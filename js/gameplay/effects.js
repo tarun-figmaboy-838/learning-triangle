@@ -6,7 +6,8 @@ function random(min, max) {
   return min + Math.random() * (max - min);
 }
 
-/** Short-lived effects on the fx layer: a splash in the canal (ripple sprites and drops) and confetti. */
+/** Short-lived effects on the fx layer: the welder's arc (sparks, glow, smoke), a splash in the canal (ripple
+ *  sprites and drops) and confetti. */
 export function createEffects({ fxLayer }) {
   function spawn(className, x, y, { tag = 'div', src, lifetime = 1000, vars = {} } = {}) {
     const element = document.createElement(tag);
@@ -24,7 +25,54 @@ export function createEffects({ fxLayer }) {
     return element;
   }
 
+  /**
+   * Real hot-metal sparks: tiny white-hot points thrown up and out that arc over and fall under gravity,
+   * cooling from white to orange as they fly (the game's construction-fx.js, same CSS).
+   */
+  function sparkShower(x, y, { count = 12, spread = 1, power = 1 } = {}) {
+    for (let i = 0; i < count; i += 1) {
+      const angle = (-90 + random(-85, 85) * spread) * (Math.PI / 180);
+      const speed = random(70, 160) * power;
+      const ms = random(520, 900);
+      const outer = spawn('fx-spark-x', x, y, {
+        lifetime: ms + 60,
+        vars: { '--dx': `${(Math.cos(angle) * speed).toFixed(1)}px`, '--ms': `${ms.toFixed(0)}ms` },
+      });
+      const dot = document.createElement('i');
+      dot.className = 'fx-spark-dot';
+      dot.style.setProperty('--up', `${(Math.sin(angle) * speed * 0.55).toFixed(1)}px`);
+      dot.style.setProperty('--fall', `${random(45, 95).toFixed(0)}px`);
+      dot.style.setProperty('--size', `${random(3, 6).toFixed(1)}px`);
+      outer.appendChild(dot);
+    }
+  }
+
   return {
+    /**
+     * A welder's arc held at (x, y) for `ms`: a white-blue point flickering at the torch tip, its light thrown on
+     * the steel and the welder, sparks spraying from it and falling, curls of smoke; when it stops, the fresh bead
+     * glows orange as it cools. `sputter`: the weld will not take, the arc spits and drops out, a puff of smoke.
+     */
+    arc(x, y, { ms = 1100, sputter = false } = {}) {
+      if (prefersReducedMotion()) {
+        spawn('fx-weld-glow fx-weld-glow--still', x, y, { lifetime: 600 });
+        return;
+      }
+      const flicker = sputter ? ' fx-arc--sputter' : '';
+      spawn(`fx-arc-light${flicker}`, x, y, { lifetime: ms });
+      spawn(`fx-arc-core${flicker}`, x, y, { lifetime: ms });
+      const spray = setInterval(() => sparkShower(x, y, { count: sputter ? 1 : 3, power: 0.75 }), sputter ? 150 : 75);
+      const smoke = setInterval(() => spawn('fx-smoke', x + random(-5, 5), y - 4, { lifetime: 1500 }), 420);
+      setTimeout(() => {
+        clearInterval(spray);
+        clearInterval(smoke);
+        if (sputter) {
+          spawn('fx-smoke', x, y - 6, { lifetime: 1500 });
+          return;
+        }
+        spawn('fx-weld-glow fx-weld-glow--warm', x, y, { lifetime: 1300 });
+      }, ms);
+    },
     splash(x, y) {
       spawn('fx-ripple', x, y, { tag: 'img', src: 'assets/images/fx/ripple-1.webp', lifetime: 1000 });
       setTimeout(() => spawn('fx-ripple', x + random(-20, 20), y + 6, { tag: 'img', src: 'assets/images/fx/ripple-2.webp', lifetime: 1000 }), 140);

@@ -197,6 +197,19 @@ const SOUNDS = {
       noise({ t0, duration: 0.03, gain: 0.1, filter: 'highpass', freq: 4200 });
     },
   },
+  /** A welding arc: a steady frying hiss with crackles over it (`duration` s); `sputter`: it spits and cuts out. */
+  weld: {
+    minInterval: 0.2,
+    play: ({ tone, noise, t0, options }) => {
+      const duration = options?.duration ?? 1;
+      const sputter = Boolean(options?.sputter);
+      if (!sputter) noise({ t0, duration, gain: 0.045, filter: 'highpass', freq: 3600, attack: 0.03, release: 0.12 });
+      tone({ t0, type: 'sawtooth', freq: 100, duration: Math.min(duration, 0.5), gain: 0.012, release: 0.2 });   // the mains hum of the set
+      for (let t = 0; t < duration; t += (sputter ? 0.12 : 0.04) + Math.random() * 0.05) {
+        noise({ t0: t0 + t, duration: 0.015 + Math.random() * 0.025, gain: 0.05 + Math.random() * 0.09, filter: 'bandpass', freq: 2400 + Math.random() * 3600, q: 1.1, release: 0.01 });
+      }
+    },
+  },
   /** A cartoon hammer hit on steel: knock, ring and a little thud (each corner of a fitted frame). */
   clank: {
     minInterval: 0.08,
@@ -242,6 +255,97 @@ const SOUNDS = {
   whoosh: {
     minInterval: 0.2,
     play: ({ noise, t0 }) => noise({ t0, duration: 0.38, gain: 0.2, filter: 'bandpass', freq: 500, freqEnd: 2600, q: 0.9, release: 0.2 }),
+  },
+
+  /* ---- The blueprint and its tools (the lesson) ---- */
+  /** A pencil line on paper: a grainy scratch for as long as the line takes (options.seconds). */
+  pencil: {
+    minInterval: 0.05,
+    play: ({ noise, t0, options }) => {
+      const seconds = Math.max(0.12, Math.min(1.4, options?.seconds ?? 0.4));
+      const grains = Math.max(2, Math.round(seconds / 0.07));
+      for (let i = 0; i < grains; i += 1) {
+        noise({ t0: t0 + (i * seconds) / grains, duration: 0.09, gain: 0.03 + Math.random() * 0.025, filter: 'bandpass', freq: 2800 + Math.random() * 900, q: 1.1, attack: 0.01, release: 0.06 });
+      }
+    },
+  },
+  /** The tape's blade running out: a fast ratchet over a low whirr. */
+  tapeOut: {
+    minInterval: 0.3,
+    play: ({ tone, noise, t0, options }) => {
+      const seconds = Math.max(0.3, Math.min(1.6, options?.seconds ?? 1));
+      tone({ t0, type: 'sawtooth', freq: 150, freqEnd: 230, duration: seconds, gain: 0.018, release: 0.2 });
+      const clicks = Math.round(seconds / 0.045);
+      for (let i = 0; i < clicks; i += 1) {
+        const at = t0 + seconds * Math.pow(i / clicks, 1.4);
+        noise({ t0: at, duration: 0.018, gain: 0.05 * (1 - (i / clicks) * 0.5), filter: 'bandpass', freq: 3400, q: 2.2, attack: 0.002, release: 0.012 });
+      }
+    },
+  },
+  /** The tape's lock button: a firm plastic click. */
+  tapeLock: {
+    minInterval: 0.1,
+    play: ({ tone, noise, t0 }) => {
+      noise({ t0, duration: 0.025, gain: 0.2, filter: 'bandpass', freq: 2500, q: 2.5 });
+      tone({ t0, type: 'square', freq: 1150, freqEnd: 900, duration: 0.03, gain: 0.03 });
+    },
+  },
+  /** The blade reels back in and snaps home. */
+  tapeIn: {
+    minInterval: 0.3,
+    play: ({ noise, tone, t0 }) => {
+      noise({ t0, duration: 0.34, gain: 0.07, filter: 'bandpass', freq: 1200, freqEnd: 3200, q: 1.4, release: 0.1 });
+      noise({ t0: t0 + 0.36, duration: 0.03, gain: 0.22, filter: 'bandpass', freq: 1900, q: 2 });
+      tone({ t0: t0 + 0.36, type: 'sine', freq: 180, freqEnd: 90, duration: 0.08, gain: 0.12 });
+    },
+  },
+  /** The protractor slid onto the paper. */
+  protractorSlide: {
+    minInterval: 0.3,
+    play: ({ noise, t0 }) => noise({ t0, duration: 0.5, gain: 0.05, filter: 'lowpass', freq: 1100, freqEnd: 700, attack: 0.05, release: 0.25 }),
+  },
+  /** The reading sweeping along the scale: soft ticks under a rising tone. */
+  protractorSweep: {
+    minInterval: 0.3,
+    play: ({ tone, noise, t0, options }) => {
+      const seconds = Math.max(0.3, Math.min(1.6, options?.seconds ?? 1));
+      tone({ t0, type: 'sine', freq: 520, freqEnd: 880, duration: seconds, gain: 0.025, attack: 0.05, release: 0.2 });
+      for (let i = 0; i < Math.round(seconds / 0.09); i += 1) noise({ t0: t0 + i * 0.09, duration: 0.012, gain: 0.03, filter: 'highpass', freq: 4500 });
+    },
+  },
+  /** The blueprint unrolled onto the table: a paper flutter and a soft landing. */
+  paperUnfold: {
+    minInterval: 1,
+    play: ({ noise, tone, t0 }) => {
+      for (let i = 0; i < 9; i += 1) noise({ t0: t0 + i * 0.1, duration: 0.12, gain: 0.05 + Math.random() * 0.04, filter: 'bandpass', freq: 1300 + Math.random() * 1600, q: 0.8, release: 0.08 });
+      noise({ t0: t0 + 1, duration: 0.16, gain: 0.1, filter: 'lowpass', freq: 600, release: 0.12 });
+      tone({ t0: t0 + 1, type: 'sine', freq: 110, freqEnd: 70, duration: 0.12, gain: 0.08 });
+    },
+  },
+  /** The blueprint rolled up: a crisp sweep, closing low. */
+  paperRoll: {
+    minInterval: 1,
+    play: ({ noise, t0 }) => {
+      noise({ t0, duration: 0.85, gain: 0.08, filter: 'bandpass', freq: 2600, freqEnd: 700, q: 0.7, attack: 0.05, release: 0.3 });
+      noise({ t0: t0 + 0.86, duration: 0.1, gain: 0.1, filter: 'lowpass', freq: 500 });
+    },
+  },
+  /** A name tag stamped onto the paper. */
+  stamp: {
+    minInterval: 0.12,
+    play: ({ tone, noise, t0 }) => {
+      tone({ t0, type: 'sine', freq: 170, freqEnd: 72, duration: 0.12, gain: 0.2 });
+      noise({ t0, duration: 0.06, gain: 0.12, filter: 'lowpass', freq: 1000 });
+    },
+  },
+  /** A small bright chime for praise. */
+  chime: {
+    loud: true,
+    minInterval: 0.4,
+    play: ({ tone, t0 }) => {
+      tone({ t0, type: 'sine', freq: 1318, duration: 0.7, gain: 0.08, release: 0.6 });
+      tone({ t0: t0 + 0.09, type: 'sine', freq: 1975, duration: 0.8, gain: 0.06, release: 0.7 });
+    },
   },
 };
 
@@ -345,6 +449,8 @@ function createMusic(context, out, noiseBuffer) {
   bus.gain.value = 0;
   bus.connect(out);
   let timer = 0;
+  let mode = 'site';                // 'site': the full groove; 'workshop': soft, no drums, a quiet site ambience under it
+  let ambience = null;
   let nextTime = 0;
   let step = 0;
 
@@ -402,14 +508,38 @@ function createMusic(context, out, noiseBuffer) {
   function scheduleStep(index, t0) {
     const inBar = index % 8;
     const bar = Math.floor(index / 8);
+    const soft = mode === 'workshop';
     if (inBar === 0 || inBar === 4) {
-      kick(t0, 0.12);
-      bass(BASS[bar] + (inBar === 4 ? 7 : 0), t0, 0.1);
+      if (!soft) kick(t0, 0.12);
+      bass(BASS[bar] + (inBar === 4 ? 7 : 0), t0, soft ? 0.06 : 0.1);
     }
-    if (index % 2 === 1) CHORDS[bar].forEach((note) => pluck(note, t0, 0.04));
-    shaker(t0, index % 2 ? 0.035 : 0.022);
+    if (index % 2 === 1) CHORDS[bar].forEach((note) => pluck(note, t0, soft ? 0.028 : 0.04));
+    if (!soft) shaker(t0, index % 2 ? 0.035 : 0.022);
     const melody = MELODY_BY_STEP.get(index);
-    if (melody) mallet(melody[0], t0, melody[1] * 2, 0.12);
+    if (melody) mallet(melody[0], t0, melody[1] * 2, soft ? 0.08 : 0.12);
+  }
+  /** A faint site air under the workshop music: far traffic and wind, low-passed noise. */
+  function startAmbience() {
+    if (ambience) return;
+    const source = context.createBufferSource();
+    source.buffer = noiseBuffer;
+    source.loop = true;
+    const filter = context.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 380;
+    const gain = context.createGain();
+    gain.gain.value = 0.0001;
+    gain.gain.setTargetAtTime(0.05, context.currentTime, 1.2);
+    source.connect(filter).connect(gain).connect(bus);
+    source.start();
+    ambience = { source, gain };
+  }
+  function stopAmbience() {
+    if (!ambience) return;
+    const { source, gain } = ambience;
+    ambience = null;
+    gain.gain.setTargetAtTime(0.0001, context.currentTime, 0.4);
+    source.stop(context.currentTime + 2);
   }
 
   function tick() {
@@ -433,11 +563,13 @@ function createMusic(context, out, noiseBuffer) {
       bus.gain.exponentialRampToValueAtTime(1, now + 1.6);
       tick();
       timer = setInterval(tick, 50);
+      if (mode === 'workshop') startAmbience();
     },
     stop() {
       if (!timer) return;
       clearInterval(timer);
       timer = 0;
+      stopAmbience();
       const now = context.currentTime;
       bus.gain.cancelScheduledValues(now);
       bus.gain.setTargetAtTime(0.0001, now, 0.25);
@@ -449,6 +581,11 @@ function createMusic(context, out, noiseBuffer) {
     },
     get playing() {
       return Boolean(timer);
+    },
+    setMode(next) {
+      mode = next === 'workshop' ? 'workshop' : 'site';
+      if (mode === 'workshop' && timer) startAmbience();
+      else stopAmbience();
     },
   };
 }
@@ -473,10 +610,11 @@ export function createAudioManager() {
   let music = null;
   let musicWanted = false;
   let musicPaused = false;
+  let musicMode = 'site';
 
   function syncMusic() {
     if (!context) return;
-    music ??= createMusic(context, master, noiseBuffer);
+    if (!music) { music = createMusic(context, master, noiseBuffer); music.setMode(musicMode); }
     const shouldPlay = musicWanted && !musicPaused && context.state === 'running';
     if (shouldPlay && !music.playing) music.start();
     else if (!shouldPlay && music.playing) music.stop();
@@ -572,6 +710,11 @@ export function createAudioManager() {
     stopMusic() {
       musicWanted = false;
       syncMusic();
+    },
+    /** 'workshop': the lesson's softer music with a quiet site ambience; 'site': the full groove. */
+    setMusicMode(mode) {
+      musicMode = mode;
+      music?.setMode(mode);
     },
     /** Hidden tab: the music pauses, and picks up again when the game is back in view. */
     setMusicPaused(paused) {

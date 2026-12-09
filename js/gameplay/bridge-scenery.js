@@ -1,7 +1,7 @@
 import { BRIDGE_LAYOUT, DECK_LAYOUT, PIER_LAYOUT } from '../data/layout.js';
 
 /**
- * The bridge as scenery for the hook: brick piers in the canal, the low road deck on them, and the three
+ * The bridge as scenery for the hook: concrete piers in the canal, the girder deck on them, and the three
  * glowing spots where a frame could go (drawn in CSS so they are crisp at any size).
  */
 const SPOT_MARKUP = '<span class="hotspot__pulse"></span><span class="hotspot__pool"></span>'
@@ -9,12 +9,16 @@ const SPOT_MARKUP = '<span class="hotspot__pulse"></span><span class="hotspot__p
   + '<span class="hotspot__chevrons"><i></i><i></i></span>'
   + '<span class="hotspot__motes"><i></i><i></i><i></i><i></i><i></i><i></i></span>';
 
-/** A short brick pier standing in the canal, with its rippling reflection. */
+/** A concrete pier standing in the canal, with its rippling reflection. */
 function buildPillar(x) {
-  const { src, artWidth, artHeight, width, topY, waterY } = PIER_LAYOUT;
+  const { src: sideSrc, srcFront, artWidth, artHeight, width, topY, waterY } = PIER_LAYOUT;
   const height = (width * artHeight) / artWidth;
+  // A square column: the middle pier is seen head-on; the outer ones show their side face toward the camera's
+  // centre line (the art has it on the right; the right-hand pier is mirrored).
+  const centre = Math.abs(x - 960) < 1;
+  const src = centre ? srcFront : sideSrc;
   const unit = document.createElement('div');
-  unit.className = 'pillar-unit';
+  unit.className = `pillar-unit${!centre && x > 960 ? ' pillar-unit--mirror' : ''}`;
   Object.assign(unit.style, { left: `${x - width / 2}px`, top: `${topY}px`, width: `${width}px`, height: `${height.toFixed(1)}px` });
   unit.style.setProperty('--wet', `${waterY - topY}px`);
   unit.innerHTML = `
@@ -24,40 +28,28 @@ function buildPillar(x) {
 }
 
 /**
- * The low road deck at walkway level (sliced art): grey arches under the yellow beam springing from the
- * piers, a yellow bracket over each pier, and end caps resting on the quay walkways.
+ * The deck (sliced art): left end, repeated girder plates, right end. Its ends stand on bearings on the quay
+ * blocks; over each pier a pair of bearing stiffeners sits on the girder's web.
  */
 function buildDeck(bridgeEl) {
-  const { x1, x2, scale: k, art, left, tile, right, bracket } = DECK_LAYOUT;
-  const top = BRIDGE_LAYOUT.deckY - (art.stand - art.top) * k;            // road plates' top edge
-  const beamBottom = top + (art.beamBottom - art.top) * k;
-  const capBottom = top + (art.capBottom - art.top) * k;
+  const { x1, x2, scale: k, art, left, tile, right } = DECK_LAYOUT;
+  const top = BRIDGE_LAYOUT.deckY - (art.stand - art.top) * k;            // the slab's top edge
   const leftW = left.width * k;
   const rightW = right.width * k;
   const middle = x2 - x1 - leftW - rightW;
   const tiles = Math.max(1, Math.round(middle / (tile.width * k)));
   const tileW = middle / tiles;
-  const spring = PIER_LAYOUT.topY + 3;
-  const stops = [[x1 + 30, capBottom - 3], ...PIER_LAYOUT.xs.map((x) => [x, spring]), [x2 - 30, capBottom - 3]];
-  const crown = beamBottom + 3;
-  const arches = stops.slice(1).map(([bx, by], i) => {
-    const [ax, ay] = stops[i];
-    const cy = 2 * crown - (ay + by) / 2;
-    return `M ${ax} ${ay} Q ${(ax + bx) / 2} ${cy.toFixed(1)} ${bx} ${by}`;
-  });
-  const bw = bracket.width * bracket.scale;
-  const bh = bracket.height * bracket.scale;
   const deck = document.createElement('div');
   deck.className = 'deck';
   deck.innerHTML = `
-    <svg class="deck__arches" viewBox="0 0 1920 1080" aria-hidden="true">
-      ${arches.map((d) => `<path d="${d}" class="deck__arch-rim"/><path d="${d}" class="deck__arch"/><path d="${d}" class="deck__arch-light" transform="translate(0 -2.5)"/>`).join('')}
-    </svg>
-    ${PIER_LAYOUT.xs.map((x) => `<img class="deck__bracket" src="${bracket.src}" alt="" draggable="false" style="left:${(x - bw / 2).toFixed(1)}px;top:${(beamBottom - 3).toFixed(1)}px;width:${bw.toFixed(1)}px;height:${bh.toFixed(1)}px">`).join('')}
     <img class="deck__piece" src="${left.src}" alt="" draggable="false" style="left:${x1}px;top:${top.toFixed(1)}px;width:${leftW.toFixed(1)}px;height:${(left.height * k).toFixed(1)}px">
     <span class="deck__plates" style="left:${(x1 + leftW).toFixed(1)}px;top:${top.toFixed(1)}px;width:${middle.toFixed(1)}px;height:${(tile.height * k).toFixed(1)}px;background-image:url('${tile.src}');background-size:${tileW.toFixed(2)}px 100%"></span>
     <img class="deck__piece" src="${right.src}" alt="" draggable="false" style="left:${(x2 - rightW).toFixed(1)}px;top:${top.toFixed(1)}px;width:${rightW.toFixed(1)}px;height:${(right.height * k).toFixed(1)}px">`;
-  bridgeEl.appendChild(deck);
+  // Its reflection in the canal, compressed like the piers' (same waterline), only over the water between the quays.
+  const reflection = deck.cloneNode(true);
+  reflection.className = 'deck deck--reflection';
+  reflection.style.transformOrigin = `0 ${PIER_LAYOUT.waterY}px`;
+  bridgeEl.append(reflection, deck);
   return deck;
 }
 

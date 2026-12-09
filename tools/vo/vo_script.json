@@ -363,7 +363,7 @@
  {
   "id": "vo039",
   "speaker": "builder",
-  "line": "A triangle which has 3 acute angles is called an acute angled triangle.",
+  "line": "A triangle which has 3 acute angles is called an acute-angled triangle.",
   "spoken": "A triangle which has 3 acute angles is called an acute angled triangle.",
   "where": [
    "Triangle Workshop L14"
@@ -383,7 +383,7 @@
  {
   "id": "vo041",
   "speaker": "builder",
-  "line": "A triangle with one angle equal to 90° is called a right angled triangle.",
+  "line": "A triangle with one angle equal to 90° is called a right-angled triangle.",
   "spoken": "A triangle with one angle equal to 90 degrees is called a right angled triangle.",
   "where": [
    "Triangle Workshop L16"
@@ -473,7 +473,7 @@
  {
   "id": "vo050",
   "speaker": "builder",
-  "line": "This triangle is both isosceles and right angled.",
+  "line": "This triangle is both isosceles and right-angled.",
   "spoken": "This triangle is both isosceles and right angled.",
   "where": [
    "Triangle Workshop L21"
@@ -689,5 +689,375 @@
    "Triangle workshop"
   ],
   "seconds": 2.53
+ },
+ {
+  "id": "vo072",
+  "speaker": "builder",
+  "line": "That's correct! All three sides are different.",
+  "spoken": "That's correct! All three sides are different.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 3.75
+ },
+ {
+  "id": "vo073",
+  "speaker": "builder",
+  "line": "Not quite. Look at the three lengths again.",
+  "spoken": "Not quite. Look at the three lengths again.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 3.86
+ },
+ {
+  "id": "vo074",
+  "speaker": "builder",
+  "line": "A triangle with three unequal sides is called a scalene triangle.",
+  "spoken": "A triangle with three unequal sides is called a scalene triangle.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 5.08
+ },
+ {
+  "id": "vo075",
+  "speaker": "builder",
+  "line": "What if two sides of this triangle were equal?",
+  "spoken": "What if two sides of this triangle were equal?",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 3.63
+ },
+ {
+  "id": "vo076",
+  "speaker": "builder",
+  "line": "Great job! Now two sides are equal.",
+  "spoken": "Great job! Now two sides are equal.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 4.22
+ },
+ {
+  "id": "vo077",
+  "speaker": "builder",
+  "line": "Now two sides are equal.",
+  "spoken": "Now two sides are equal.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 2.18
+ },
+ {
+  "id": "vo078",
+  "speaker": "builder",
+  "line": "A triangle with exactly two equal sides is called an isosceles triangle.",
+  "spoken": "A triangle with exactly two equal sides is called an isosceles triangle.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 6.39
+ },
+ {
+  "id": "vo079",
+  "speaker": "builder",
+  "line": "What if all three sides of the triangle were equal?",
+  "spoken": "What if all three sides of the triangle were equal?",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 3.97
+ },
+ {
+  "id": "vo080",
+  "speaker": "builder",
+  "line": "Let's find out.",
+  "spoken": "Let's find out.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 1.68
+ },
+ {
+  "id": "vo081",
+  "speaker": "builder",
+  "line": "Drag a vertex to make all three sides equal.",
+  "spoken": "Drag a vertex to make all three sides equal.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 4.33
+ },
+ {
+  "id": "vo082",
+  "speaker": "builder",
+  "line": "Amazing work! All three sides are equal.",
+  "spoken": "Amazing work! All three sides are equal.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 3.89
+ },
+ {
+  "id": "vo083",
+  "speaker": "builder",
+  "line": "Now all three sides are equal.",
+  "spoken": "Now all three sides are equal.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 3.15
+ },
+ {
+  "id": "vo084",
+  "speaker": "builder",
+  "line": "Based on the lengths of its sides, a triangle can be scalene, isosceles or equilateral.",
+  "spoken": "Based on the lengths of its sides, a triangle can be scalene, isosceles or equilateral.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 6.56
+ },
+ {
+  "id": "vo085",
+  "speaker": "builder",
+  "line": "Drag any vertex to make this an isosceles triangle.",
+  "spoken": "Drag any vertex to make this an isosceles triangle.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 4.43
+ },
+ {
+  "id": "vo086",
+  "speaker": "builder",
+  "line": "We learnt about the types of triangles based on their sides.",
+  "spoken": "We learnt about the types of triangles based on their sides.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 4.31
+ },
+ {
+  "id": "vo087",
+  "speaker": "builder",
+  "line": "But what about their angles?",
+  "spoken": "But what about their angles?",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 1.93
+ },
+ {
+  "id": "vo088",
+  "speaker": "builder",
+  "line": "Let's measure them.",
+  "spoken": "Let's measure them.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 1.61
+ },
+ {
+  "id": "vo089",
+  "speaker": "builder",
+  "line": "That's correct!",
+  "spoken": "That's correct!",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 1.63
+ },
+ {
+  "id": "vo090",
+  "speaker": "builder",
+  "line": "Not quite. Compare each angle with 90°.",
+  "spoken": "Not quite. Compare each angle with 90 degrees.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 4.28
+ },
+ {
+  "id": "vo091",
+  "speaker": "builder",
+  "line": "Great job! You made a 90° angle.",
+  "spoken": "Great job! You made a 90-degree angle.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 3.7
+ },
+ {
+  "id": "vo092",
+  "speaker": "builder",
+  "line": "Now one angle is 90°.",
+  "spoken": "Now one angle is 90 degrees.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 3.27
+ },
+ {
+  "id": "vo093",
+  "speaker": "builder",
+  "line": "Great job! That angle is greater than 90°.",
+  "spoken": "Great job! That angle is greater than 90 degrees.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 4.67
+ },
+ {
+  "id": "vo094",
+  "speaker": "builder",
+  "line": "Now one angle is greater than 90°.",
+  "spoken": "Now one angle is greater than 90 degrees.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 3.89
+ },
+ {
+  "id": "vo095",
+  "speaker": "builder",
+  "line": "Based on its angles, a triangle can be acute-angled, right-angled or obtuse-angled.",
+  "spoken": "Based on its angles, a triangle can be acute-angled, right-angled or obtuse-angled.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 8.15
+ },
+ {
+  "id": "vo096",
+  "speaker": "builder",
+  "line": "That's correct! These two have only acute angles.",
+  "spoken": "That's correct! These two have only acute angles.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 4.43
+ },
+ {
+  "id": "vo097",
+  "speaker": "builder",
+  "line": "Not quite. An acute-angled triangle has all three angles less than 90°.",
+  "spoken": "Not quite. An acute-angled triangle has all three angles less than 90 degrees.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 7.09
+ },
+ {
+  "id": "vo098",
+  "speaker": "builder",
+  "line": "Drag any vertex to make this a right-angled triangle.",
+  "spoken": "Drag any vertex to make this a right-angled triangle.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 5.39
+ },
+ {
+  "id": "vo099",
+  "speaker": "builder",
+  "line": "That's correct! A triangle with one 90° angle is a right-angled triangle.",
+  "spoken": "That's correct! A triangle with one 90-degree angle is a right-angled triangle.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 5.86
+ },
+ {
+  "id": "vo100",
+  "speaker": "builder",
+  "line": "That's correct! Two sides are equal.",
+  "spoken": "That's correct! Two sides are equal.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 3.83
+ },
+ {
+  "id": "vo101",
+  "speaker": "builder",
+  "line": "That's correct! One angle is 90°.",
+  "spoken": "That's correct! One angle is 90 degrees.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 4.48
+ },
+ {
+  "id": "vo102",
+  "speaker": "builder",
+  "line": "Label each triangle by its sides and its angles.",
+  "spoken": "Label each triangle by its sides and its angles.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 4.35
+ },
+ {
+  "id": "vo103",
+  "speaker": "builder",
+  "line": "Not quite. Check its sides and angles again.",
+  "spoken": "Not quite. Check its sides and angles again.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 4.15
+ },
+ {
+  "id": "vo104",
+  "speaker": "builder",
+  "line": "Bridges are built from triangle frames.",
+  "spoken": "Bridges are built from triangle frames.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 3.57
+ },
+ {
+  "id": "vo105",
+  "speaker": "builder",
+  "line": "Now you know them all. Let's build the bridge!",
+  "spoken": "Now you know them all. Let's build the bridge!",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 3.94
+ },
+ {
+  "id": "vo106",
+  "speaker": "builder",
+  "line": "Not quite. Try again.",
+  "spoken": "Not quite. Try again.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 2.31
+ },
+ {
+  "id": "vo107",
+  "speaker": "builder",
+  "line": "Let me show you.",
+  "spoken": "Let me show you.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 1.26
+ },
+ {
+  "id": "vo108",
+  "speaker": "builder",
+  "line": "The plan is ready. Now let's build the bridge!",
+  "spoken": "The plan is ready. Now let's build the bridge!",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 4.14
  }
 ]

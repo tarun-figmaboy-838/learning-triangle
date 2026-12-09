@@ -158,3 +158,11 @@
 }
 
 @keyframes chevron-bob { 0%, 100% { translate: 0 0; opacity: 0.75; } 50% { translate: 0 8px; opacity: 1; } }
+
+/* ----- Title: the bridge site ----- */
+@keyframes title-settle { 0% { transform: scale(1.08); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes title-sign-in { 0% { opacity: 0; transform: translateY(-36px); } 100% { opacity: 1; transform: none; } }
+@keyframes title-crew-idle { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 0.988) translateY(-2px); } }
+@keyframes title-play-in { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+@keyframes title-shimmer { from { background-position: 0 0; } to { background-position: 480px 0; } }
+@keyframes title-architect { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-0.8deg) translateY(-2px); } }

@@ -4,15 +4,15 @@ import { prefersReducedMotion } from '../core/motion.js';
 const ATLAS = 'assets/images/operator/';
 /**
  * The seated operator: one 2 × 2 atlas per pose family, framed alike (the beaver at his joystick box).
- * The sheets were generated separately, so each is scaled and nudged (in % of a frame) to match the idle
- * sheet exactly; without it the beaver would shift by a pixel or two whenever he changes pose.
+ * The sheets were generated separately (Figma AI) and aligned frame by frame to idle[0] by tools/sprites.py.
  */
 const SHEETS = Object.freeze({
+  // Rebuilt with tools/sprites.py: every frame is already aligned to idle[0], so no per-sheet nudge is needed.
   idle: { src: `${ATLAS}idle.webp`, scale: 1, x: 0, y: 0 },
-  talk: { src: `${ATLAS}talk.webp`, scale: 0.9879, x: 0.554, y: 0.996 },
+  talk: { src: `${ATLAS}talk.webp`, scale: 1, x: 0, y: 0 },
   happy: { src: `${ATLAS}happy.webp`, scale: 1, x: 0, y: 0 },
-  sad: { src: `${ATLAS}sad.webp`, scale: 0.9982, x: 0.012, y: 0.166 },
-  actions: { src: `${ATLAS}actions.webp`, scale: 1, x: 0.638, y: -0.478 },
+  sad: { src: `${ATLAS}sad.webp`, scale: 1, x: 0, y: 0 },
+  actions: { src: `${ATLAS}actions.webp`, scale: 1, x: 0, y: 0 },
 });
 export const BUILDER_FRAME_SOURCES = Object.values(SHEETS).map((sheet) => sheet.src);
 /** Talking: only the mouth moves (closed, open, wide, smile), in an uneven, speech-like rhythm. */

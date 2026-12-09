@@ -1,7 +1,8 @@
 /**
- * A steel triangle frame as SVG, from exact corners: three painted yellow beams with bolted joint plates.
- * A beam is the painted bar sliced in three (left end with its bolt, a middle that stretches to any length,
- * right end with its bolt) laid along the side, so the ends and bolts never distort whatever the length.
+ * A steel triangle frame as SVG, from exact corners: three navy riveted girders (Figma AI art, the game's
+ * own steel) with bolted gusset plates. A girder is a left end, a middle that repeats its two-rivet tile along
+ * any length (an SVG pattern: the rivets keep their spacing, nothing stretches) and a right end cut from the
+ * same tile, so the rivet rows run on through it; the ends sit under the joint plates.
  */
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const ART = 'assets/images/frame/';
@@ -9,10 +10,12 @@ const PAD = 24;            // room around the corners for the beams, plates and 
 const BEAM_WIDTH = 16;
 const PLATE_RADIUS = 13;
 
-/** Beam art: slice height and cap widths in art px; boltAt is the bolt's centre, measured from the beam's end. */
-const BEAM = Object.freeze({ l: `${ART}beam-l.webp`, m: `${ART}beam-m.webp`, r: `${ART}beam-r.webp`, h: 140, capL: 130, capR: 130, boltAt: 72, scale: 1.25 });
-/** The plate art is 240 × 220 inside a 14 px clear margin (268 × 248), so its outline is never cut. */
-const JOINT = Object.freeze({ src: `${ART}joint.webp`, width: 268, height: 248, plate: 240 });
+/** Beam art in art px: slice height, end widths, the repeating tile's width; boltAt is how far the girder runs
+ *  past its corner (hidden under the plate). */
+const BEAM = Object.freeze({ l: `${ART}beam-l.webp`, m: `${ART}beam-m.webp`, r: `${ART}beam-r.webp`, h: 158, capL: 128, capR: 128, tile: 128, boltAt: 80, scale: 1.25 });
+/** The plate art is 240 × 207 inside a 14 px clear margin (268 × 235), so its outline is never cut. */
+const JOINT = Object.freeze({ src: `${ART}joint.webp`, width: 268, height: 235, plate: 240 });
+let patternSeq = 0;
 
 export const FRAME_IMAGES = [BEAM.l, BEAM.m, BEAM.r, JOINT.src];
 
@@ -38,16 +41,24 @@ function createBeam(x1, y1, x2, y2) {
   const capL = BEAM.capL * k;
   const capR = BEAM.capR * k;
   const middle = Math.max(0.5, length + overhang * 2 - capL - capR);
-  const slice = (href, x, w) => image(href, { preserveAspectRatio: 'none', x: x.toFixed(2), y: (-h / 2).toFixed(2), width: w.toFixed(2), height: h.toFixed(2) });
+  const y = (-h / 2).toFixed(2);
+  const slice = (href, x, w) => image(href, { preserveAspectRatio: 'none', x: x.toFixed(2), y, width: w.toFixed(2), height: h.toFixed(2) });
+  // the middle repeats the tile from where the left end stops, so the rivet rows run on without a jump
+  const id = `frame-beam-tile-${(patternSeq += 1)}`;
+  const tileW = (BEAM.tile * k).toFixed(3);
+  const pattern = svgElement('pattern', { id, patternUnits: 'userSpaceOnUse', x: (-overhang + capL).toFixed(2), y, width: tileW, height: h.toFixed(2) });
+  pattern.appendChild(image(BEAM.m, { preserveAspectRatio: 'none', width: tileW, height: h.toFixed(2) }));
+  const defs = svgElement('defs');
+  defs.appendChild(pattern);
   const body = svgElement('g', { class: 'tube__body' });
   body.append(
     slice(BEAM.l, -overhang, capL),
-    slice(BEAM.m, -overhang + capL - 0.4, middle + 0.8),      // a hair of overlap: no seam between slices
+    svgElement('rect', { x: (-overhang + capL - 0.4).toFixed(2), y, width: (middle + 0.8).toFixed(2), height: h.toFixed(2), fill: `url(#${id})` }),  // a hair of overlap: no seam
     slice(BEAM.r, -overhang + capL + middle, capR),
   );
   const place = svgElement('g', { class: 'tube__place', transform: `translate(${x1.toFixed(1)} ${y1.toFixed(1)}) rotate(${angle.toFixed(2)})` });
-  place.appendChild(body);
-  const group = svgElement('g', { class: 'tube tube--yellow frame__beam' });
+  place.append(defs, body);
+  const group = svgElement('g', { class: 'tube tube--steel frame__beam' });
   group.appendChild(place);
   return group;
 }

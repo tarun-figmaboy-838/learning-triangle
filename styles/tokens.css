@@ -15,6 +15,20 @@
 
   --shadow-soft: 0 6px 14px rgba(6, 24, 48, 0.2);
 
+  /* The lesson's blueprint palette (QA brief, Dec 2026). */
+  /* One UI system for every screen (title, intro, lesson, end): a site palette for grade 9, not toy-like, not muted. */
+  --bp-navy: #1e4f8c;
+  --bp-navy-deep: #143a6b;
+  --bp-paper: #edf3fa;
+  --bp-paper-light: #f9fbfe;
+  --bp-timber: #b26a2b;
+  --bp-amber: #ffb81c;
+  --bp-green: #1f9d57;
+  --bp-red: #d9483b;
+  --bp-grid: rgba(30, 79, 140, 0.07);
+  --bp-grid-major: rgba(30, 79, 140, 0.15);
+  --font-ui: "Avenir Next", "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif;
+
   --ease-out: cubic-bezier(0.22, 0.9, 0.3, 1);
   --ease-mech: cubic-bezier(0.45, 0.02, 0.2, 1);
   --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);

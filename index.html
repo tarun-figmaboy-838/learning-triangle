@@ -7,8 +7,8 @@
   <title>Bridge Builder: Triangle Workshop</title>
   <link rel="icon" href="data:,">
   <!-- Built from styles/ and js/ by tools/build.py: one classic script, so the page also runs when opened from disk. -->
-  <link rel="stylesheet" href="dist/app.css?v=1794977893">
-  <script src="dist/app.js?v=1794977893" defer></script>
+  <link rel="stylesheet" href="dist/app.css?v=1796821942">
+  <script src="dist/app.js?v=1796821942" defer></script>
 </head>
 <body>
   <div id="viewport" class="viewport">
@@ -26,6 +26,7 @@
           <div id="water" class="water-layer" aria-hidden="true"></div>
           <div id="bridge" class="bridge"></div>
           <div id="placed" class="placed-layer"></div>
+          <div id="crew" class="crew-layer" aria-hidden="true"></div>
           <div id="workshop" class="workshop-layer"></div>
           <div id="platform" class="platform"></div>
           <div id="crane" class="crane"></div>
@@ -42,7 +43,7 @@
       <div id="overlays" class="overlays"></div>
 
       <div id="loader" class="loader" role="status" aria-label="Loading the workshop">
-        <img class="loader__logo" src="assets/images/ui/title-logo.webp" alt="" draggable="false" fetchpriority="high">
+        <div class="loader__logo" aria-hidden="true"><span class="loader__name">Bridge Builder</span><span class="loader__sub">Triangle Workshop</span></div>
         <div class="loader__bar"><span class="loader__fill"><span class="loader__hook"></span></span></div>
         <p class="loader__text">Loading the workshop<span class="loader__dots"><i>.</i><i>.</i><i>.</i></span></p>
       </div>

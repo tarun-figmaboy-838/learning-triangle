@@ -21,7 +21,7 @@ const MAX_SWAY_DEG = 7;
 const LIFT_CLEARANCE = 70;      // after a pick the frame hangs this far above the yard plate
 const DEPTH_TRAVEL_MS = 1900;   // the move from the yard (z 0) to the bridge (z 1)
 /** The jib slews about the top of the tower (the mast's centre line, the jib's centre line). */
-const SLEW_PIVOT = Object.freeze({ x: 29.4, y: 56.5 });
+const SLEW_PIVOT = Object.freeze({ x: 91.4, y: 56.5 });
 const RETURN_MS = 1250;
 
 function clamp(value, min, max) {
@@ -49,8 +49,8 @@ function buildStructure() {
   const mast = document.createElement('div');
   mast.className = 'crane-tower__mast';
   Object.assign(mast.style, {
-    position: 'absolute', left: '-127px', top: '70px', width: '312.8px', height: '530px',
-    backgroundImage: `url("${tower.mastSrc}")`, backgroundSize: '312.8px 42.84px',
+    position: 'absolute', left: '17.15px', top: '28.6px', width: '148.5px', height: '523.4px',     // six whole panels, centred on the slew pivot
+    backgroundImage: `url("${tower.mastSrc}")`, backgroundSize: '148.5px 92.3px',
   });
   /** One lattice side of the jib (the kit's tiled girder and its tip). */
   const jibSide = (className) => {
@@ -59,10 +59,10 @@ function buildStructure() {
     const girder = document.createElement('div');
     girder.className = 'crane-jib';
     Object.assign(girder.style, {
-      left: '0px', top: '15.5px', width: '1806px', height: '82px',
-      backgroundImage: `url("${jibTile.src}")`, backgroundSize: '129px 82px',
+      left: '0px', top: '15.5px', width: '1826px', height: '82px',                                   // 22 lattice panels
+      backgroundImage: `url("${jibTile.src}")`, backgroundSize: '83px 82px',
     });
-    face.append(girder, sprite('crane-jib-tip', jibTip.src, { left: '1806px', top: '15.5px', width: '119px', height: '82px' }));
+    face.append(girder, sprite('crane-jib-tip', jibTip.src, { left: '1826px', top: '15.5px', width: '102.5px', height: '82px' }));
     return face;
   };
   // The jib is a box truss (a lattice side in front, one behind, the underside between them), so it has
@@ -77,9 +77,9 @@ function buildStructure() {
   const trolleyImage = sprite('trolley', trolley.src, { position: 'absolute', left: `${-trolley.width / 2}px`, top: `${trolley.top}px`, width: `${trolley.width}px`, height: `${trolley.height}px` });
   arm.append(jibSide('crane-arm__face--back'), underside, jibSide('crane-arm__face--front'), trolleyImage);
   structure.append(mast,
-    // The base holds the foot of the mast, so it shares the mast's scale and left edge exactly; the tower stands
-    // just off-screen left and the base's plinth ends before the bridge's left end cap (x 168).
-    sprite('crane-base', tower.baseSrc, { position: 'absolute', left: '-127px', top: '562.7px', width: '312.8px', height: '118.3px' }),
+    // The base holds the foot of the mast (same scale, legs under the mast's legs). The whole tower stands on the
+    // left abutment inside the frame: a compact two-slab foundation (x 6-176) clear of the bridge's end (x 220).
+    sprite('crane-base', tower.baseSrc, { position: 'absolute', left: '5.65px', top: '552px', width: '170px', height: '136px' }),   // ballast on the abutment
     arm,
     mount,
     sprite('crane-cabin', cabin.src, { position: 'absolute', left: `${cabin.left}px`, top: `${cabin.top}px`, width: `${cabin.width}px`, height: `${cabin.height}px` }),

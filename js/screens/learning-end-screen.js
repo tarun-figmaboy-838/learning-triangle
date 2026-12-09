@@ -1,5 +1,7 @@
 import { createSequenceScope, wait, playClassAnimation } from '../core/motion.js';
 
+const REPLAY_ICON = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5a11 11 0 1 1-10.4 7.4" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/><path d="M3.2 5.6 5.6 13l7.2-2.6" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
 /** After the workshop: the operator celebrates in his cab and the learner can run the lesson again. */
 export function createLearningEndScreen({ els, audio, camera, builder, fx, screenManager }) {
   const scope = createSequenceScope();
@@ -9,8 +11,7 @@ export function createLearningEndScreen({ els, audio, camera, builder, fx, scree
     const element = document.createElement('button');
     element.type = 'button';
     element.className = 'learning-replay';
-    element.setAttribute('aria-label', 'Learn again');
-    element.innerHTML = '<img src="assets/images/ui/replay-button.webp" alt="" draggable="false">';
+    element.innerHTML = `${REPLAY_ICON}<span>Learn again</span>`;
     let pressed = false;
     element.addEventListener('click', () => {
       if (pressed) return;

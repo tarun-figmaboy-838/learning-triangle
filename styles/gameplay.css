@@ -5,11 +5,14 @@
 
 /* ---------- Bridge: piers standing in the water ---------- */
 .pillar-unit { position: absolute; transform-origin: 50% 100%; }
+/* The right-hand pier shows its side face on its left (toward the camera's centre line): the art, mirrored. */
+.pillar-unit--mirror { scale: -1 1; }
 .pillar__body {
   position: relative;
+  filter: blur(0.35px);
   display: block;
   width: 100%;
-  /* Solid above the waterline, then the bricks fade into the water all the way to the pier's foot. */
+  /* Solid above the waterline, then the concrete fades into the water all the way to the pier's foot. */
   -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 var(--wet), rgba(0, 0, 0, 0.45) calc(var(--wet) + 10px), rgba(0, 0, 0, 0) 100%);
   mask-image: linear-gradient(to bottom, #000 0, #000 var(--wet), rgba(0, 0, 0, 0.45) calc(var(--wet) + 10px), rgba(0, 0, 0, 0) 100%);
 }
@@ -28,15 +31,19 @@
 }
 .pillar__reflection.motion-ambient { animation: reflection-wobble 3.4s ease-in-out infinite; }
 
-/* ---------- Deck: the low road deck at walkway level, arches over three piers ---------- */
+/* ---------- Deck: a concrete slab on a steel plate girder, its ends on bearings on the quays ---------- */
 .deck { position: absolute; inset: 0; pointer-events: none; }
-.deck__piece, .deck__plates, .deck__bracket { position: absolute; display: block; }
+.deck__piece, .deck__plates { position: absolute; display: block; }
 .deck__plates { background-repeat: repeat-x; background-position: 0 0; }
-.deck__piece, .deck__plates { filter: drop-shadow(0 7px 5px rgba(8, 30, 60, 0.25)); }
-.deck__arches { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.deck__arch-rim { fill: none; stroke: #2f3a4f; stroke-width: 13; stroke-linecap: round; }
-.deck__arch { fill: none; stroke: #8794ae; stroke-width: 8.5; stroke-linecap: round; }
-.deck__arch-light { fill: none; stroke: #c4cde0; stroke-width: 2.5; stroke-linecap: round; opacity: 0.8; }
+/* A touch of the backdrop's camera softness, so the deck sits in the photo instead of on it. */
+.deck__piece, .deck__plates { filter: drop-shadow(0 2px 2px rgba(8, 30, 60, 0.22)) blur(0.35px); }
+.deck--reflection {
+  transform: scaleY(-0.6);
+  clip-path: inset(0 224px 0 224px);
+  opacity: 0.22;
+  filter: blur(1.4px) saturate(0.8);
+}
+.deck--reflection .deck__piece, .deck--reflection .deck__plates { filter: none; }
 
 /* ---------- The glowing spots on the deck (a pool of light, a beam with light flowing up it, chevrons, motes) ---------- */
 .hotspot {
@@ -167,8 +174,8 @@
 /* The steel mount holding the cab under the jib. */
 .crane-cabin-mount {
   position: absolute; border-radius: 5px;
-  background: linear-gradient(90deg, #333c58, #6a7696 45%, #3d4764);
-  border: 2px solid #1f2639; box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.18);
+  background: linear-gradient(90deg, #2c3036, #6b717b 42%, #3a3f46);           /* graphite steel, like the cab's roof */
+  border: 2px solid #1d2025; box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.16), 0 3px 4px rgba(0, 0, 0, 0.25);
 }
 .crane-cabin-mount::before, .crane-cabin-mount::after {
   content: ""; position: absolute; left: 50%; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%;
@@ -186,7 +193,7 @@
   pointer-events: none;
 }
 .pendulum {
-  position: absolute; left: 0; top: 71.5px; width: 0; height: 0;
+  position: absolute; left: 0; top: 93.7px; width: 0; height: 0;
   transform-origin: 0 0;
   clip-path: inset(0 -700px -1600px -700px);
   will-change: transform;
@@ -221,3 +228,61 @@
 @media (prefers-reduced-motion: reduce) {
   .builder *, .trolley.is-running, .cab-beacon__light { animation: none !important; transition: none !important; }
 }
+
+/* The welder's arc (js/gameplay/effects.js, the game's construction-fx.js): a white-blue point flickering at the
+   torch tip and its light on the steel, hot-metal sparks that arc and fall, smoke, the bead cooling. */
+.fx-arc-core {
+  position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, #ffffff 0 18%, rgba(214, 236, 255, 0.95) 32%, rgba(140, 200, 255, 0.55) 52%, rgba(120, 180, 255, 0) 72%);
+  animation: arc-flicker 150ms steps(1) infinite;
+}
+.fx-arc-light {
+  position: absolute; width: 240px; height: 200px; margin: -100px 0 0 -120px; border-radius: 50%; pointer-events: none;
+  mix-blend-mode: screen;
+  background: radial-gradient(closest-side, rgba(235, 245, 255, 0.62), rgba(170, 210, 255, 0.3) 38%, rgba(150, 195, 255, 0.08) 70%, rgba(150, 195, 255, 0));
+  animation: arc-flicker 150ms steps(1) infinite;
+}
+.fx-arc--sputter { animation-name: arc-sputter; animation-duration: 360ms; }
+.fx-weld-glow {
+  position: absolute; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; pointer-events: none;
+  mix-blend-mode: screen;
+}
+.fx-weld-glow--warm { background: radial-gradient(circle, rgba(255, 150, 40, 0.85) 0 18%, rgba(240, 90, 10, 0.55) 42%, rgba(200, 50, 0, 0) 70%); animation: weld-cool 1250ms ease-out forwards; }
+.fx-weld-glow--still { background: radial-gradient(circle, rgba(255, 190, 70, 0.7) 0 30%, rgba(255, 150, 0, 0) 70%); animation: weld-cool 550ms ease-out forwards; }
+.fx-spark-x { position: absolute; width: 0; height: 0; pointer-events: none; animation: spark-drift var(--ms, 700ms) linear forwards; }
+.fx-spark-dot {
+  position: absolute; left: calc(var(--size, 4px) / -2); top: calc(var(--size, 4px) / -2);
+  width: var(--size, 4px); height: var(--size, 4px); border-radius: 50%;
+  background: #fffbe6; box-shadow: 0 0 6px 1px rgba(255, 190, 60, 0.9);
+  animation: spark-arc var(--ms, 700ms) linear forwards;
+  animation-duration: inherit;
+}
+.fx-smoke {
+  position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(225, 228, 235, 0.5) 0 35%, rgba(225, 228, 235, 0) 70%);
+  animation: smoke-rise 1400ms ease-out forwards;
+}
+@keyframes arc-flicker {
+  0% { opacity: 1; transform: scale(1); }
+  25% { opacity: 0.72; transform: scale(0.86); }
+  50% { opacity: 1; transform: scale(1.14); }
+  75% { opacity: 0.84; transform: scale(0.95); }
+}
+@keyframes arc-sputter {
+  0% { opacity: 1; transform: scale(1.1); }
+  18% { opacity: 0; }
+  30% { opacity: 0.9; transform: scale(0.8); }
+  45% { opacity: 0; }
+  70% { opacity: 1; transform: scale(1.2); }
+  80% { opacity: 0.1; }
+}
+@keyframes weld-cool { 0% { opacity: 0; } 20% { opacity: 0.9; } 100% { opacity: 0; transform: scale(0.85); } }
+@keyframes spark-drift { from { transform: translateX(0); } to { transform: translateX(var(--dx, 40px)); } }
+/* Rises while it slows (ease-out), then falls faster and faster (ease-in): a gravity arc. */
+@keyframes spark-arc {
+  0% { transform: translateY(0) scale(1); background: #ffffff; opacity: 1; animation-timing-function: cubic-bezier(.2, .6, .4, 1); }
+  35% { transform: translateY(var(--up, -30px)) scale(0.95); background: #fff2b0; opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  75% { background: #ffb02e; opacity: 0.9; }
+  100% { transform: translateY(var(--fall, 70px)) scale(0.5); background: #e2540c; opacity: 0; }
+}
+@keyframes smoke-rise { 0% { opacity: 0; transform: translateY(0) scale(0.8); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-46px) scale(2.2); } }

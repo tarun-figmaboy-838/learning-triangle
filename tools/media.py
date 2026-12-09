@@ -31,7 +31,7 @@ AVIF_QUALITIES = (85, 90, 94, 97, 100)
 AVIF_MIN_DB = 45.0
 OPUS_BITRATE = 64000
 # Drawn as repeating backgrounds: lossless, so the tiles meet without seams.
-LOSSLESS = {"bridge/deck-tile.png", "crane/cable-tile.png", "crane/jib-tile.png", "crane/tower-mast.png"}
+LOSSLESS = {"bridge/deck-tile.png", "crane/cable-tile.png", "crane/jib-tile.png", "crane/tower-mast.png", "frame/beam-m.png"}
 # Large opaque paintings: an AVIF is offered first (much smaller), the WebP is the fallback.
 AVIF_TOO = {"background/canal.png"}
 
