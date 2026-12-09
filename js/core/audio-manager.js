@@ -338,6 +338,33 @@ const SOUNDS = {
       noise({ t0, duration: 0.06, gain: 0.12, filter: 'lowpass', freq: 1000 });
     },
   },
+  /** Spot confetti: a party-popper pop (a puff of noise and a quick upward chirp). */
+  pop: {
+    minInterval: 0.08,
+    play: ({ tone, noise, t0 }) => {
+      noise({ t0, duration: 0.07, gain: 0.16, filter: 'bandpass', freq: 1800, freqEnd: 900, q: 0.8, release: 0.06 });
+      tone({ t0: t0 + 0.01, type: 'sine', freq: 620, freqEnd: 1500, duration: 0.11, gain: 0.08, release: 0.08 });
+    },
+  },
+  /** Twinkles as confetti falls (three quick high notes). */
+  sparkle: {
+    minInterval: 0.2,
+    play: ({ tone, t0 }) => {
+      [2093, 2637, 3136, 4186].forEach((freq, i) => tone({ t0: t0 + i * 0.06, type: 'sine', freq, duration: 0.16, gain: 0.035, release: 0.14 }));
+    },
+  },
+  /** A checkpoint is passed: a short brassy fanfare, bigger than one right answer. */
+  fanfare: {
+    loud: true,
+    minInterval: 1.5,
+    play: ({ tone, t0 }) => {
+      [[392, 0, 0.12], [523, 0.12, 0.12], [659, 0.24, 0.12], [784, 0.36, 0.5]].forEach(([freq, at, d]) => {
+        tone({ t0: t0 + at, type: 'square', freq, duration: d, gain: 0.05, release: d * 0.6 });
+        tone({ t0: t0 + at, type: 'triangle', freq: freq * 2, duration: d, gain: 0.05, release: d * 0.6 });
+      });
+      [523, 659, 784, 1046].forEach((freq) => tone({ t0: t0 + 0.36, type: 'sine', freq, duration: 1.0, gain: 0.05, release: 0.8 }));
+    },
+  },
   /** A small bright chime for praise. */
   chime: {
     loud: true,
@@ -666,7 +693,11 @@ export function createAudioManager() {
         lastLoudAt = t0;
       }
       lastPlayed.set(name, now);
-      definition.play({ t0, options, tone: makeTone(context, master), noise: makeNoise(context, master, noiseBuffer) });
+      // options.pitch (a streak climbing) scales every tone of the cue; noise stays as it is.
+      const pitch = options?.pitch ?? 1;
+      const baseTone = makeTone(context, master);
+      const tone = pitch === 1 ? baseTone : (args) => baseTone({ ...args, freq: args.freq * pitch, ...(args.freqEnd ? { freqEnd: args.freqEnd * pitch } : {}) });
+      definition.play({ t0, options, tone, noise: makeNoise(context, master, noiseBuffer) });
     },
     startLoop(name, options) {
       if (activeLoops.has(name) || !LOOPS[name] || !isReady()) return;

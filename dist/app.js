@@ -26,7 +26,7 @@ jibTip: Object.freeze({ src: `${CRANE}jib-tip.webp` }),
 trolley: Object.freeze({ src: `${CRANE}trolley.webp`, width: 200, height: 98.4, top: -0.8 }),
 cabin: Object.freeze({ src: `${CRANE}cabin.webp`, frontSrc: `${CRANE}cabin-front.webp`, left: -12.1, top: 94, width: 300, height: 273 }),
 cabinMount: Object.freeze({ left: 132, top: 92, width: 38, height: 42 }),
-cabWindow: Object.freeze({ left: 58, top: 183, width: 144, height: 144 }),
+cabWindow: Object.freeze({ left: 36, top: 173, width: 144, height: 144 }),
 cabBeacon: Object.freeze({ left: -6.3, top: 63.5, size: 90 }),
 claw: Object.freeze({
 states: Object.freeze([
@@ -466,6 +466,30 @@ tone({ t0, type: 'sine', freq: 170, freqEnd: 72, duration: 0.12, gain: 0.2 });
 noise({ t0, duration: 0.06, gain: 0.12, filter: 'lowpass', freq: 1000 });
 },
 },
+pop: {
+minInterval: 0.08,
+play: ({ tone, noise, t0 }) => {
+noise({ t0, duration: 0.07, gain: 0.16, filter: 'bandpass', freq: 1800, freqEnd: 900, q: 0.8, release: 0.06 });
+tone({ t0: t0 + 0.01, type: 'sine', freq: 620, freqEnd: 1500, duration: 0.11, gain: 0.08, release: 0.08 });
+},
+},
+sparkle: {
+minInterval: 0.2,
+play: ({ tone, t0 }) => {
+[2093, 2637, 3136, 4186].forEach((freq, i) => tone({ t0: t0 + i * 0.06, type: 'sine', freq, duration: 0.16, gain: 0.035, release: 0.14 }));
+},
+},
+fanfare: {
+loud: true,
+minInterval: 1.5,
+play: ({ tone, t0 }) => {
+[[392, 0, 0.12], [523, 0.12, 0.12], [659, 0.24, 0.12], [784, 0.36, 0.5]].forEach(([freq, at, d]) => {
+tone({ t0: t0 + at, type: 'square', freq, duration: d, gain: 0.05, release: d * 0.6 });
+tone({ t0: t0 + at, type: 'triangle', freq: freq * 2, duration: d, gain: 0.05, release: d * 0.6 });
+});
+[523, 659, 784, 1046].forEach((freq) => tone({ t0: t0 + 0.36, type: 'sine', freq, duration: 1.0, gain: 0.05, release: 0.8 }));
+},
+},
 chime: {
 loud: true,
 minInterval: 0.4,
@@ -767,7 +791,10 @@ if (t0 - lastLoudAt < LOUD_GAP_SECONDS) t0 = lastLoudAt + LOUD_GAP_SECONDS;
 lastLoudAt = t0;
 }
 lastPlayed.set(name, now);
-definition.play({ t0, options, tone: makeTone(context, master), noise: makeNoise(context, master, noiseBuffer) });
+const pitch = options?.pitch ?? 1;
+const baseTone = makeTone(context, master);
+const tone = pitch === 1 ? baseTone : (args) => baseTone({ ...args, freq: args.freq * pitch, ...(args.freqEnd ? { freqEnd: args.freqEnd * pitch } : {}) });
+definition.play({ t0, options, tone, noise: makeNoise(context, master, noiseBuffer) });
 },
 startLoop(name, options) {
 if (activeLoops.has(name) || !LOOPS[name] || !isReady()) return;
@@ -920,6 +947,12 @@ const VO_LINES = {
 "Let me show you.": { id: "vo107", file: "vo107.m4a", ogg: "vo107.ogg", seconds: 1.26, speaker: "builder" },
 "That's correct! These two have only acute angles.": { id: "vo096", file: "vo096.m4a", ogg: "vo096.ogg", seconds: 4.43, speaker: "builder" },
 "The plan is ready. Now let's build the bridge!": { id: "vo108", file: "vo108.m4a", ogg: "vo108.ogg", seconds: 4.14, speaker: "builder" },
+"I moved this vertex until two sides had the same length.": { id: "vo109", file: "vo109.m4a", ogg: "vo109.ogg", seconds: 3.89, speaker: "builder" },
+"I moved this vertex until all three sides had the same length.": { id: "vo110", file: "vo110.m4a", ogg: "vo110.ogg", seconds: 5.66, speaker: "builder" },
+"Two equal sides make it isosceles.": { id: "vo111", file: "vo111.m4a", ogg: "vo111.ogg", seconds: 3.39, speaker: "builder" },
+"I moved this vertex until one corner became a square corner.": { id: "vo112", file: "vo112.m4a", ogg: "vo112.ogg", seconds: 4.54, speaker: "builder" },
+"I moved this vertex until one corner opened wider than 90°.": { id: "vo113", file: "vo113.m4a", ogg: "vo113.ogg", seconds: 5.57, speaker: "builder" },
+"One 90° angle makes it right-angled.": { id: "vo114", file: "vo114.m4a", ogg: "vo114.ogg", seconds: 3.64, speaker: "builder" },
 };
 return { VO_LINES };
 });
@@ -2764,6 +2797,75 @@ const VO_WORD_TIMES = Object.freeze({
 3131,
 3334,
 3537
+],
+"vo109": [
+330,
+507,
+860,
+1037,
+1620,
+2103,
+2280,
+2833,
+3010,
+3187,
+3363
+],
+"vo110": [
+330,
+505,
+1225,
+1570,
+2430,
+2910,
+3245,
+3550,
+4380,
+4735,
+4910,
+5085
+],
+"vo111": [
+320,
+461,
+1133,
+1745,
+1885,
+2276
+],
+"vo112": [
+330,
+531,
+934,
+1135,
+1827,
+2229,
+2431,
+3003,
+3405,
+3606,
+3808
+],
+"vo113": [
+410,
+610,
+1119,
+1408,
+2167,
+2566,
+2766,
+3165,
+3863,
+4262,
+4462
+],
+"vo114": [
+320,
+522,
+1328,
+1731,
+2324,
+2525
 ]
 });
 return { VO_WORD_TIMES };
@@ -3646,6 +3748,174 @@ root = null;
 }
 return { TITLE_IMAGES, createTitleScreen };
 });
+__define('js/learning/workshop-intro.js', function () {
+const { wait, prefersReducedMotion } = __require('js/core/motion.js');
+const INTRO_IMAGES = ['assets/images/huddle/scene.webp'];
+const HUDDLE_MS = 5200;
+const ARC_MS = 2600;
+const BACK_MS = 2400;
+const ON_TO_SITE_MS = 1900;
+const pose = (y, tilt, roll, zoom, x = 0) => `perspective(1800px) translate(${x}px, ${y}px) rotateX(${tilt}deg) rotateZ(${roll}deg) scale(${zoom})`;
+const EYE_LEVEL = pose(0, 0, 0, 1.05);
+const RISING = pose(-150, 0, 0, 1.4, 2);
+const OVERHEAD = pose(-257, 0, 0, 1.9, 4);
+const BRIDGE = { x: 933, y: 168, zoom: 2.2 };
+const ORIGIN = { x: 960, y: 0.72 * 1080 };
+const AT_BRIDGE = pose(540 - ORIGIN.y - BRIDGE.zoom * (BRIDGE.y - ORIGIN.y), 0, 0, BRIDGE.zoom, 960 - ORIGIN.x - BRIDGE.zoom * (BRIDGE.x - ORIGIN.x));
+const BUILDER_MOUTH = { x: 958, y: 371 };
+const TALK_ZOOM = 1.1;
+function mountHuddle({ hostEl, beforeEl = null, audio, signal, className = '' }) {
+const layer = document.createElement('div');
+layer.className = `ws-intro ${className}`.trim();
+layer.innerHTML = `
+    <div class="ws-intro__rig">
+      <img class="ws-intro__site" src="assets/images/huddle/scene.webp" alt="" draggable="false">
+    </div>
+    <button type="button" class="ws-intro__skip">Skip <span aria-hidden="true">›</span></button>`;
+hostEl.insertBefore(layer, beforeEl);
+const rig = layer.querySelector('.ws-intro__rig');
+const skip = new AbortController();
+const huddle = {
+layer, rig, skipped: false,
+signal: anySignal([signal, skip.signal]),
+animations: [],
+run(el, frames, options) {
+const a = el.animate(frames, { fill: 'forwards', ...options });
+huddle.animations.push(a);
+return a.finished;
+},
+aborted: null,
+cleanup() {
+huddle.animations.forEach((a) => a.cancel());
+layer.remove();
+},
+};
+huddle.aborted = new Promise((_, reject) => huddle.signal.addEventListener('abort', () => reject(new DOMException('skip', 'AbortError')), { once: true }));
+huddle.aborted.catch(() => {});
+layer.querySelector('.ws-intro__skip').addEventListener('click', () => {
+huddle.skipped = true;
+audio?.play?.('uiTap');
+skip.abort();
+}, { once: true });
+return huddle;
+}
+async function playWorkshopIntro({ hostEl, audio, signal, onOverhead }) {
+const huddle = mountHuddle({ hostEl, audio, signal });
+const { layer, rig, run } = huddle;
+const both = huddle.signal;
+const reduced = prefersReducedMotion();
+let overhead = null;
+try {
+await wait(30, both);
+layer.classList.add('is-on');
+audio?.play?.('whoosh');
+if (reduced) {
+await wait(1600, both);
+} else {
+run(rig, [{ transform: pose(0, 0, 0, 1) }, { transform: EYE_LEVEL }], { duration: HUDDLE_MS, easing: 'ease-in-out' });
+await wait(HUDDLE_MS, both);
+audio?.play?.('whoosh');
+layer.classList.add('is-flying');
+const arc = run(rig, [
+{ transform: EYE_LEVEL, filter: 'blur(0px)' },
+{ transform: RISING, filter: 'blur(0px)', offset: 0.45 },
+{ transform: OVERHEAD, filter: 'blur(3px)' },
+], { duration: ARC_MS, easing: 'cubic-bezier(0.45, 0.05, 0.3, 1)' });
+await Promise.race([wait(ARC_MS * 0.42, both), huddle.aborted]);
+overhead = onOverhead?.({ settle: true });
+layer.classList.add('is-leaving');
+await Promise.race([arc, huddle.aborted]);
+}
+} catch (error) {
+if (!huddle.skipped && signal?.aborted) {
+huddle.cleanup();
+throw error;
+}
+}
+if (!overhead) {
+layer.classList.add('is-leaving');
+overhead = onOverhead?.({ settle: false });
+}
+await overhead;
+huddle.cleanup();
+}
+async function playWorkshopOutro({ hostEl, beforeEl, tableEl, audio, signal, line, say, hush, onCovered, onSite }) {
+const huddle = mountHuddle({ hostEl, beforeEl, audio, signal, className: 'ws-intro--outro' });
+const { layer, rig, run } = huddle;
+const both = huddle.signal;
+const reduced = prefersReducedMotion();
+let covered = null;
+let sited = false;
+const toSite = () => {
+if (sited) return;
+sited = true;
+layer.classList.add('is-leaving');
+onSite?.();
+};
+try {
+rig.style.transform = reduced ? EYE_LEVEL : OVERHEAD;
+await wait(30, both);
+layer.classList.add('is-on');
+if (!reduced) {
+audio?.play?.('whoosh');
+tableEl?.animate([{ transform: 'none', filter: 'none' }, { transform: 'scale(0.86)', filter: 'blur(4px)' }],
+{ duration: 1200, easing: 'cubic-bezier(0.6, 0, 0.8, 0.4)', fill: 'forwards' });
+const back = run(rig, [
+{ transform: OVERHEAD, filter: 'blur(3px)' },
+{ transform: RISING, filter: 'blur(0px)', offset: 0.55 },
+{ transform: EYE_LEVEL, filter: 'blur(0px)' },
+], { duration: BACK_MS, easing: 'cubic-bezier(0.25, 0.6, 0.3, 1)' });
+await Promise.race([wait(1100, both), huddle.aborted]);
+covered = onCovered?.();
+await Promise.race([back, huddle.aborted]);
+} else {
+await wait(800, both);
+covered = onCovered?.();
+}
+await covered;
+if (!reduced) run(rig, [{ transform: EYE_LEVEL }, { transform: pose(0, 0, 0, TALK_ZOOM) }], { duration: 5200, easing: 'ease-in-out' });
+const mouth = reduced ? BUILDER_MOUTH : {
+x: ORIGIN.x + TALK_ZOOM * (BUILDER_MOUTH.x - ORIGIN.x), y: ORIGIN.y + TALK_ZOOM * (BUILDER_MOUTH.y - ORIGIN.y),
+};
+await Promise.race([wait(500, both), huddle.aborted]);
+await Promise.race([say?.(line, mouth), huddle.aborted]);
+await Promise.race([wait(400, both), huddle.aborted]);
+if (!reduced) {
+audio?.play?.('whoosh');
+layer.classList.add('is-flying');
+const push = run(rig, [
+{ transform: pose(0, 0, 0, TALK_ZOOM), filter: 'blur(0px)' },
+{ transform: AT_BRIDGE, filter: 'blur(2px)' },
+], { duration: ON_TO_SITE_MS, easing: 'cubic-bezier(0.55, 0, 0.7, 0.45)' });
+await Promise.race([wait(ON_TO_SITE_MS * 0.4, both), huddle.aborted]);
+toSite();
+await Promise.race([push, huddle.aborted]);
+}
+} catch (error) {
+if (!huddle.skipped && signal?.aborted) {
+hush?.();
+huddle.cleanup();
+throw error;
+}
+hush?.();
+}
+if (!covered) covered = onCovered?.();
+await covered;
+toSite();
+await wait(1100);
+huddle.cleanup();
+}
+function anySignal(signals) {
+const controller = new AbortController();
+for (const s of signals) {
+if (!s) continue;
+if (s.aborted) { controller.abort(); break; }
+s.addEventListener('abort', () => controller.abort(), { once: true });
+}
+return controller.signal;
+}
+return { INTRO_IMAGES, playWorkshopIntro, playWorkshopOutro };
+});
 __define('js/core/sprite-actor.js', function () {
 const { prefersReducedMotion } = __require('js/core/motion.js');
 function createSpriteActor({ hostEl, className = '', sheets, poses, start = 'idle', size, x, y, flip = false }) {
@@ -3709,252 +3979,6 @@ return Object.values(cast).flatMap((member) => Object.values(member.sheets));
 }
 return { createSpriteActor, castSources };
 });
-__define('js/data/crew.js', function () {
-const C = 'assets/images/crew/';
-const sheet = (who, ...names) => Object.fromEntries(names.map((n) => [n, `${C}${who}/${n}.webp`]));
-const CREW = Object.freeze({
-builder: {
-sheets: sheet('builder', 'idle', 'wave', 'huddle'),
-poses: {
-idle: { sheet: 'idle', frames: [0, 1, 2, 1, 0, 3], durations: [2800, 70, 90, 70, 1600, 1800] },
-wave: { sheet: 'wave', frames: [0, 1, 2, 1, 2, 3], ms: 170, once: true, next: 'idle' },
-talk: { sheet: 'huddle', frames: [0, 1, 0, 1, 2, 1], durations: [700, 600, 520, 700, 900, 620] },
-point: { sheet: 'huddle', frames: [0], ms: 1200 },
-},
-},
-beam: {
-sheets: sheet('beam', 'walk', 'huddle'),
-poses: {
-walk: { sheet: 'walk', frames: [0, 1, 2, 3], ms: 150 },
-huddle: { sheet: 'huddle', frames: [0, 2, 0, 1], durations: [1500, 1200, 900, 1100] },
-thumbs: { sheet: 'huddle', frames: [3], ms: 1200 },
-},
-},
-wrench: {
-sheets: sheet('wrench', 'work', 'huddle'),
-poses: {
-work: { sheet: 'work', frames: [0, 1, 2, 1, 3], durations: [260, 260, 260, 260, 900] },
-huddle: { sheet: 'huddle', frames: [0, 2, 0, 1], durations: [1400, 1000, 1200, 1300] },
-thumbs: { sheet: 'huddle', frames: [3], ms: 1200 },
-},
-},
-radio: {
-sheets: sheet('radio', 'work', 'huddle'),
-poses: {
-work: { sheet: 'work', frames: [0, 1, 0, 1, 3, 2], durations: [500, 400, 500, 400, 1600, 1400] },
-huddle: { sheet: 'huddle', frames: [0, 1, 0, 2], durations: [900, 800, 1100, 1400] },
-point: { sheet: 'huddle', frames: [0], ms: 1500, once: true, next: 'huddle' },
-},
-},
-});
-const HUDDLE_SOURCES = [CREW.builder.sheets.huddle, CREW.beam.sheets.huddle, CREW.wrench.sheets.huddle, CREW.radio.sheets.huddle];
-return { CREW, HUDDLE_SOURCES };
-});
-__define('js/learning/workshop-intro.js', function () {
-const { createSpriteActor } = __require('js/core/sprite-actor.js');
-const { wait, prefersReducedMotion } = __require('js/core/motion.js');
-const { CREW, HUDDLE_SOURCES } = __require('js/data/crew.js');
-const INTRO_IMAGES = ['assets/images/huddle/site.webp', 'assets/images/huddle/table.webp', ...HUDDLE_SOURCES];
-const TABLE = { left: 150, top: 645, width: 1620 };
-const SPOTS = [
-{ who: 'beam', pose: 'huddle', x: 80, y: 403, size: 570 },
-{ who: 'builder', pose: 'talk', x: 430, y: 399, size: 620 },
-{ who: 'radio', pose: 'huddle', x: 741, y: 362, size: 650 },
-{ who: 'wrench', pose: 'huddle', x: 1170, y: 391, size: 580 },
-];
-const BOOTS = { y: 0.97, left: 0.35, width: 0.42 };
-const HUDDLE_MS = 5200;
-const ARC_MS = 2600;
-const BACK_MS = 2400;
-const ON_TO_SITE_MS = 1900;
-const pose = (y, tilt, roll, zoom, x = 0) => `perspective(1800px) translate(${x}px, ${y}px) rotateX(${tilt}deg) rotateZ(${roll}deg) scale(${zoom})`;
-const EYE_LEVEL = pose(0, 0, 0, 1.05);
-const RISING = pose(240, 24, -2, 1.35);
-const OVERHEAD = pose(520, 48, -4, 1.9);
-const BRIDGE = { x: 775, y: 346, zoom: 2.4 };
-const ORIGIN = { x: 960, y: 0.72 * 1080 };
-const AT_BRIDGE = pose(540 - ORIGIN.y - BRIDGE.zoom * (BRIDGE.y - ORIGIN.y), 0, 0, BRIDGE.zoom, 960 - ORIGIN.x - BRIDGE.zoom * (BRIDGE.x - ORIGIN.x));
-const BUILDER_MOUTH = { x: 862, y: 424 };
-const TALK_ZOOM = 1.1;
-function mountHuddle({ hostEl, beforeEl = null, audio, signal, className = '' }) {
-const layer = document.createElement('div');
-layer.className = `ws-intro ${className}`.trim();
-layer.innerHTML = `
-    <div class="ws-intro__rig">
-      <img class="ws-intro__site" src="assets/images/huddle/site.webp" alt="" draggable="false">
-      <div class="ws-intro__crew"></div>
-      <img class="ws-intro__table" src="assets/images/huddle/table.webp" alt="" draggable="false"
-        style="left:${TABLE.left}px;top:${TABLE.top}px;width:${TABLE.width}px">
-    </div>
-    <button type="button" class="ws-intro__skip">Skip <span aria-hidden="true">›</span></button>`;
-hostEl.insertBefore(layer, beforeEl);
-const rig = layer.querySelector('.ws-intro__rig');
-const crewEl = layer.querySelector('.ws-intro__crew');
-for (const spot of SPOTS) {
-const shadow = document.createElement('span');
-shadow.className = 'ws-intro__shadow';
-shadow.style.cssText = `left:${spot.x + BOOTS.left * spot.size}px;top:${spot.y + (BOOTS.y - 0.025) * spot.size}px;width:${BOOTS.width * spot.size}px;height:${0.05 * spot.size}px`;
-crewEl.appendChild(shadow);
-}
-const actors = SPOTS.map((spot) => createSpriteActor({
-hostEl: crewEl, className: `ws-intro__actor ws-intro__actor--${spot.who}`,
-sheets: CREW[spot.who].sheets, poses: CREW[spot.who].poses, start: spot.pose, size: spot.size, x: spot.x, y: spot.y,
-}));
-const skip = new AbortController();
-const huddle = {
-layer, rig, actors, skipped: false,
-signal: anySignal([signal, skip.signal]),
-animations: [],
-run(el, frames, options) {
-const a = el.animate(frames, { fill: 'forwards', ...options });
-huddle.animations.push(a);
-return a.finished;
-},
-aborted: null,
-cleanup() {
-huddle.animations.forEach((a) => a.cancel());
-actors.forEach((a) => a.destroy());
-layer.remove();
-},
-};
-huddle.aborted = new Promise((_, reject) => huddle.signal.addEventListener('abort', () => reject(new DOMException('skip', 'AbortError')), { once: true }));
-huddle.aborted.catch(() => {});
-layer.querySelector('.ws-intro__skip').addEventListener('click', () => {
-huddle.skipped = true;
-audio?.play?.('uiTap');
-skip.abort();
-}, { once: true });
-return huddle;
-}
-async function playWorkshopIntro({ hostEl, audio, signal, onOverhead }) {
-const huddle = mountHuddle({ hostEl, audio, signal });
-const { layer, rig, actors, run } = huddle;
-const both = huddle.signal;
-const reduced = prefersReducedMotion();
-let overhead = null;
-try {
-await wait(30, both);
-layer.classList.add('is-on');
-audio?.play?.('whoosh');
-if (reduced) {
-await wait(1600, both);
-} else {
-run(rig, [{ transform: pose(0, 0, 0, 1) }, { transform: EYE_LEVEL }], { duration: HUDDLE_MS, easing: 'ease-in-out' });
-const builder = actors[1];
-await wait(1900, both);
-actors[2].play('point');
-await wait(1500, both);
-builder.play('point');
-actors[3].play('thumbs');
-await wait(HUDDLE_MS - 3400, both);
-audio?.play?.('whoosh');
-layer.classList.add('is-flying');
-const arc = run(rig, [
-{ transform: EYE_LEVEL, filter: 'blur(0px)' },
-{ transform: RISING, filter: 'blur(0px)', offset: 0.45 },
-{ transform: OVERHEAD, filter: 'blur(3px)' },
-], { duration: ARC_MS, easing: 'cubic-bezier(0.45, 0.05, 0.3, 1)' });
-await Promise.race([wait(ARC_MS * 0.42, both), huddle.aborted]);
-overhead = onOverhead?.({ settle: true });
-layer.classList.add('is-leaving');
-await Promise.race([arc, huddle.aborted]);
-}
-} catch (error) {
-if (!huddle.skipped && signal?.aborted) {
-huddle.cleanup();
-throw error;
-}
-}
-if (!overhead) {
-layer.classList.add('is-leaving');
-overhead = onOverhead?.({ settle: false });
-}
-await overhead;
-huddle.cleanup();
-}
-async function playWorkshopOutro({ hostEl, beforeEl, tableEl, audio, signal, line, say, hush, onCovered, onSite }) {
-const huddle = mountHuddle({ hostEl, beforeEl, audio, signal, className: 'ws-intro--outro' });
-const { layer, rig, actors, run } = huddle;
-const both = huddle.signal;
-const reduced = prefersReducedMotion();
-const [beam, builder, radio, wrench] = actors;
-let covered = null;
-let sited = false;
-const toSite = () => {
-if (sited) return;
-sited = true;
-layer.classList.add('is-leaving');
-onSite?.();
-};
-try {
-rig.style.transform = reduced ? EYE_LEVEL : OVERHEAD;
-await wait(30, both);
-layer.classList.add('is-on');
-if (!reduced) {
-audio?.play?.('whoosh');
-tableEl?.animate([{ transform: 'none', filter: 'none' }, { transform: 'scale(1.32) rotate(-5deg)', filter: 'blur(4px)' }],
-{ duration: 1200, easing: 'cubic-bezier(0.6, 0, 0.8, 0.4)', fill: 'forwards' });
-const back = run(rig, [
-{ transform: OVERHEAD, filter: 'blur(3px)' },
-{ transform: RISING, filter: 'blur(0px)', offset: 0.55 },
-{ transform: EYE_LEVEL, filter: 'blur(0px)' },
-], { duration: BACK_MS, easing: 'cubic-bezier(0.25, 0.6, 0.3, 1)' });
-await Promise.race([wait(1100, both), huddle.aborted]);
-covered = onCovered?.();
-await Promise.race([back, huddle.aborted]);
-} else {
-await wait(800, both);
-covered = onCovered?.();
-}
-await covered;
-if (!reduced) run(rig, [{ transform: EYE_LEVEL }, { transform: pose(0, 0, 0, TALK_ZOOM) }], { duration: 5200, easing: 'ease-in-out' });
-builder.play('talk');
-setTimeout(() => !both.aborted && wrench.play('thumbs'), 900);
-setTimeout(() => !both.aborted && radio.play('point'), 2100);
-setTimeout(() => !both.aborted && beam.play('thumbs'), 2900);
-const mouth = reduced ? BUILDER_MOUTH : {
-x: ORIGIN.x + TALK_ZOOM * (BUILDER_MOUTH.x - ORIGIN.x), y: ORIGIN.y + TALK_ZOOM * (BUILDER_MOUTH.y - ORIGIN.y),
-};
-await Promise.race([wait(500, both), huddle.aborted]);
-await Promise.race([say?.(line, mouth), huddle.aborted]);
-builder.play('point');
-await Promise.race([wait(400, both), huddle.aborted]);
-if (!reduced) {
-audio?.play?.('whoosh');
-layer.classList.add('is-flying');
-const push = run(rig, [
-{ transform: pose(0, 0, 0, TALK_ZOOM), filter: 'blur(0px)' },
-{ transform: AT_BRIDGE, filter: 'blur(2px)' },
-], { duration: ON_TO_SITE_MS, easing: 'cubic-bezier(0.55, 0, 0.7, 0.45)' });
-await Promise.race([wait(ON_TO_SITE_MS * 0.4, both), huddle.aborted]);
-toSite();
-await Promise.race([push, huddle.aborted]);
-}
-} catch (error) {
-if (!huddle.skipped && signal?.aborted) {
-hush?.();
-huddle.cleanup();
-throw error;
-}
-hush?.();
-}
-if (!covered) covered = onCovered?.();
-await covered;
-toSite();
-await wait(1100);
-huddle.cleanup();
-}
-function anySignal(signals) {
-const controller = new AbortController();
-for (const s of signals) {
-if (!s) continue;
-if (s.aborted) { controller.abort(); break; }
-s.addEventListener('abort', () => controller.abort(), { once: true });
-}
-return controller.signal;
-}
-return { INTRO_IMAGES, playWorkshopIntro, playWorkshopOutro };
-});
 __define('js/gameplay/site-crew.js', function () {
 const { createSpriteActor } = __require('js/core/sprite-actor.js');
 const { wait, prefersReducedMotion } = __require('js/core/motion.js');
@@ -3996,17 +4020,37 @@ done: { sheet: 'work', frames: [3], ms: 1000 },
 const CREW_IMAGES = Object.values(WORKERS).flatMap((w) => Object.values(w.sheets));
 function createSiteCrew({ layerEl, fx, audio }) {
 const crew = {};
-function make(who) {
+let onDuty = false;
+function make(who, at = POSTS[who]) {
 const spec = WORKERS[who];
 const shadow = document.createElement('div');
 shadow.className = 'site-worker-shadow';
-Object.assign(shadow.style, { left: `${POSTS[who]}px`, top: `${GROUND}px` });
+Object.assign(shadow.style, { left: `${at}px`, top: `${GROUND}px` });
 layerEl.appendChild(shadow);
 const actor = createSpriteActor({
 hostEl: layerEl, className: `site-worker site-worker--${who}`, sheets: spec.sheets, poses: spec.poses,
-start: 'stand', size: CELL, x: POSTS[who] - CELL / 2, y: GROUND - FEET * CELL,
+start: 'stand', size: CELL, x: at - CELL / 2, y: GROUND - FEET * CELL,
 });
-return { who, spec, actor, shadow, x: POSTS[who] - CELL / 2 };
+return { who, spec, actor, shadow, x: at - CELL / 2, trip: 0 };
+}
+function arrive() {
+if (!onDuty) return;
+for (const who of Object.keys(WORKERS)) {
+if (crew[who]) { crew[who].trip += 1; continue; }
+crew[who] = make(who, QUAYS[who]);
+for (const el of [crew[who].actor.el, crew[who].shadow]) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+}
+}
+async function leave(worker, signal) {
+const trip = ++worker.trip;
+await walkTo(worker, QUAYS[worker.who] - CELL / 2, signal);
+if (worker.trip !== trip || crew[worker.who] !== worker) return;
+const fades = [worker.actor.el, worker.shadow].map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).finished);
+await Promise.all(fades).catch(() => {});
+if (worker.trip !== trip || crew[worker.who] !== worker) return;
+worker.actor.destroy();
+worker.shadow.remove();
+delete crew[worker.who];
 }
 function moveCell(worker, x, ms) {
 const sx = `${(x + SHADOW_X * CELL).toFixed(1)}px`;
@@ -4075,13 +4119,10 @@ await wait(260, signal);
 }
 return {
 show() {
-for (const who of Object.keys(WORKERS)) {
-if (crew[who]) continue;
-crew[who] = make(who);
-pose(crew[who], 'stand', { left: who === 'wrench' });
-}
+onDuty = true;
 },
 hide() {
+onDuty = false;
 for (const who of Object.keys(crew)) {
 crew[who].actor.destroy();
 crew[who].shadow.remove();
@@ -4089,6 +4130,7 @@ delete crew[who];
 }
 },
 async fit(corners, { hits = 2, signal } = {}) {
+arrive();
 if (!crew.welder || !crew.wrench) return;
 const feet = [...corners].sort((a, b) => b[1] - a[1]).slice(0, 2).sort((a, b) => a[0] - b[0]);
 const apex = corners.find((p) => !feet.includes(p)) ?? corners[0];
@@ -4098,13 +4140,11 @@ tighten(crew.wrench, feet[1], apex, Math.max(1, hits - 1), signal),
 ]);
 },
 async toPosts({ signal } = {}) {
-await Promise.all(Object.values(crew).map(async (worker) => {
-await walkTo(worker, POSTS[worker.who] - CELL / 2, signal);
-pose(worker, 'stand', { left: worker.who === 'wrench' });
-}));
+await Promise.all(Object.values(crew).map((worker) => leave(worker, signal)));
 },
 async clearDeck({ signal } = {}) {
 await Promise.all(Object.values(crew).map(async (worker) => {
+worker.trip += 1;
 await walkTo(worker, QUAYS[worker.who] - CELL / 2, signal);
 pose(worker, 'stand', { left: worker.who === 'wrench' });
 }));
@@ -4192,7 +4232,7 @@ narration: 'A triangle with three unequal sides is called a scalene triangle.', 
 show: { sideLabels: true, ticks: true },
 narration: 'What if two sides of this triangle were equal?', instruction: 'Drag any vertex to make two sides equal.',
 success: { narration: 'Great job! Now two sides are equal.', praise: 'Great job!' },
-assisted: { narration: 'Now two sides are equal.' } },
+assisted: { explain: 'I moved this vertex until two sides had the same length.', narration: 'Now two sides are equal.' } },
 { id: 'L08', kind: 'discover', triangle: { sides: [5, 6, 5] }, keep: true, requires: 'isosceles',
 show: { sideLabels: true, ticks: true }, highlightEqual: true,
 badge: SHAPE_NAMES.isosceles, tone: 'isosceles', cues: { highlight: 'exactly two equal sides', name: 'isosceles triangle' },
@@ -4202,7 +4242,7 @@ show: { sideLabels: true, ticks: true },
 narration: ['What if all three sides of the triangle were equal?', "Let's find out."],
 instruction: 'Drag a vertex to make all three sides equal.',
 success: { narration: 'Amazing work! All three sides are equal.', praise: 'Amazing work!' },
-assisted: { narration: 'Now all three sides are equal.' } },
+assisted: { explain: 'I moved this vertex until all three sides had the same length.', narration: 'Now all three sides are equal.' } },
 { id: 'L10', kind: 'discover', triangle: { sides: [5, 5, 5] }, keep: true, requires: 'equilateral',
 show: { sideLabels: true, ticks: true }, highlightEqual: true,
 badge: SHAPE_NAMES.equilateral, tone: 'equilateral', cues: { highlight: 'all three sides equal', name: 'equilateral triangle' },
@@ -4229,7 +4269,7 @@ success: 'Great job! You sorted all the triangles.' },
 show: { sideLabels: true, ticks: true },
 narration: 'Drag any vertex to make this an isosceles triangle.',
 success: { badge: SHAPE_NAMES.isosceles, tone: 'isosceles', narration: 'Great! This triangle is isosceles.', highlightEqual: true, name: 'isosceles' },
-assisted: { narration: 'Now two sides are equal.' } },
+assisted: { explain: 'I moved this vertex until two sides had the same length.', narration: 'Two equal sides make it isosceles.' } },
 { id: 'T01', kind: 'bridgeAngles', layout: 'wide',
 figures: [{ spec: EQUILATERAL_5 }, { spec: { sides: [3.5, 6.5, 4] } }, { spec: { pts: [[0, 4], [0, 0], [4, 0]] } }],
 next: { triangle: EQUILATERAL_5, layout: 'center', zoom: 1.2 },
@@ -4257,7 +4297,7 @@ narration: 'A triangle which has 3 acute angles is called an acute-angled triang
 show: { angleArcs: true, angleLabels: true, square: true },
 narration: 'Can you make one angle exactly 90°?', instruction: 'Drag a vertex; angles change live.',
 success: { narration: 'Great job! You made a 90° angle.', praise: 'Great job!' },
-assisted: { narration: 'Now one angle is 90°.' } },
+assisted: { explain: 'I moved this vertex until one corner became a square corner.', narration: 'Now one angle is 90°.' } },
 { id: 'L16', kind: 'discover', triangle: { angles: [55, 90, 35], base: 5 }, keep: true, requires: 'right',
 show: { angleArcs: true, angleLabels: true, square: true }, highlightAngles: 'right',
 badge: SHAPE_NAMES.right, tone: 'right', cues: { highlight: 'one angle equal to 90°', name: 'right-angled triangle' },
@@ -4266,7 +4306,7 @@ narration: 'A triangle with one angle equal to 90° is called a right-angled tri
 show: { angleArcs: true, angleLabels: true, square: true },
 narration: 'What if one of the angles was obtuse?', instruction: 'Drag any vertex to make any angle obtuse.',
 success: { narration: 'Great job! That angle is greater than 90°.', praise: 'Great job!' },
-assisted: { narration: 'Now one angle is greater than 90°.' } },
+assisted: { explain: 'I moved this vertex until one corner opened wider than 90°.', narration: 'Now one angle is greater than 90°.' } },
 { id: 'L18', kind: 'discover', triangle: { angles: [110, 40, 30], base: 7 }, keep: true, requires: 'obtuse',
 show: { angleArcs: true, angleLabels: true }, highlightAngles: 'obtuse',
 badge: SHAPE_NAMES.obtuse, tone: 'obtuse', cues: { highlight: 'greater than 90°', name: 'obtuse-angled triangle' },
@@ -4293,8 +4333,8 @@ success: "That's correct! These two have only acute angles." },
 show: { angleArcs: true, angleLabels: true, square: true },
 narration: 'Drag any vertex to make this a right-angled triangle.',
 success: { badge: SHAPE_NAMES.right, tone: 'right', narration: "That's correct! A triangle with one 90° angle is a right-angled triangle.", highlightAngles: 'right', name: 'right-angled triangle' },
-assisted: { narration: 'Now one angle is 90°.' } },
-{ id: 'L19', kind: 'classify', triangle: RIGHT_ISOSCELES, fresh: true, layout: 'side', step: 'sides',
+assisted: { explain: 'I moved this vertex until one corner became a square corner.', narration: 'One 90° angle makes it right-angled.' } },
+{ id: 'L19', kind: 'classify', triangle: RIGHT_ISOSCELES, fresh: true, layout: 'classic', step: 'sides',
 show: { sideLabels: true, ticks: true },
 question: {
 prompt: 'What type of triangle is this by its sides?',
@@ -4304,7 +4344,7 @@ reinforce: 'equalSides',
 right: "That's correct! Two sides are equal.",
 wrong: LEARNING_COPY.feedback.lengths,
 } },
-{ id: 'L20', kind: 'classify', triangle: RIGHT_ISOSCELES, keep: true, layout: 'side', step: 'angles',
+{ id: 'L20', kind: 'classify', triangle: RIGHT_ISOSCELES, keep: true, layout: 'classic', step: 'angles',
 show: { sideLabels: true, ticks: true, angleLabels: true, angleArcs: true, square: true },
 question: {
 prompt: 'What type is this triangle by its angles?',
@@ -4324,7 +4364,7 @@ show: { sideLabels: true, ticks: true, angleLabels: true, angleArcs: true, squar
 tags: [{ text: SHAPE_TAGS.isosceles, tone: 'isosceles', by: 'sides' }, { text: SHAPE_TAGS.right, tone: 'right', by: 'angles' }],
 cues: { sides: 'sides', angles: 'angles' },
 narration: 'So a triangle can be classified by both its sides and its angles.', focus: 'both its sides and its angles' },
-{ id: 'CFU05', kind: 'classify', triangle: { sides: [4, 7.5, 5.1] }, fresh: true, layout: 'side', step: 'both',
+{ id: 'CFU05', kind: 'classify', triangle: { sides: [4, 7.5, 5.1] }, fresh: true, layout: 'classic', step: 'both',
 show: { sideLabels: true },
 narration: 'Classify the triangle.',
 questions: [
@@ -4347,6 +4387,17 @@ tags: [
 ],
 wrong: LEARNING_COPY.feedback.both,
 success: { narration: 'You can classify triangles by sides and angles!', praise: 'Great job!' } },
+{ id: 'RECAP', kind: 'recap',
+narration: "Let's summarise what we learned.",
+items: [
+{ name: 'Scalene', tone: 'scalene', text: 'All sides are different.', spec: { sides: [5, 6, 4] }, labels: 'sides' },
+{ name: 'Isosceles', tone: 'isosceles', text: 'Two sides are equal.', spec: { sides: [5, 6, 5] }, labels: 'sides' },
+{ name: 'Equilateral', tone: 'equilateral', text: 'All three sides are equal.', spec: { sides: [5, 5, 5] }, labels: 'sides' },
+{ name: 'Acute-angled', tone: 'acute', text: 'All angles are less than 90°.', spec: { angles: [65, 70, 45], base: 5 }, labels: 'angles' },
+{ name: 'Right-angled', tone: 'right', text: 'One angle is 90°.', spec: { angles: [60, 90, 30], base: 4 }, labels: 'angles' },
+{ name: 'Obtuse-angled', tone: 'obtuse', text: 'One angle is greater than 90°.', spec: { angles: [120, 30, 30], base: 6 }, labels: 'angles' },
+],
+closing: 'A triangle can be classified by both its sides and its angles.' },
 { id: 'SUMMARY', kind: 'handoff',
 narration: ['Bridges are built from triangle frames.', "Now you know them all. Let's build the bridge!"],
 cta: 'Build the bridge' },
@@ -4361,7 +4412,8 @@ for (const s of LEARNING_SCREENS) {
 add(s.narration); add(s.instruction);
 for (const q of [s.question, ...(s.questions ?? [])].filter(Boolean)) { add(q.prompt); add(q.right); add(q.wrong); }
 if (typeof s.success === 'string') add(s.success); else add(s.success?.narration);
-add(s.assisted?.narration); add(s.wrong);
+add(s.assisted?.explain); add(s.assisted?.narration); add(s.wrong);
+add((s.items ?? []).map((item) => `${item.name}. ${item.text}`)); add(s.closing);
 }
 add(Object.values(LEARNING_COPY.feedback));
 add(LEARNING_COPY.beaver.enter); add(LEARNING_COPY.beaver.leave); add(LEARNING_COPY.beaver.wrapUp);
@@ -4488,8 +4540,7 @@ if (wanted.every((w, k) => words[i + k] === w)) return i;
 }
 return -1;
 }
-const UNROLL_MS = 1500;
-const ROLLUP_MS = 1300;
+const OPEN_MS = 1000;
 function createWorkshopBoard({ hostEl, voice, audio }) {
 const root = document.createElement('div');
 root.className = 'workshop';
@@ -4506,7 +4557,7 @@ root.innerHTML = `
         <div class="ws-overlay"></div>
       </div>
     </div>
-    <div class="workshop__roll" aria-hidden="true"></div>`;
+`;
 hostEl.appendChild(root);
 const stageEl = root.querySelector('.ws-stage');
 const overlayEl = root.querySelector('.ws-overlay');
@@ -4545,19 +4596,13 @@ root.classList.remove('is-lowered');
 root.classList.add('is-ready');
 await new Promise((resolve) => requestAnimationFrame(resolve));
 root.classList.remove('is-ready');
-root.classList.add('is-rising');
-audio?.play('paperUnfold');
-await wait(reduced() ? 0 : UNROLL_MS, signal).catch(() => {});
-root.classList.remove('is-rising');
+root.classList.add('is-opening');
+await wait(reduced() ? 0 : OPEN_MS, signal).catch(() => {});
+root.classList.remove('is-opening');
 root.classList.add('is-up');
 },
 async lower({ signal } = {}) {
-root.classList.remove('is-up');
-root.classList.add('is-lowering');
-audio?.play('paperRoll');
-await wait(reduced() ? 0 : ROLLUP_MS, signal).catch(() => {});
-root.classList.remove('is-lowering');
-root.classList.add('is-lowered');
+await wait(reduced() ? 0 : 200, signal).catch(() => {});
 },
 setState(name) {
 root.dataset.state = name;
@@ -4943,11 +4988,28 @@ __define('js/learning/triangle-figure.js', function () {
 const { cmPointsFromSpec, layoutFromSpec, measure, formatDeg, PX_PER_CM } = __require('js/learning/triangle-model.js');
 const { svgEl, fmt, sideLabelPoint, arcPath, squarePoints, tickSegment, outwardNormal, cornerFrame, valueHues } = __require('js/learning/triangle-draw.js');
 const MAX_SCALE = PX_PER_CM * 0.78;
-function insideLabelPoint(vertices, i, { radius, fontSize }) {
-const { bisector, theta } = cornerFrame(vertices, i);
-const clear = (fontSize * 1.05) / Math.max(0.2, Math.sin(theta / 2));
-const distance = Math.max(radius + fontSize * 0.95, clear);
-return [vertices[i][0] + bisector[0] * distance, vertices[i][1] + bisector[1] * distance];
+function insideLabelPoint(vertices, i, { radius, fontSize, text = '00°' }) {
+const { u, w, bisector } = cornerFrame(vertices, i);
+const hw = text.length * fontSize * 0.29 + 2;
+const hh = fontSize * 0.5;
+const arcGap = radius > 0 ? fontSize * 0.3 : 0;
+const sideGap = 0;
+const inward = (dir, other) => { const n = [-dir[1], dir[0]]; return n[0] * other[0] + n[1] * other[1] > 0 ? n : [-n[0], -n[1]]; };
+const normals = [inward(u, w), inward(w, u)];
+const corners = [[-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh]];
+const clearAt = (d) => {
+const cx = bisector[0] * d;
+const cy = bisector[1] * d;
+if (Math.hypot(Math.max(0, Math.abs(cx) - hw), Math.max(0, Math.abs(cy) - hh)) < radius + arcGap) return false;
+return normals.every((n) => Math.min(...corners.map(([ox, oy]) => (cx + ox) * n[0] + (cy + oy) * n[1])) >= sideGap);
+};
+let lo = 0;
+let hi = (radius + fontSize) * 10;
+for (let step = 0; step < 28; step += 1) {
+const mid = (lo + hi) / 2;
+if (clearAt(mid)) hi = mid; else lo = mid;
+}
+return [vertices[i][0] + bisector[0] * hi, vertices[i][1] + bisector[1] * hi];
 }
 function placeClearOfEachOther(vertices, points, texts, degrees, fontSize) {
 const half = (i) => [texts[i].length * fontSize * 0.29 + 3, fontSize * 0.5 + 2];
@@ -4970,12 +5032,11 @@ points[k] = [vx - bisector[0] * (w + 10), vy - bisector[1] * (h + 12)];
 }
 }
 }
-function drawTriangleGroup(vertices, { labels = null, ticks = false, arcs = false, square = true, stroke = 6, labelSize = 22, radius = 34, pxPerCm = PX_PER_CM, highlight = null, className = '' } = {}) {
+function drawTriangleGroup(vertices, { labels = null, ticks = false, arcs = false, square = true, stroke = 6, labelSize = 22, radius = 34, pxPerCm = PX_PER_CM, unit = 'cm', highlight = null, className = '' } = {}) {
 const m = measure(vertices, pxPerCm);
 const g = svgEl('g', { class: `ws-figure-group ${className}`.trim() });
 const angleHue = valueHues(m.shownDeg);
 const sideHue = valueHues(m.shownCm);
-const showSides = labels === 'sides' || labels === 'both';
 const showAngles = labels === 'angles' || labels === 'both';
 const corners = svgEl('g', { class: 'ws-figure__marks' });
 for (let i = 0; i < 3; i += 1) {
@@ -5016,25 +5077,37 @@ for (let i = 0; i < 3; i += 1) {
 const [x, y] = vertices[i];
 g.appendChild(svgEl('circle', { cx: fmt(x), cy: fmt(y), r: fmt(Math.max(3.5, stroke * 0.75)), class: 'ws-figure__node' }));
 }
-if (showSides) {
-for (let i = 0; i < 3; i += 1) {
-const text = m.shownCm[i];
-const n = outwardNormal(vertices, i);
-const gap = stroke + 8 + Math.abs(n[0]) * (text.length * labelSize * 0.29) + Math.abs(n[1]) * (labelSize * 0.55);
-const [x, y] = sideLabelPoint(vertices, i, gap);
-g.appendChild(svgEl('text', { x: fmt(x), y: fmt(y), 'data-index': i, class: `ws-figure__label ws-figure__label--side ws-sidehue--${sideHue[i]}`, style: `font-size:${labelSize}px` }, [document.createTextNode(text)]));
-}
-}
-if (showAngles) {
-const texts = [0, 1, 2].map((i) => formatDeg(m.shownDeg[i]));
-const points = [0, 1, 2].map((i) => insideLabelPoint(vertices, i, { radius: (arcs || (square && m.rightAt === i)) ? radius : 0, fontSize: labelSize }));
-placeClearOfEachOther(vertices, points, texts, m.shownDeg, labelSize);
-for (let i = 0; i < 3; i += 1) {
-const [x, y] = points[i];
-g.appendChild(svgEl('text', { x: fmt(x), y: fmt(y), 'data-index': i, class: `ws-figure__label ws-figure__label--angle ws-corner--${m.obtuseAt === i ? 'obtuse' : angleHue[i]}`, style: `font-size:${labelSize}px` }, [document.createTextNode(texts[i])]));
-}
+for (const { kind, i, text, at: [x, y] } of labelLayout(vertices, m, { labels, arcs, square, stroke, labelSize, radius, unit })) {
+const tint = kind === 'side' ? `ws-figure__label--side ws-sidehue--${sideHue[i]}` : `ws-figure__label--angle ws-corner--${m.obtuseAt === i ? 'obtuse' : angleHue[i]}`;
+g.appendChild(svgEl('text', { x: fmt(x), y: fmt(y), 'data-index': i, class: `ws-figure__label ${tint}`, style: `font-size:${labelSize}px` }, [document.createTextNode(text)]));
 }
 return { group: g, vertices, measured: m };
+}
+function labelLayout(vertices, m, { labels, arcs, square, stroke, labelSize, radius, unit = 'cm' }) {
+const out = [];
+if (labels === 'sides' || labels === 'both') {
+for (let i = 0; i < 3; i += 1) {
+const text = unit === 'cm' ? m.shownCm[i] : m.shownCm[i].replace(/cm$/, unit);
+const n = outwardNormal(vertices, i);
+const gap = stroke + 8 + Math.abs(n[0]) * (text.length * labelSize * 0.29) + Math.abs(n[1]) * (labelSize * 0.55);
+out.push({ kind: 'side', i, text, at: sideLabelPoint(vertices, i, gap) });
+}
+}
+if (labels === 'angles' || labels === 'both') {
+const texts = [0, 1, 2].map((i) => formatDeg(m.shownDeg[i]));
+const points = [0, 1, 2].map((i) => insideLabelPoint(vertices, i, { radius: (arcs || (square && m.rightAt === i)) ? radius : 0, fontSize: labelSize, text: texts[i] }));
+placeClearOfEachOther(vertices, points, texts, m.shownDeg, labelSize);
+for (let i = 0; i < 3; i += 1) out.push({ kind: 'angle', i, text: texts[i], at: points[i] });
+}
+return out;
+}
+function figureBox(vertices, m, opts) {
+const r = Math.max(3.5, opts.stroke * 0.75) + 2;
+const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+const grow = (x, y, hw, hh) => { box.x0 = Math.min(box.x0, x - hw); box.x1 = Math.max(box.x1, x + hw); box.y0 = Math.min(box.y0, y - hh); box.y1 = Math.max(box.y1, y + hh); };
+for (const [x, y] of vertices) grow(x, y, r, r);
+for (const { text, at: [x, y] } of labelLayout(vertices, m, opts)) grow(x, y, text.length * opts.labelSize * 0.29 + 4, opts.labelSize * 0.5 + 4);
+return box;
 }
 function placeSpec(spec, { cx, cy, pxPerCm }) {
 return layoutFromSpec(spec, { cx, cy, pxPerCm });
@@ -5047,17 +5120,63 @@ const spanX = Math.max(...xs) - Math.min(...xs);
 const spanY = Math.max(...ys) - Math.min(...ys);
 return Math.min(MAX_SCALE, (width - pad * 2) / spanX, (height - pad * 2) / spanY);
 }
-function buildTriangleFigure(spec, { width = 260, height = 200, pad = 34, ...options } = {}) {
-const labelSize = options.labelSize ?? 22;
-const labelPad = options.labels === 'sides' || options.labels === 'both' ? pad + labelSize * 1.6 : pad;
-const scale = fitScale(spec, width, height, labelPad);
-const vertices = placeSpec(spec, { cx: width / 2, cy: height / 2, pxPerCm: scale });
+function fitRow(specs, { width, height, gap = 48, maxScale = Infinity, stroke = () => 6, ...options }) {
+const opts = { labels: null, arcs: false, square: true, labelSize: 22, radius: 34, ...options };
+const lay = (s) => {
+const figures = specs.map((spec) => {
+const pts = placeSpec(spec, { cx: 0, cy: 0, pxPerCm: s });
+const base = Math.max(...pts.map((p) => p[1]));
+const vertices = pts.map(([x, y]) => [x, y - base]);
+return { vertices, box: figureBox(vertices, measure(vertices, s), { ...opts, stroke: stroke(s) }) };
+});
+const w = figures.reduce((sum, f) => sum + f.box.x1 - f.box.x0, 0) + gap * (figures.length - 1);
+const y0 = Math.min(...figures.map((f) => f.box.y0));
+return { figures, w, h: Math.max(...figures.map((f) => f.box.y1)) - y0, y0 };
+};
+let s = 40;
+for (let pass = 0; pass < 4; pass += 1) {
+const a = lay(s);
+const b = lay(s * 1.1);
+const pw = (b.w - a.w) / (0.1 * s);
+const ph = (b.h - a.h) / (0.1 * s);
+s = Math.min(maxScale, (width - (a.w - pw * s)) / pw, (height - (a.h - ph * s)) / ph);
+}
+const row = lay(s);
+let x = (width - row.w) / 2;
+const figures = row.figures.map((f) => {
+const dx = x - f.box.x0;
+x += f.box.x1 - f.box.x0 + gap;
+const vertices = f.vertices.map(([vx, vy]) => [vx + dx, vy - row.y0]);
+const xs = vertices.map((p) => p[0]);
+return { vertices, cx: (Math.min(...xs) + Math.max(...xs)) / 2 };
+});
+return { scale: s, height: row.h, figures };
+}
+function buildTriangleFigure(spec, { width = 260, height = 200, pad = 34, maxScale = MAX_SCALE, ...options } = {}) {
+const opts = { labels: null, arcs: false, square: true, stroke: 6, labelSize: 22, radius: 34, ...options };
+const labelPad = opts.labels === 'sides' || opts.labels === 'both' ? pad + opts.labelSize * 1.6 : pad;
+let scale = Math.min(maxScale, fitScale(spec, width, height, labelPad));
+let vertices = placeSpec(spec, { cx: width / 2, cy: height / 2, pxPerCm: scale });
+for (let pass = 0; pass < 3; pass += 1) {
+const xs = vertices.map((p) => p[0]);
+const ys = vertices.map((p) => p[1]);
+const box = figureBox(vertices, measure(vertices, scale), opts);
+const spanX = (Math.max(...xs) - Math.min(...xs)) / scale;
+const spanY = (Math.max(...ys) - Math.min(...ys)) / scale;
+const outX = (Math.min(...xs) - box.x0) + (box.x1 - Math.max(...xs));
+const outY = (Math.min(...ys) - box.y0) + (box.y1 - Math.max(...ys));
+scale = Math.min(maxScale, (width - 2 * pad - outX) / spanX, (height - 2 * pad - outY) / spanY);
+vertices = placeSpec(spec, { cx: width / 2, cy: height / 2, pxPerCm: scale });
+}
+const box = figureBox(vertices, measure(vertices, scale), opts);
+const shift = [width / 2 - (box.x0 + box.x1) / 2, height / 2 - (box.y0 + box.y1) / 2];
+vertices = vertices.map(([x, y]) => [x + shift[0], y + shift[1]]);
 const svg = svgEl('svg', { class: 'ws-figure', viewBox: `0 0 ${width} ${height}`, width, height, 'aria-hidden': 'true' });
 const drawn = drawTriangleGroup(vertices, { ...options, pxPerCm: scale });
 svg.appendChild(drawn.group);
 return { svg, vertices, measured: drawn.measured, scale };
 }
-return { insideLabelPoint, drawTriangleGroup, placeSpec, fitScale, buildTriangleFigure };
+return { insideLabelPoint, drawTriangleGroup, placeSpec, fitScale, fitRow, buildTriangleFigure };
 });
 __define('js/learning/triangle-canvas.js', function () {
 const { measure, formatDeg, constrainVertex, snapVertex, goalMet, solutionFor, vec, PX_PER_CM } = __require('js/learning/triangle-model.js');
@@ -5076,15 +5195,23 @@ const svg = svgEl('svg', { class: 'ws-canvas', viewBox: `0 0 ${width} ${height}`
 host.appendChild(svg);
 const defs = svgEl('defs');
 svg.appendChild(defs);
+const gradient = (id, stops, attrs) => {
+const g = svgEl('linearGradient', { id, ...attrs });
+stops.forEach(([offset, color]) => g.appendChild(svgEl('stop', { offset, 'stop-color': color })));
+defs.appendChild(g);
+};
+gradient('ws-tape-steel', [['0', '#ffe680'], ['0.45', '#f7c936'], ['1', '#dba01c']], { x1: 0, y1: 0, x2: 0, y2: 1 });
+gradient('ws-acrylic', [['0', 'rgba(214, 240, 255, 0.78)'], ['1', 'rgba(150, 205, 240, 0.42)']], { x1: 0, y1: 0, x2: 1, y2: 1 });
 const cam = svgEl('g', { class: 'ws-camera' });
 const figLayer = svgEl('g', { class: 'ws-figures' });
 const tri = svgEl('g', { class: 'ws-tri' });
+const haloLayer = svgEl('g', { class: 'ws-halos' });
 const markLayer = svgEl('g', { class: 'ws-marks' });
 const sideLayer = svgEl('g', { class: 'ws-sides' });
 const labelLayer = svgEl('g', { class: 'ws-labels' });
 const toolLayer = svgEl('g', { class: 'ws-tools' });
 const fxLayer = svgEl('g', { class: 'ws-fx' });
-tri.append(markLayer, sideLayer, labelLayer);
+tri.append(haloLayer, markLayer, sideLayer, labelLayer);
 cam.append(figLayer, tri, toolLayer, fxLayer);
 svg.appendChild(cam);
 const sides = [0, 1, 2].map((i) => {
@@ -5092,8 +5219,16 @@ const group = svgEl('g', { class: 'ws-side', 'data-index': i });
 const edge = svgEl('line', { class: 'ws-side__edge' });
 const body = svgEl('line', { class: 'ws-side__body' });
 const tick = svgEl('line', { class: 'ws-tick' });
-group.append(edge, body, tick);
+group.append(body, tick);
 sideLayer.appendChild(group);
+const halo = svgEl('g', { class: 'ws-side', 'data-index': i });
+halo.appendChild(edge);
+haloLayer.appendChild(halo);
+const mirror = () => {
+halo.setAttribute('class', group.getAttribute('class'));
+if (group.dataset.tone) halo.dataset.tone = group.dataset.tone; else delete halo.dataset.tone;
+};
+new MutationObserver(mirror).observe(group, { attributes: true, attributeFilter: ['class', 'data-tone'] });
 return { group, edge, body, tick };
 });
 const angles = [0, 1, 2].map((i) => {
@@ -5155,7 +5290,7 @@ const p0 = vec.add(v, vec.mul(dir(a0), r));
 const p1 = vec.add(v, vec.mul(dir(a1), r));
 return `M ${fmt(p0[0])} ${fmt(p0[1])} A ${r} ${r} 0 0 ${sign > 0 ? 1 : 0} ${fmt(p1[0])} ${fmt(p1[1])}`;
 }
-const cornerLabelPoint = (pts, i) => insideLabelPoint(pts, i, { radius: CORNER_RADIUS, fontSize: ANGLE_FONT });
+const cornerLabelPoint = (pts, i, text) => insideLabelPoint(pts, i, { radius: CORNER_RADIUS, fontSize: ANGLE_FONT, text });
 function wedgePath(pts, i, radius = CORNER_RADIUS, fraction = 1) {
 const v = pts[i];
 return `M ${fmt(v[0])} ${fmt(v[1])} L ${arcPath(pts, i, radius, fraction).slice(2)} Z`;
@@ -5193,9 +5328,9 @@ a.wedge.setAttribute('d', `M ${fmt(points[i][0])} ${fmt(points[i][1])} L ${p1} L
 setHidden(a.arc, !showArc || showSquare);
 setHidden(a.wedge, !showArc && !showSquare);
 setHidden(a.square, !showSquare);
-const [lx, ly] = cornerLabelPoint(points, i);
-for (const t of [a.label, a.query]) { t.setAttribute('x', fmt(lx)); t.setAttribute('y', fmt(ly)); }
 a.label.textContent = formatDeg(measured.shownDeg[i]);
+const [lx, ly] = cornerLabelPoint(points, i, a.label.textContent);
+for (const t of [a.label, a.query]) { t.setAttribute('x', fmt(lx)); t.setAttribute('y', fmt(ly)); }
 setHidden(a.label, !inSet(visible.angleLabels, i));
 setHidden(a.query, !inSet(visible.questionMarks, i) || inSet(visible.angleLabels, i));
 a.group.dataset.hue = String(angleHue[i]);
@@ -5206,7 +5341,7 @@ const l = sideLabels[i];
 l.group.dataset.hue = String(sideHue[i]);
 l.text.textContent = measured.shownCm[i];
 const normal = outwardNormal(points, i);
-const gap = 24 + Math.abs(normal[0]) * (l.text.textContent.length * 8.5) + Math.abs(normal[1]) * 15;
+const gap = 34 + Math.abs(normal[0]) * (l.text.textContent.length * 9.5) + Math.abs(normal[1]) * 18;
 const [sx, sy] = sideLabelPoint(points, i, gap);
 l.group.style.setProperty('--ox', `${fmt(-normal[0] * gap * 0.75)}px`);
 l.group.style.setProperty('--oy', `${fmt(-normal[1] * gap * 0.75)}px`);
@@ -5319,6 +5454,7 @@ function clearHint() {
 hint?.remove();
 hint = null;
 for (const v of vertices) v.group.classList.remove('is-hinted');
+for (const a of angles) a.group.classList.remove('is-hinted');
 }
 function currentBounds() { return drag.bounds ? worldBounds(drag.bounds) : null; }
 function hintDirection(index) {
@@ -5351,6 +5487,13 @@ svgEl('circle', { class: 'ws-hint__ghost', cx: fmt(ghost[0]), cy: fmt(ghost[1]),
 fxLayer.appendChild(group);
 hint = group;
 vertices.forEach((v, i) => v.group.classList.toggle('is-hinted', i === index));
+const text = angles[index].label.textContent;
+const [lx, ly] = cornerLabelPoint(points, index, text);
+const hw = text.length * ANGLE_FONT * 0.29 + 16;
+const hh = ANGLE_FONT * 0.5 + 16;
+const crossed = Array.from({ length: 13 }, (_, k) => vec.add(from, vec.mul(dir, 30 + k * 7.6)))
+.some(([x, y]) => Math.abs(x - lx) < hw && Math.abs(y - ly) < hh);
+angles.forEach((a, i) => a.group.classList.toggle('is-hinted', crossed && i === index));
 }
 function clearChips() {
 chips.splice(0).forEach((chip) => chip.remove());
@@ -5363,10 +5506,20 @@ fxLayer.appendChild(group);
 chips.push(group);
 return playClassAnimation(group, 'is-pop', 500);
 }
+const isClockwise = () => {
+const [p, q, r] = points;
+return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]) > 0;
+};
+function clockwise(indices, { corners = false } = {}) {
+const cw = isClockwise();
+const top = points.reduce((best, p, i) => (p[1] < points[best][1] ? i : best), 0);
+const startSide = cw ? top : (top + 2) % 3;
+const order = corners ? [0, 1, 2].map((n) => (cw ? top + n : top - n + 3) % 3) : [0, 1, 2].map((n) => (cw ? startSide + n : startSide - n + 3) % 3);
+return order.filter((i) => indices.includes(i));
+}
 function traceSide(index, { delay = 0, duration = 900 } = {}) {
 if (reduced()) return;
-const a = points[index];
-const b = points[(index + 1) % 3];
+const [a, b] = isClockwise() ? [points[index], points[(index + 1) % 3]] : [points[(index + 1) % 3], points[index]];
 runTrace(svgEl('line', { class: 'ws-trace', x1: fmt(a[0]), y1: fmt(a[1]), x2: fmt(b[0]), y2: fmt(b[1]), pathLength: 1 }), delay, duration);
 }
 function traceAngle(index, { delay = 0, duration = 700 } = {}) {
@@ -5468,6 +5621,7 @@ const group = svgEl('g', { class: 'ws-tape', transform: `translate(${fmt(origin[
 const y0 = s > 0 ? 0 : -BLADE;
 const blade = svgEl('g', { 'clip-path': `url(#${clipId})` });
 blade.appendChild(svgEl('rect', { class: 'ws-tape__blade', x: 0, y: y0, width: fmt(length + 4), height: BLADE, rx: 2 }));
+blade.appendChild(svgEl('rect', { class: 'ws-tape__shine', x: 0, y: fmt(y0 + 3), width: fmt(length + 4), height: 5, rx: 2 }));
 const cms = Math.floor(length / pxPerCm + 1e-6);
 for (let h = 1; h <= cms * 2 + 1; h += 1) {
 const x = (h * pxPerCm) / 2;
@@ -5479,13 +5633,10 @@ if (long) blade.appendChild(svgEl('text', { class: 'ws-tape__num', x: fmt(x - 4)
 }
 blade.appendChild(svgEl('line', { class: 'ws-tape__zero', x1: 0, x2: 0, y1: 0, y2: fmt(s * BLADE) }));
 const hook = svgEl('rect', { class: 'ws-tape__hook', x: -3, y: fmt(s > 0 ? -6 : -BLADE), width: 7, height: BLADE + 6, rx: 1.5 });
-const caseGroup = svgEl('g', { class: 'ws-tape__case', transform: `translate(-6 ${fmt(s * BLADE / 2)})` });
-caseGroup.append(
-svgEl('rect', { class: 'ws-tape__body', x: -64, y: -32, width: 64, height: 64, rx: 14 }),
-svgEl('circle', { class: 'ws-tape__grip', cx: -32, cy: 0, r: 16 }),
-svgEl('circle', { class: 'ws-tape__pin', cx: -32, cy: 0, r: 5 }),
-svgEl('rect', { class: 'ws-tape__lock', x: -46, y: fmt(s > 0 ? -32 : 26), width: 22, height: 6, rx: 3 }),
-);
+const CASE_H = 96;
+const CASE_W = (CASE_H * 237) / 240;
+const caseGroup = svgEl('g', { class: 'ws-tape__case', transform: `translate(-2 ${fmt(y0 + BLADE / 2)})` });
+caseGroup.appendChild(svgEl('image', { class: 'ws-tape__art', href: 'assets/images/workshop/tape-case.webp', x: fmt(-CASE_W), y: fmt(-CASE_H * 0.89), width: fmt(CASE_W), height: fmt(CASE_H) }));
 group.append(blade, hook, caseGroup);
 toolLayer.appendChild(group);
 const setOut = (w) => { clipRect.setAttribute('width', fmt(w + 2)); hook.setAttribute('x', fmt(w - 3)); };
@@ -5513,47 +5664,57 @@ clip.remove();
 }
 async function measureAngle(index, { signal } = {}) {
 const V = points[index];
-const { u, w, theta } = cornerFrame(points, index);
-const e2 = vec.unit(vec.sub(w, vec.mul(u, vec.dot(u, w))));
+const frame = cornerFrame(points, index);
+const { theta, bisector } = frame;
+const e2Of = (u, w) => vec.unit(vec.sub(w, vec.mul(u, vec.dot(u, w))));
+const [u, w] = e2Of(frame.u, frame.w)[1] <= e2Of(frame.w, frame.u)[1] ? [frame.u, frame.w] : [frame.w, frame.u];
+const e2 = e2Of(u, w);
 const adjacent = Math.min(measured.px[index], measured.px[(index + 2) % 3]);
-const R = Math.max(96, Math.min(150, adjacent * 0.42));
+const R = Math.max(84, Math.min(112, adjacent * 0.3));
 const at = (phi, r) => vec.add(V, vec.add(vec.mul(u, Math.cos(phi) * r), vec.mul(e2, Math.sin(phi) * r)));
 const sweep = vec.cross(u, e2) > 0 ? 1 : 0;
 const P = (p) => `${fmt(p[0])} ${fmt(p[1])}`;
 const group = svgEl('g', { class: 'ws-protractor' });
 const disc = `M ${P(at(0, R))} A ${R} ${R} 0 0 ${sweep} ${P(at(Math.PI, R))} Z`;
-const inner = R * 0.56;
+const inner = R * 0.5;
 group.appendChild(svgEl('path', { class: 'ws-protractor__body', d: disc }));
 group.appendChild(svgEl('path', { class: 'ws-protractor__window', d: `M ${P(at(0, inner))} A ${inner} ${inner} 0 0 ${sweep} ${P(at(Math.PI, inner))}` }));
 for (let deg = 0; deg <= 180; deg += 5) {
 const phi = (deg * Math.PI) / 180;
-const len = deg % 30 === 0 ? 16 : deg % 10 === 0 ? 11 : 6;
+const len = deg % 30 === 0 ? 12 : deg % 10 === 0 ? 8 : 5;
 const p = at(phi, R - 1);
 const q = at(phi, R - 1 - len);
 group.appendChild(svgEl('line', { class: `ws-protractor__tick${deg % 10 === 0 ? ' is-major' : ''}`, x1: fmt(p[0]), y1: fmt(p[1]), x2: fmt(q[0]), y2: fmt(q[1]) }));
-if (deg % 30 === 0) {
-const t = at(phi, R - 32);
+if (deg % 30 === 0 && deg > 0 && deg < 180) {
+const t = at(phi, R - 23);
 group.appendChild(svgEl('text', { class: 'ws-protractor__num', x: fmt(t[0]), y: fmt(t[1]) }, [document.createTextNode(String(deg))]));
 }
 }
-const base0 = at(0, R + 8);
-const base1 = at(Math.PI, R + 8);
+const base0 = at(0, R + 6);
+const base1 = at(Math.PI, R + 6);
 group.appendChild(svgEl('line', { class: 'ws-protractor__base', x1: fmt(base0[0]), y1: fmt(base0[1]), x2: fmt(base1[0]), y2: fmt(base1[1]) }));
-group.appendChild(svgEl('circle', { class: 'ws-protractor__centre', cx: fmt(V[0]), cy: fmt(V[1]), r: 5 }));
+group.appendChild(svgEl('path', { class: 'ws-protractor__glare', d: `M ${P(at(0.35, R - 6))} A ${R - 6} ${R - 6} 0 0 ${sweep} ${P(at(1.15, R - 6))}` }));
+group.appendChild(svgEl('circle', { class: 'ws-protractor__centre', cx: fmt(V[0]), cy: fmt(V[1]), r: 6 }));
 const reading = svgEl('path', { class: 'ws-protractor__reading' });
 const needle = svgEl('line', { class: 'ws-protractor__needle', x1: fmt(V[0]), y1: fmt(V[1]) });
 group.append(reading, needle);
 toolLayer.appendChild(group);
 const a = angles[index];
 const target = measured.shownDeg[index];
+const text = formatDeg(target);
+const F = ANGLE_FONT * 1.1;
+const reach = R + 12 + Math.abs(bisector[0]) * (text.length * F * 0.29 + 4) + Math.abs(bisector[1]) * (F * 0.5 + 4);
+const out = vec.add(V, vec.mul(bisector, reach));
+const home = cornerLabelPoint(points, index, text);
+const putLabel = ([x, y]) => { a.label.setAttribute('x', fmt(x)); a.label.setAttribute('y', fmt(y)); };
 const setPose = (spin, lift) => {
 const off = vec.mul(vec.add(u, e2), -lift);
 group.setAttribute('transform', `translate(${fmt(off[0])} ${fmt(off[1])}) rotate(${fmt(spin)} ${fmt(V[0])} ${fmt(V[1])})`);
 };
 const setReading = (phi) => {
-const tip = at(phi, R + 14);
+const tip = at(phi, R + 10);
 needle.setAttribute('x2', fmt(tip[0])); needle.setAttribute('y2', fmt(tip[1]));
-const r = R * 0.5;
+const r = R * 0.46;
 reading.setAttribute('d', phi < 0.01 ? '' : `M ${P(V)} L ${P(at(0, r))} A ${r} ${r} 0 0 ${sweep} ${P(at(phi, r))} Z`);
 };
 setReading(0);
@@ -5571,31 +5732,31 @@ await wait(reduced() ? 0 : 260, signal);
 angleClass(a, 'is-measuring', true);
 visible.angleLabels = [...new Set([...normaliseSet(visible.angleLabels), index])];
 render();
-setHidden(a.arc, false);
-setHidden(a.wedge, false);
-a.arc.setAttribute('d', cornerArc(points, index, CORNER_RADIUS, 0.02));
-a.wedge.setAttribute('d', wedgePath(points, index, CORNER_RADIUS, 0.02));
+putLabel(out);
+a.label.textContent = '0°';
 audio?.play('protractorSweep', { seconds: 1.1 });
 await tween({ duration: reduced() ? 0 : 1100, ease: easings.inOutCubic, signal, onUpdate: (t) => {
 setReading(theta * t);
-a.arc.setAttribute('d', cornerArc(points, index, CORNER_RADIUS, Math.max(0.02, t)));
-a.wedge.setAttribute('d', wedgePath(points, index, CORNER_RADIUS, Math.max(0.02, t)));
 a.label.textContent = `${Math.round(target * t)}°`;
 } });
 setReading(theta);
-visible.angleArcs = [...new Set([...normaliseSet(visible.angleArcs), index])];
-render();
+a.label.textContent = text;
 audio?.play('measure');
 playClassAnimation(a.label, 'is-pop', 520);
-angleClass(a, 'is-measuring', false);
 await wait(reduced() ? 0 : 650, signal);
-if (!reduced()) {
-await tween({ duration: 360, ease: easings.inOutCubic, signal, onUpdate: (t) => {
+setHidden(a.arc, false);
+setHidden(a.wedge, false);
+await tween({ duration: reduced() ? 0 : 420, ease: easings.inOutCubic, signal, onUpdate: (t) => {
 group.style.opacity = String(1 - t);
 setPose(0, 36 * t);
+putLabel(vec.add(out, vec.mul(vec.sub(home, out), t)));
+a.arc.setAttribute('d', cornerArc(points, index, CORNER_RADIUS, Math.max(0.02, t)));
+a.wedge.setAttribute('d', wedgePath(points, index, CORNER_RADIUS, Math.max(0.02, t)));
 } });
-}
 group.remove();
+angleClass(a, 'is-measuring', false);
+visible.angleArcs = [...new Set([...normaliseSet(visible.angleArcs), index])];
+render();
 }
 async function compare90(index, { signal, holdMs = 900 } = {}) {
 const V = points[index];
@@ -5713,12 +5874,12 @@ emphasiseSides(indices) {
 sides.forEach((s, i) => s.group.classList.toggle('is-emphasis', indices.includes(i)));
 sideLabels.forEach((l, i) => l.group.classList.toggle('is-emphasis', indices.includes(i)));
 tri.classList.toggle('is-focusing', indices.length > 0);
-indices.forEach((i, n) => traceSide(i, { delay: n * 120 }));
+clockwise(indices).forEach((i, n) => traceSide(i, { delay: n * 560, duration: 560 }));
 },
 emphasiseAngles(indices) {
 angles.forEach((a, i) => angleClass(a, 'is-emphasis', indices.includes(i)));
 tri.classList.toggle('is-focusing', indices.length > 0);
-indices.forEach((i, n) => traceAngle(i, { delay: n * 120 }));
+clockwise(indices, { corners: true }).forEach((i, n) => traceAngle(i, { delay: n * 480, duration: 480 }));
 },
 clearEmphasis() {
 for (const s of sides) s.group.classList.remove('is-emphasis');
@@ -5763,6 +5924,8 @@ clearHint,
 showCountChip,
 clearChips,
 sparkleVertices: () => points.forEach((p) => sparkleAt(p, { count: 4 })),
+sparkleVertex: (i) => sparkleAt(points[i], { count: 8 }),
+vertexView: (i) => toView(points[i]),
 setDrag(next) {
 drag = { ...drag, ...next };
 if (!drag.bounds) drag.bounds = { left: 50, top: 50, right: width - 50, bottom: height - 40 };
@@ -5794,9 +5957,9 @@ render();
 vertices[i].group.classList.remove('is-dragging');
 audio?.play(goal === 'isosceles' || goal === 'equilateral' ? 'snapEqual' : 'snapRight');
 onPoint?.(toView(points[i]), 'end');
-return true;
+return i;
 }
-return false;
+return -1;
 },
 toClient,
 solutionFor: (goal, index) => solutionFor(goal, index, points, currentBounds()),
@@ -5812,7 +5975,7 @@ return { x: Math.min(...xs) - margin, y: Math.min(...ys) - margin, w: Math.max(.
 return { createTriangleCanvas };
 });
 __define('js/learning/workshop-widgets.js', function () {
-const { buildTriangleFigure } = __require('js/learning/triangle-figure.js');
+const { buildTriangleFigure, drawTriangleGroup } = __require('js/learning/triangle-figure.js');
 const { svgEl } = __require('js/learning/triangle-draw.js');
 const { playClassAnimation, prefersReducedMotion } = __require('js/core/motion.js');
 const WIDGET_IMAGES = [];
@@ -6003,9 +6166,9 @@ button.dataset.card = card.id;
 button.setAttribute('aria-pressed', 'false');
 button.style.setProperty('--i', String(index));
 button.setAttribute('aria-label', `Triangle ${card.id}`);
-const figure = buildTriangleFigure(card.spec, { width: 300, height: 250, pad: 22, labels: 'angles', arcs: true, square: true, stroke: 4, labelSize: 22, radius: 30 });
+const figure = buildTriangleFigure(card.spec, { width: 302, height: 330, pad: 26, labels: 'angles', arcs: true, square: true, stroke: 4, labelSize: 24, radius: 32 });
 button.append(figure.svg, element('span', 'ws-pick__tick', ''));
-place(button, { left: 40 + index * 375, top: 60 });
+place(button, { left: 35 + index * 380, top: 92 });
 button.addEventListener('click', () => {
 if (!enabled || button.disabled) return;
 audio?.play('uiTap');
@@ -6057,17 +6220,17 @@ remove: () => leave(root),
 };
 }
 function sortLayout(cardCount, binCount, width = 1560) {
-const CARD = 260;
-const GAP = 52;
-const TRAY = 360;
-const TRAY_GAP = 70;
+const CARD = 318;
+const GAP = 40;
+const TRAY = 440;
+const TRAY_GAP = 56;
 const rowLeft = Math.round((width - (cardCount * CARD + (cardCount - 1) * GAP)) / 2);
 const traysLeft = Math.round((width - (binCount * TRAY + (binCount - 1) * TRAY_GAP)) / 2);
 return {
 card: CARD,
 tray: TRAY,
-cards: Array.from({ length: cardCount }, (_, i) => ({ left: rowLeft + i * (CARD + GAP), top: 34 })),
-trays: Array.from({ length: binCount }, (_, i) => ({ left: traysLeft + i * (TRAY + TRAY_GAP), top: 404 })),
+cards: Array.from({ length: cardCount }, (_, i) => ({ left: rowLeft + i * (CARD + GAP), top: 28 })),
+trays: Array.from({ length: binCount }, (_, i) => ({ left: traysLeft + i * (TRAY + TRAY_GAP), top: 436 })),
 };
 }
 function makeDraggable(node, { hostEl, onStart, onMove, onEnd, enabled }) {
@@ -6121,7 +6284,7 @@ node.type = 'button';
 node.dataset.card = card.id;
 node.style.setProperty('--i', String(index));
 node.setAttribute('aria-label', `Triangle ${card.id}`);
-const figure = buildTriangleFigure(card.spec, { width: CARD - 16, height: CARD - 30, pad: 30, labels: 'sides', ticks: true, stroke: 4, labelSize: 22 });
+const figure = buildTriangleFigure(card.spec, { width: CARD - 52, height: CARD - 48, pad: 6, labels: 'sides', ticks: true, stroke: 5, labelSize: 23 });
 node.append(figure.svg);
 place(node, { ...layout.cards[index], width: CARD, height: CARD });
 makeDraggable(node, {
@@ -6165,13 +6328,16 @@ const tray = trayOf(binId);
 sorted.add(id);
 node.classList.remove('is-selected', 'is-dragging');
 const inTray = [...sorted].filter((c) => cards.find((x) => x.id === c)?.answer === binId).length - 1;
+const total = cards.filter((x) => x.answer === binId).length;
 const t = boxIn(overlayEl, tray);
+const rowLeft = t.left + (t.width - (total * 104 + (total - 1) * 14)) / 2;
 node.style.translate = '';
 node.classList.add('is-sorted');
-place(node, { left: Math.round(t.left + 26 + inTray * 116), top: Math.round(t.top + 16), width: 104, height: 104 });
+place(node, { left: Math.round(rowLeft + inTray * 118), top: Math.round(t.top + 14), width: 104, height: 104 });
 node.disabled = true;
 tray.classList.add('is-receiving');
 setTimeout(() => tray.classList.remove('is-receiving'), 520);
+if (inTray + 1 === total) setTimeout(() => { tray.classList.add('is-complete'); audio?.play('sparkle'); }, reduced() ? 0 : 420);
 }
 function drop(id, binId) {
 selected = null;
@@ -6232,18 +6398,18 @@ const root = element('div', 'ws-label');
 let enabled = true;
 let selected = null;
 const placed = new Map();
-const W = 600;
-const H = 330;
-const lefts = [110, 850];
+const W = 690;
+const H = 514;
+const lefts = [70, 800];
 const boards = shapes.map((shape, index) => {
 const card = element('button', 'ws-label-card ws-interactive');
 card.type = 'button';
 card.dataset.shape = shape.id;
 card.setAttribute('aria-label', `Triangle ${shape.id}`);
-const figure = buildTriangleFigure(shape.spec, { width: W - 40, height: 250, pad: 34, labels: 'both', ticks: true, arcs: true, square: true, stroke: 4, labelSize: 22, radius: 32 });
+const figure = buildTriangleFigure(shape.spec, { width: W - 56, height: 402, pad: 22, maxScale: 120, labels: 'both', ticks: true, arcs: true, square: true, stroke: 5, labelSize: 25, radius: 36 });
 const slots = element('div', 'ws-label-card__slots', '<span class="ws-slot" data-by="sides"></span><span class="ws-slot" data-by="angles"></span>');
 card.append(figure.svg, slots);
-place(card, { left: lefts[index], top: 10, width: W, height: H });
+place(card, { left: lefts[index], top: 20, width: W, height: H });
 card.addEventListener('click', () => { if (enabled && selected) drop(selected, shape.id); });
 root.appendChild(card);
 return card;
@@ -6363,76 +6529,254 @@ shapes: shapes.map((s) => ({ id: s.id, answers: s.answers, ...centre(boardOf(s.i
 remove: () => leave(root),
 };
 }
+const BRIDGE_PLAN = Object.freeze({ top: 4, scale: 0.96, bottom: 383, cardsTop: 398, roomy: { scale: 0.77, cardsTop: 322 } });
 function createBridgeDrawing({ overlayEl }) {
-const svg = svgEl('svg', { class: 'ws-bridge', viewBox: '0 0 1560 640', 'aria-hidden': 'true' });
-const deckY = 420;
-const topY = deckY - 190;
-const panel = 190 * (2 / Math.sqrt(3));
-const n = 5;
-const spanW = panel * n;
-const left = (1560 - spanW) / 2;
-const right = left + spanW;
-const bottom = Array.from({ length: n + 1 }, (_, i) => [left + i * panel, deckY]);
-const top = Array.from({ length: n }, (_, i) => [left + (i + 0.5) * panel, topY]);
-const P = (p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
-const panels = [];
-panels.push({ kind: 'right', pts: [[left - panel / 2, deckY], [left + panel / 2, topY], [left + panel / 2, deckY]] });
-panels.push({ kind: 'right', pts: [[right + panel / 2, deckY], [right - panel / 2, topY], [right - panel / 2, deckY]] });
-for (let i = 0; i < n; i += 1) panels.push({ kind: 'equilateral', pts: [bottom[i], top[i], bottom[i + 1]] });
-for (let i = 0; i < n - 1; i += 1) panels.push({ kind: 'equilateral', pts: [top[i], bottom[i + 1], top[i + 1]] });
-const ground = svgEl('g', { class: 'ws-bridge__ground' });
-const bankL = `M 40 ${deckY + 6} L ${left - panel / 2 + 10} ${deckY + 6} L ${left - panel / 2 + 60} ${deckY + 170} L 40 ${deckY + 170} Z`;
-const bankR = `M 1520 ${deckY + 6} L ${right + panel / 2 - 10} ${deckY + 6} L ${right + panel / 2 - 60} ${deckY + 170} L 1520 ${deckY + 170} Z`;
-ground.append(svgEl('path', { class: 'ws-bridge__bank', d: bankL }), svgEl('path', { class: 'ws-bridge__bank', d: bankR }));
-for (const x of [left + panel * 1.5, right - panel * 1.5]) ground.append(svgEl('rect', { class: 'ws-bridge__pier', x: (x - 22).toFixed(1), y: deckY + 14, width: 44, height: 150 }));
-ground.append(svgEl('path', { class: 'ws-bridge__water', d: `M ${left - panel / 2 + 60} ${deckY + 120} Q ${(left + right) / 2} ${deckY + 104} ${right + panel / 2 - 60} ${deckY + 120}` }));
-const fills = svgEl('g', { class: 'ws-bridge__fills' });
-const panelEls = panels.map((p) => {
-const el = svgEl('polygon', { class: `ws-bridge__panel ws-bridge__panel--${p.kind}`, points: p.pts.map(P).join(' ') });
-fills.appendChild(el);
-return { ...p, el };
-});
-const members = svgEl('g', { class: 'ws-bridge__members' });
-const memberList = [];
-const addMember = (a, b) => {
-const line = svgEl('line', { class: 'ws-bridge__member', x1: a[0].toFixed(1), y1: a[1].toFixed(1), x2: b[0].toFixed(1), y2: b[1].toFixed(1) });
-members.appendChild(line);
-memberList.push({ line, length: Math.hypot(b[0] - a[0], b[1] - a[1]) });
+const G = { deckY: 672, left: 224, right: 1696, end: 216, equal: 412 };
+const topY = G.deckY - (G.equal * Math.sqrt(3)) / 2;
+const S = 0.9;
+const X = (x) => 780 + (x - (G.left + G.right) / 2) * S;
+const Y = (y) => 356 + (y - G.deckY) * S;
+const centre = (G.left + G.right) / 2;
+const mir = ([x, y]) => [2 * centre - x, y];
+const B0 = [G.left, G.deckY]; const B1 = [G.left + G.end, G.deckY]; const B2 = [B1[0] + G.equal, G.deckY];
+const T0 = [(B0[0] + B1[0]) / 2, G.deckY - 147]; const T1 = [(B1[0] + B2[0]) / 2, topY]; const T2 = [centre, topY];
+const along = ([x1, y1], [x2, y2], x) => [x, y1 + ((x - x1) / (x2 - x1)) * (y2 - y1)];
+const N = {
+B0, B1, B2, B3: mir(B2), B4: mir(B1), B5: mir(B0), T0, T1, T2, T3: mir(T1), T4: mir(T0),
+M0: [T0[0], G.deckY], M1: [T1[0], G.deckY], M2: [T2[0], G.deckY], M3: [mir(T1)[0], G.deckY], M4: [mir(T0)[0], G.deckY],
+P1: along(T0, T1, B1[0]), Q2: [B2[0], topY],
 };
-addMember([left - panel / 2, deckY], [right + panel / 2, deckY]);
-addMember([left + panel / 2, topY], [right - panel / 2, topY]);
-addMember([left - panel / 2, deckY], [left + panel / 2, topY]);
-addMember([right + panel / 2, deckY], [right - panel / 2, topY]);
-addMember([left + panel / 2, topY], [left + panel / 2, deckY]);
-addMember([right - panel / 2, topY], [right - panel / 2, deckY]);
-for (let i = 0; i < n; i += 1) { addMember(bottom[i], top[i]); addMember(top[i], bottom[i + 1]); }
+N.P4 = mir(N.P1); N.Q3 = mir(N.Q2);
+const V = (name) => [X(N[name][0]), Y(N[name][1])];
+const STAGES = [
+{ kind: 'isosceles', members: ['B0-B2', 'B2-B3', 'B3-B5', 'B2-T2', 'T2-B3'], panels: [['B2', 'T2', 'B3']], explain: 0 },
+{ kind: 'equilateral', members: ['B1-T1', 'T1-B2', 'B3-T3', 'T3-B4'], panels: [['B1', 'T1', 'B2'], ['B3', 'T3', 'B4']], explain: 0 },
+{ kind: 'scalene', members: ['T1-T2'], panels: [['T1', 'B2', 'T2']], explain: 0 },
+{ kind: 'acute', members: ['T2-T3', 'B0-T0', 'T0-B1', 'B5-T4', 'T4-B4'], panels: [['T2', 'B3', 'T3'], ['B4', 'T4', 'B5'], ['B0', 'T0', 'B1']], explain: 0 },
+{ kind: 'right', members: ['T0-M0', 'T1-M1', 'T2-M2', 'T3-M3', 'T4-M4', 'B2-Q2', 'B3-Q3'], panels: [['M1', 'B2', 'T1'], ['B1', 'M1', 'T1'], ['T3', 'Q3', 'B3'], ['B3', 'M3', 'T3']], explain: 1 },
+{ kind: 'obtuse', members: ['P1-T1', 'T0-P1', 'P4-T3', 'T4-P4', 'B1-P1', 'B4-P4'], panels: [['P4', 'B4', 'T3'], ['P1', 'B1', 'T1']], explain: 1 },
+];
+const svg = svgEl('svg', { class: 'ws-bridge', viewBox: '0 0 1560 640', 'aria-hidden': 'true' });
+const P = (p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+const deck = Y(G.deckY);
+const xL = X(G.left);
+const xR = X(G.right);
+const ground = svgEl('g', { class: 'ws-bridge__ground' });
+const water = deck + 36;
+const floor = deck + 66;
+let wave = `M ${xL + 20} ${water}`;
+for (let x = xL + 20; x < xR - 20; x += 40) wave += ` q 10 -7 20 0 t 20 0`;
+ground.append(
+svgEl('path', { class: 'ws-bridge__pool', d: `${wave} L ${xR - 20} ${floor} L ${xL + 20} ${floor} Z` }),
+svgEl('path', { class: 'ws-bridge__water', d: wave }),
+svgEl('path', { class: 'ws-bridge__bank', d: `M 36 ${deck + 12} L ${xL + 12} ${deck + 12} L ${xL + 28} ${floor + 4} L 36 ${floor + 4} Z` }),
+svgEl('path', { class: 'ws-bridge__bank', d: `M 1524 ${deck + 12} L ${xR - 12} ${deck + 12} L ${xR - 28} ${floor + 4} L 1524 ${floor + 4} Z` }),
+);
+for (const n of ['B1', 'M2', 'B4']) {
+const x = V(n)[0];
+ground.appendChild(svgEl('rect', { class: 'ws-bridge__pier', x: (x - 18).toFixed(1), y: (deck + 12).toFixed(1), width: 36, height: (floor - deck - 12).toFixed(1), rx: 3 }));
+}
+ground.appendChild(svgEl('rect', { class: 'ws-bridge__slab', x: (xL - 8).toFixed(1), y: (deck + 2).toFixed(1), width: (xR - xL + 16).toFixed(1), height: 11, rx: 3 }));
+const fills = svgEl('g', { class: 'ws-bridge__fills' });
+const groups = STAGES.map((stage) => ({
+...stage,
+els: stage.panels.map((names) => {
+const el = svgEl('polygon', { class: `ws-bridge__panel ws-bridge__panel--${stage.kind}`, points: names.map((n) => P(V(n))).join(' ') });
+fills.appendChild(el);
+return el;
+}),
+}));
+const names = Object.keys(N);
+function joints(a, b) {
+const [ax, ay] = N[a];
+const dx = N[b][0] - ax;
+const dy = N[b][1] - ay;
+const len2 = dx * dx + dy * dy;
+return names
+.map((n) => ({ n, t: ((N[n][0] - ax) * dx + (N[n][1] - ay) * dy) / len2, off: Math.abs((N[n][0] - ax) * dy - (N[n][1] - ay) * dx) / Math.sqrt(len2) }))
+.filter((j) => j.t > -1e-6 && j.t < 1 + 1e-6 && j.off < 0.5)
+.sort((p, q) => p.t - q.t)
+.map((j) => j.n);
+}
+const members = svgEl('g', { class: 'ws-bridge__members' });
+const pieces = new Map();
+function piecesOf(a, b) {
+const js = joints(a, b);
+return js.slice(1).map((n, k) => {
+const m = js[k];
+const key = [m, n].sort().join('|');
+if (!pieces.has(key)) {
+const [p, q] = [V(m), V(n)];
+const line = svgEl('line', { class: 'ws-bridge__member', x1: p[0].toFixed(1), y1: p[1].toFixed(1), x2: q[0].toFixed(1), y2: q[1].toFixed(1) });
+const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
+line.style.strokeDasharray = `${length} ${length}`;
+line.style.strokeDashoffset = String(length);
+line.style.opacity = '0';
+members.appendChild(line);
+pieces.set(key, { line, length, ends: [m, n], drawn: false });
+}
+return pieces.get(key);
+});
+}
+const memberIds = STAGES.flatMap((stage) => stage.members);
+memberIds.forEach((id) => piecesOf(...id.split('-')));
 const nodes = svgEl('g', { class: 'ws-bridge__nodes' });
-for (const p of [...bottom, ...top, [left - panel / 2, deckY], [right + panel / 2, deckY]]) nodes.appendChild(svgEl('circle', { class: 'ws-bridge__node', cx: p[0].toFixed(1), cy: p[1].toFixed(1), r: 6 }));
-svg.append(ground, fills, members, nodes);
+const nodeEls = {};
+for (const name of names) {
+const [x, y] = V(name);
+nodeEls[name] = svgEl('circle', { class: 'ws-bridge__node', cx: x.toFixed(1), cy: y.toFixed(1), r: 6 });
+nodes.appendChild(nodeEls[name]);
+}
+const notes = svgEl('g', { class: 'ws-bridge__notes' });
+svg.append(ground, fills, members, nodes, notes);
+const view = { s: 1, tx: 0, ty: 0 };
+function setView(k) {
+Object.assign(view, { s: k, tx: 780 * (1 - k), ty: BRIDGE_PLAN.top - 31 * k });
+svg.style.transformOrigin = '0 0';
+svg.style.transform = `translate(${view.tx.toFixed(1)}px, ${view.ty.toFixed(1)}px) scale(${k})`;
+}
+setView(BRIDGE_PLAN.scale);
 overlayEl.appendChild(svg);
-for (const m of memberList) { m.line.style.strokeDasharray = `${m.length} ${m.length}`; m.line.style.strokeDashoffset = String(m.length); }
+const toOverlay = ([x, y]) => [view.tx + x * view.s, view.ty + y * view.s];
+const wait = (ms) => new Promise((r) => setTimeout(r, reduced() ? 0 : ms));
+const setNode = (name) => nodeEls[name].classList.add('is-set');
+async function pencil(list, { audio, ms }) {
+const todo = list.filter((p) => !p.drawn);
+for (const p of todo) {
+p.drawn = true;
+p.line.style.opacity = '';
+p.ends.forEach(setNode);
+if (reduced()) { p.line.style.strokeDashoffset = '0'; continue; }
+p.line.animate([{ strokeDashoffset: p.length }, { strokeDashoffset: 0 }], { duration: ms * 1.6, easing: 'ease-in-out', fill: 'forwards' });
+audio?.play('pencil', { seconds: ms / 1000 });
+await wait(ms);
+}
+await wait(todo.length ? ms * 1.6 : 0);
+for (const p of todo) { p.line.style.strokeDasharray = ''; p.line.style.strokeDashoffset = ''; p.line.getAnimations?.().forEach((a) => a.cancel()); }
+if ([...pieces.values()].every((p) => p.drawn)) svg.classList.add('is-drawn');
+}
+const panelPieces = (g) => g.panels.flatMap(([a, b, c]) => [...piecesOf(a, b), ...piecesOf(b, c), ...piecesOf(c, a)]);
+const groupOf = (kind) => groups.find((g) => g.kind === kind);
+function focus(kind) {
+groups.forEach((g) => g.els.forEach((el) => el.classList.toggle('is-lit', g.kind === kind)));
+groupOf(kind)?.els.forEach((el) => playClassAnimation(el, 'is-flash', 600));
+}
+const explained = (g) => g.panels[g.explain].map(V);
+const centroidOf = (pts) => pts.reduce((acc, p) => [acc[0] + p[0] / 3, acc[1] + p[1] / 3], [0, 0]);
+const PX_PER_M = (G.equal * S) / 21;
+const ANGLE_KINDS = ['acute', 'right', 'obtuse'];
 return {
 element: svg,
-async draw({ audio, perMemberMs = 170 } = {}) {
-svg.classList.add('is-drawing');
-for (const m of memberList) {
-if (reduced()) { m.line.style.strokeDashoffset = '0'; continue; }
-m.line.animate([{ strokeDashoffset: m.length }, { strokeDashoffset: 0 }], { duration: perMemberMs * 2, easing: 'ease-in-out', fill: 'forwards' });
-audio?.play('pencil', { seconds: perMemberMs / 1000 });
-await new Promise((r) => setTimeout(r, perMemberMs));
-}
-await new Promise((r) => setTimeout(r, reduced() ? 0 : perMemberMs * 2));
-for (const m of memberList) { m.line.style.strokeDasharray = ''; m.line.style.strokeDashoffset = ''; m.line.getAnimations?.().forEach((a) => a.cancel()); }
-svg.classList.remove('is-drawing');
-svg.classList.add('is-drawn');
+async draw({ audio, perMemberMs = 120 } = {}) {
+for (const id of memberIds) await pencil(piecesOf(...id.split('-')), { audio, ms: perMemberMs });
 },
-async lightPanels(kind, { gapMs = 140 } = {}) {
-for (const p of panelEls.filter((q) => q.kind === kind)) {
-p.el.classList.add('is-lit');
-await new Promise((r) => setTimeout(r, reduced() ? 0 : gapMs));
+drawKind: (kind, { audio, ms = 100 } = {}) => pencil(panelPieces(groupOf(kind)), { audio, ms }),
+drawRest: ({ audio, ms = 90 } = {}) => pencil([...pieces.values()], { audio, ms }),
+focus,
+async setScale(k, { ms = 700 } = {}) {
+svg.style.transition = reduced() || !ms ? 'none' : `transform ${ms}ms cubic-bezier(0.3, 0.9, 0.3, 1)`;
+setView(k);
+await wait(ms);
+svg.style.transition = '';
+},
+pointOf: (kind) => toOverlay(centroidOf(explained(groupOf(kind)))),
+explain(kind) {
+notes.replaceChildren();
+const byAngles = ANGLE_KINDS.includes(kind);
+const drawn = drawTriangleGroup(explained(groupOf(kind)), {
+labels: byAngles ? 'angles' : 'sides', ticks: !byAngles, arcs: byAngles, square: true,
+stroke: 7, labelSize: 30, radius: 46, pxPerCm: PX_PER_M, unit: 'm', className: `ws-bridge__note ws-bridge__note--${kind}`,
+});
+notes.appendChild(drawn.group);
+const marks = [...drawn.group.querySelectorAll('.ws-figure__marks > *, .ws-figure__tick')];
+const values = [...drawn.group.querySelectorAll('.ws-figure__label')];
+[...marks, ...values].forEach((el) => el.classList.add('ws-note-part'));
+return {
+async reveal({ audio, gapMs = 240 } = {}) {
+marks.forEach((el) => el.classList.add('is-shown'));
+for (const el of values) {
+if (!drawn.group.isConnected) return;
+el.classList.add('is-shown');
+audio?.play('bloop');
+await wait(gapMs);
 }
+},
+fade() {
+if (!drawn.group.isConnected) return;
+drawn.group.classList.add('is-fading');
+setTimeout(() => drawn.group.remove(), reduced() ? 0 : 360);
+},
+};
 },
 remove: () => leave(svg, 400),
+};
+}
+function createRecapBoard({ overlayEl, items, top = BRIDGE_PLAN.cardsTop, onTap = null }) {
+const root = element('div', 'ws-recap');
+const W = 232;
+const H = 224;
+const GAP = 16;
+const left0 = Math.round((1560 - (items.length * W + (items.length - 1) * GAP)) / 2);
+const box = (index) => ({ left: left0 + index * (W + GAP), top, width: W, height: H });
+const cards = items.map((item, index) => {
+const card = element('button', `ws-recap-card ws-recap-card--${item.tone}`);
+card.type = 'button';
+card.disabled = true;
+card.dataset.kind = item.tone;
+card.setAttribute('aria-label', `${item.name}. ${item.text}`);
+const figure = buildTriangleFigure(item.spec, {
+width: W - 44, height: 144, pad: 2, labels: item.labels, ticks: item.labels === 'sides', arcs: item.labels === 'angles',
+square: true, stroke: 4, labelSize: 19, radius: 24,
+});
+figure.svg.classList.add('ws-recap-card__figure');
+const name = element('span', 'ws-tag ws-recap-card__name', `<i class="ws-recap-card__swatch"></i>${escapeHtml(item.name)}`);
+card.append(figure.svg, name);
+place(card, box(index));
+card.hidden = true;
+card.addEventListener('click', () => { if (!card.disabled) { squashCard(card); onTap?.(index); } });
+root.appendChild(card);
+return card;
+});
+const squashCard = (card) => playClassAnimation(card, 'is-tapped', 300);
+overlayEl.appendChild(root);
+return {
+element: root,
+cards,
+async collect(i, from) {
+const card = cards[i];
+const b = box(i);
+card.hidden = false;
+card.classList.add('is-collected');
+if (reduced()) return;
+const dx = from[0] - (b.left + W / 2);
+const dy = from[1] - (b.top + H / 2);
+const anim = card.animate([
+{ transform: `translate(${dx}px, ${dy}px) scale(0.2)`, opacity: 0 },
+{ transform: `translate(${dx}px, ${dy}px) scale(0.5)`, opacity: 1, offset: 0.2 },
+{ transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 70}px) scale(0.8) rotate(-4deg)`, opacity: 1, offset: 0.6 },
+{ transform: 'none', opacity: 1 },
+], { duration: 760, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' });
+await anim.finished.catch(() => {});
+playClassAnimation(card, 'is-landed', 420);
+},
+collectAll() { cards.forEach((c) => { c.hidden = false; c.classList.add('is-collected'); }); },
+light(i) {
+root.classList.add('is-focused');
+cards.forEach((c, k) => c.classList.toggle('is-lit', k === i));
+},
+unlight() { root.classList.remove('is-focused'); cards.forEach((c) => c.classList.remove('is-lit')); },
+async hop() {
+cards.forEach((c, k) => setTimeout(() => playClassAnimation(c, 'is-hop', 520), reduced() ? 0 : k * 90));
+await new Promise((r) => setTimeout(r, reduced() ? 0 : cards.length * 90 + 520));
+},
+async moveTo(to, { ms = 700 } = {}) {
+root.style.transition = reduced() || !ms ? 'none' : `transform ${ms}ms cubic-bezier(0.3, 0.9, 0.3, 1)`;
+root.style.transform = `translateY(${to - top}px)`;
+await new Promise((r) => setTimeout(r, reduced() ? 0 : ms));
+root.style.transition = '';
+},
+setTappable(on) { root.classList.toggle('is-tappable', on); cards.forEach((c) => { c.disabled = !on; }); },
+remove: () => leave(root, 400),
 };
 }
 const HAND_SVG = `<svg class="ws-ghost__hand" viewBox="-4 -4 76 90" aria-hidden="true"><path d="M20 7c0-3.6 2.9-6.5 6.5-6.5S33 3.4 33 7v25.5l3.4-1.3c3.2-1.2 6.8.3 8.1 3.4l.3.7 2.7-1c3.2-1.1 6.7.4 8 3.6l.4 1 2-.6c3.3-1 6.8.8 7.8 4.1.2.7.3 1.4.3 2.1V58c0 11.6-9.4 21-21 21h-6.4c-7.8 0-15-4.3-18.6-11.3L2.6 47.4c-1.6-3.1-.4-6.9 2.7-8.5 2.8-1.5 6.2-.7 8.1 1.8L20 49V7z" fill="#F7F1E4" stroke="#233F54" stroke-width="3.2" stroke-linejoin="round"/><path d="M33 33v12M45 35v10M55 38v8" stroke="#233F54" stroke-width="2.6" stroke-linecap="round" opacity=".55"/></svg>`;
@@ -6491,21 +6835,102 @@ stop() { anim?.cancel(); anim = null; root.hidden = true; },
 remove() { this.stop(); root.remove(); },
 };
 }
-return { WIDGET_IMAGES, createPillButton, createBadge, createPraise, createOptions, createTagDock, createMultiGrid, sortLayout, createSortBoard, createLabelBoard, createBridgeDrawing, createGhostHand };
+return { WIDGET_IMAGES, createPillButton, createBadge, createPraise, createOptions, createTagDock, createMultiGrid, sortLayout, createSortBoard, createLabelBoard, BRIDGE_PLAN, createBridgeDrawing, createRecapBoard, createGhostHand };
+});
+__define('js/learning/workshop-juice.js', function () {
+const { prefersReducedMotion } = __require('js/core/motion.js');
+const reduced = () => prefersReducedMotion();
+const COLORS = ['#ffc83d', '#ffb000', '#2d69ad', '#ffffff', '#43c06b', '#ff7a3d', '#3aa6ff', '#ff5fa2'];
+const SHAPES = ['ws-bit--paper', 'ws-bit--paper', 'ws-bit--dot', 'ws-bit--star'];
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+function piece(host, x, y, { colors = COLORS, size = 1 } = {}) {
+const el = document.createElement('i');
+const shape = pick(SHAPES);
+el.className = `ws-bit ${shape}`;
+const w = (shape === 'ws-bit--paper' ? rand(9, 14) : rand(10, 16)) * size;
+const h = (shape === 'ws-bit--paper' ? rand(15, 22) : w) * (shape === 'ws-bit--paper' ? size : 1);
+el.style.cssText = `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;background:${pick(colors)}`;
+host.appendChild(el);
+return el;
+}
+function burst(overlayEl, [x, y], { count = 22, spread = 150, up = 0.55, colors, size = 1, duration = 950 } = {}) {
+if (reduced() || !overlayEl) return;
+for (let i = 0; i < count; i += 1) {
+const el = piece(overlayEl, x, y, { colors, size });
+const angle = -Math.PI / 2 + rand(-Math.PI, Math.PI) * (1 - up * 0.55);
+const dist = spread * rand(0.45, 1.1);
+const dx = Math.cos(angle) * dist;
+const dy = Math.sin(angle) * dist;
+const spin = rand(-540, 540);
+const ms = duration * rand(0.75, 1.2);
+el.animate([
+{ transform: 'translate(-50%, -50%) scale(0.3) rotate(0deg)', opacity: 1 },
+{ transform: `translate(calc(-50% + ${(dx * 0.85).toFixed(1)}px), calc(-50% + ${(dy * 0.85).toFixed(1)}px)) scale(1) rotate(${(spin * 0.5).toFixed(0)}deg)`, opacity: 1, offset: 0.35 },
+{ transform: `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-50% + ${(dy + spread * 0.9).toFixed(1)}px)) scale(0.7) rotate(${spin.toFixed(0)}deg)`, opacity: 0 },
+], { duration: ms, easing: 'cubic-bezier(0.15, 0.75, 0.35, 1)', fill: 'forwards' }).onfinish = () => el.remove();
+}
+}
+function burstOn(overlayEl, el, options) {
+if (!el || !overlayEl) return;
+const o = overlayEl.getBoundingClientRect();
+const k = o.width / overlayEl.offsetWidth || 1;
+const r = el.getBoundingClientRect();
+burst(overlayEl, [(r.left + r.width / 2 - o.left) / k, (r.top + r.height / 2 - o.top) / k], options);
+}
+function rain(overlayEl, { count = 70, width = overlayEl?.offsetWidth || 1560, fadeBy = 470, duration = 2200 } = {}) {
+if (reduced() || !overlayEl) return;
+for (let i = 0; i < count; i += 1) {
+const x = rand(20, width - 20);
+const el = piece(overlayEl, x, -30);
+const drift = rand(-90, 90);
+const spin = rand(-720, 720);
+const delay = rand(0, 650);
+el.style.opacity = '0';
+el.animate([
+{ transform: 'translate(-50%, 0) rotate(0deg)', opacity: 1 },
+{ transform: `translate(calc(-50% + ${(drift * 0.6).toFixed(1)}px), ${(fadeBy * 0.7).toFixed(0)}px) rotate(${(spin * 0.7).toFixed(0)}deg)`, opacity: 1, offset: 0.7 },
+{ transform: `translate(calc(-50% + ${drift.toFixed(1)}px), ${fadeBy}px) rotate(${spin.toFixed(0)}deg)`, opacity: 0 },
+], { duration: duration * rand(0.8, 1.15), delay, easing: 'cubic-bezier(0.3, 0.1, 0.6, 1)', fill: 'forwards' }).onfinish = () => el.remove();
+}
+}
+function squash(el, { amount = 1 } = {}) {
+if (reduced() || !el?.animate) return;
+const a = 0.1 * amount;
+el.animate([
+{ scale: '1 1' }, { scale: `${1 + a} ${1 - a}`, offset: 0.25 }, { scale: `${1 - a * 0.6} ${1 + a * 0.7}`, offset: 0.55 }, { scale: '1 1' },
+], { duration: 420, easing: 'ease-out' });
+}
+function createStreak() {
+let run = 0;
+return {
+hit() { run = Math.min(run + 1, 7); return 2 ** ((2 * (run - 1)) / 12); },
+miss() { run = 0; },
+get run() { return run; },
+};
+}
+return { burst, burstOn, rain, squash, createStreak };
 });
 __define('js/learning/learning-flow.js', function () {
 const { LEARNING_SCREENS, LEARNING_COPY, SHAPE_TAGS } = __require('js/learning/learning-content.js');
 const { layoutFromSpec, goalMet, measure, snapVertex, solutionFor } = __require('js/learning/triangle-model.js');
-const { placeSpec, fitScale } = __require('js/learning/triangle-figure.js');
-const { createPillButton, createBadge, createPraise, createOptions, createTagDock, createMultiGrid, createSortBoard, createLabelBoard, createBridgeDrawing, createGhostHand } = __require('js/learning/workshop-widgets.js');
+const { fitRow } = __require('js/learning/triangle-figure.js');
+const { createPillButton, createBadge, createPraise, createOptions, createTagDock, createMultiGrid, createSortBoard, createLabelBoard, createBridgeDrawing, createGhostHand, createRecapBoard, BRIDGE_PLAN } = __require('js/learning/workshop-widgets.js');
 const { createSequenceScope, wait, isAbortError, prefersReducedMotion } = __require('js/core/motion.js');
+const { burst, burstOn, rain, squash, createStreak } = __require('js/learning/workshop-juice.js');
 const VIEW = Object.freeze({ width: 1560, height: 640 });
 const ROOM = Object.freeze({
-center: { x: 330, y: 34, w: 900, h: 420 },
-stack: { x: 330, y: 18, w: 900, h: 370 },
-side: { x: 40, y: 26, w: 800, h: 560 },
+open: { x: 150, y: 4, w: 1260, h: 636 },
+center: { x: 150, y: 4, w: 1260, h: 520 },
+drag: { x: 150, y: 4, w: 1260, h: 600 },
+stack: { x: 150, y: 0, w: 1260, h: 510 },
+side: { x: 24, y: 4, w: 900, h: 624 },
+classic: { x: 150, y: 0, w: 1260, h: 520 },
+classicDock: { x: 150, y: 0, w: 1260, h: 440 },
 });
-const MAX_ZOOM = 1.35;
+const MAX_ZOOM = 1.6;
+const ANSWER_TOP = VIEW.height - 84;
+const PLATE_TOP = ANSWER_TOP - 78;
 const LABEL_MARGIN = 62;
 const WORLD_CENTRE = Object.freeze({ cx: 780, cy: 320 });
 const DRAG_BOUNDS = Object.freeze({ left: 70, top: 24, right: VIEW.width - 70, bottom: VIEW.height - 70 });
@@ -6513,6 +6938,8 @@ const COLUMN = Object.freeze({ left: 960, top: 96 });
 const SIDE_ORDER = [0, 2, 1];
 const CORNER_ORDER = [0, 2, 1];
 const FAIL_LIMIT = 3;
+const DRAG_FAIL_LIMIT = 2;
+const EXPLAIN_CUE = Object.freeze({ isosceles: 'same length', equilateral: 'same length', right: 'square corner', obtuse: 'wider' });
 const GOAL_FALLBACK = Object.freeze({
 isosceles: { sides: [5, 6, 5] }, equilateral: { sides: [5, 5, 5] },
 right: { angles: [55, 90, 35], base: 5 }, obtuse: { angles: [110, 40, 30], base: 6 },
@@ -6546,6 +6973,8 @@ let state = 'ENTERING';
 let feedbackState = 'ready';
 let live = {};
 let dock = null;
+let plan = null;
+let replays = 0;
 const results = {};
 const reduced = () => prefersReducedMotion();
 const ABORTED = (() => { const c = new AbortController(); c.abort(); return c.signal; })();
@@ -6583,9 +7012,9 @@ const r = el.getBoundingClientRect();
 return [(r.left + r.width / 2 - o.left) / k, (r.top + r.height / 2 - o.top) / k];
 }
 const pointAt = (selector) => (hand) => hand.point([...board.overlayEl.querySelectorAll(selector)].filter((el) => !el.disabled).map(overlayPoint));
-async function clearOverlay({ keepDock = false } = {}) {
+async function clearOverlay({ keepDock = false, keep = [] } = {}) {
 stopGhost();
-const children = [...board.overlayEl.children].filter((child) => !(keepDock && dock && child === dock.element));
+const children = [...board.overlayEl.children].filter((child) => !(keepDock && dock && child === dock.element) && !keep.includes(child));
 if (!keepDock && dock) dock = null;
 if (children.length) {
 if (!reduced()) {
@@ -6596,9 +7025,20 @@ children.forEach((child) => child.remove());
 }
 live = {};
 }
-const roomOf = (screen) => ROOM[screen.layout] ?? ROOM.center;
+const OPEN_KINDS = new Set(['draw', 'count', 'measureSides', 'measureAngles', 'compare90']);
+const roomOf = (screen) => {
+if (screen.layout === 'classic' && screen.kind === 'classify' && screen.step === 'angles') return ROOM.classicDock;
+return ROOM[screen.layout] ?? (OPEN_KINDS.has(screen.kind) ? ROOM.open : screen.kind === 'drag' ? ROOM.drag : ROOM.center);
+};
+const nextRoom = (screen) => roomOf(LEARNING_SCREENS[LEARNING_SCREENS.indexOf(screen) + 1] ?? screen.next ?? {});
 function cameraFor(room, pts = canvas.points) {
 return canvas.cameraToFit(canvas.box(LABEL_MARGIN, pts), room, MAX_ZOOM);
+}
+async function makeRoomUnder() {
+const to = cameraFor(ROOM.center);
+const at = canvas.camera;
+if (Math.abs(at.k - to.k) < 0.004 && Math.abs(at.tx - to.tx) < 1 && Math.abs(at.ty - to.ty) < 1) return;
+await canvas.moveCamera(to, { duration: 700, signal: signal() });
 }
 function framed(screen, pts) {
 if (screen.kind !== 'drag' || !screen.goal) return pts;
@@ -6684,14 +7124,35 @@ await withSignal(new Promise((resolve) => { resolveNext = resolve; }), signal())
 resolveNext = null;
 setState('TRANSITIONING');
 }
-function underTriangle(offset = 70) {
+const belowLabels = (gap = 34) => Math.round(66 * (canvas.camera?.k ?? 1) + gap);
+function underTriangle(offset = belowLabels()) {
 const box = viewBox();
-return { left: Math.round(box.cx), top: Math.round(Math.min(box.bottom + offset, VIEW.height - 64)), center: true };
+return { left: Math.round(box.cx), top: Math.round(Math.min(box.bottom + offset, VIEW.height - 52)), center: true };
 }
 function nameTag(text, tone) {
 audio.play('stamp');
-return createBadge({ overlayEl: board.overlayEl, text, tone, at: underTriangle() });
+const badge = createBadge({ overlayEl: board.overlayEl, text, tone, at: underTriangle() });
+setTimeout(() => { if (badge.element.isConnected) { burstOn(board.overlayEl, badge.element, { count: 14, spread: 120, colors: ['#ffc83d', '#ffffff', '#2d69ad'] }); audio.play('sparkle'); } }, reduced() ? 0 : 420);
+return badge;
 }
+const streak = createStreak();
+function cheerAt(point, { big = false, sound = 'correct' } = {}) {
+audio.play(sound, { pitch: streak.hit() });
+audio.play('pop');
+burst(board.overlayEl, point, big ? { count: 34, spread: 200 } : { count: 22, spread: 150 });
+}
+function cheerOn(el, options) {
+if (!el?.isConnected) return;
+squash(el);
+cheerAt(overlayPoint(el), options);
+}
+const missed = () => streak.miss();
+function checkpointCheer() {
+audio.play('fanfare');
+rain(board.overlayEl);
+setTimeout(() => audio.play('sparkle'), reduced() ? 0 : 600);
+}
+const optionEl = (options, text) => [...options.element.querySelectorAll('.ws-option')].find((b) => b.textContent.trim() === text);
 async function pulseLabelsInOrder(indices, gapMs = 600) {
 for (const i of indices) {
 canvas.pulseSide(i);
@@ -6718,7 +7179,7 @@ else if (kind === 'obtuseAngle' && m.obtuseAt >= 0) { canvas.emphasiseAngles([m.
 await pause(200);
 canvas.clearEmphasis();
 }
-const FOOT = VIEW.height - 84;
+const FOOT = ANSWER_TOP;
 async function continueButton({ text = LEARNING_COPY.continue, tone = 'continue', top = FOOT } = {}) {
 await pause(300);
 setState('WAITING_FOR_INPUT');
@@ -6733,16 +7194,22 @@ setFeedback('transitioning');
 await button.remove();
 live.continue = null;
 }
-const SLOTS = [300, 780, 1260];
-function rowItems(specs, { labels = null, ticks = false, arcs = false, cy = 262, slotW = 420, slotH = 330 } = {}) {
-const pad = labels ? 64 : 30;
-const scale = Math.min(...specs.map((spec) => fitScale(spec, slotW, slotH, pad)));
-return specs.map((spec, i) => ({
-vertices: placeSpec(spec, { cx: SLOTS[i], cy, pxPerCm: scale }),
-pxPerCm: scale, labels, ticks, arcs, square: true,
-stroke: (7 * scale) / canvas.basePxPerCm,
-labelSize: 26, radius: 40,
+const ROW_AREA = Object.freeze({ left: 36, right: VIEW.width - 36, top: 6, bottom: 628 });
+function rowItems(specs, { labels = null, ticks = false, arcs = false, below = 0 } = {}) {
+const look = { labels, arcs, square: true, labelSize: 26, radius: 40 };
+const strokeAt = (s) => (10 * s) / canvas.basePxPerCm;
+const row = fitRow(specs, {
+width: ROW_AREA.right - ROW_AREA.left, height: ROW_AREA.bottom - ROW_AREA.top - below, gap: 56,
+maxScale: canvas.basePxPerCm * 1.2, stroke: strokeAt, ...look,
+});
+const y = ROW_AREA.top + (ROW_AREA.bottom - ROW_AREA.top - row.height - below) / 2;
+const items = row.figures.map((f) => ({
+vertices: f.vertices.map(([vx, vy]) => [vx + ROW_AREA.left, vy + y]),
+cx: f.cx + ROW_AREA.left,
+pxPerCm: row.scale, ticks, stroke: strokeAt(row.scale), ...look,
 }));
+items.bottom = y + row.height;
+return items;
 }
 async function zoomIntoFigure(k, spec, room, { duration = 1500 } = {}) {
 const figure = canvas.figures[k];
@@ -6752,6 +7219,7 @@ const r = canvas.basePxPerCm / figure.item.pxPerCm;
 const c = [livePts[0][0] - r * figure.vertices[0][0], livePts[0][1] - r * figure.vertices[0][1]];
 const end = { k: target.k * r, tx: target.k * c[0] + target.tx, ty: target.k * c[1] + target.ty };
 canvas.focusFigure(k);
+await pause(300);
 audio.play('whoosh');
 await canvas.moveCamera(end, { duration, signal: signal() });
 canvas.setZoom(1);
@@ -6785,13 +7253,14 @@ const info = await withSignal(released, signal());
 canvas.setDrag({ enabled: false });
 setState('CHECKING');
 setFeedback('validating');
-if (info.goalMet) return { assisted: false, attempts: failures + 1 };
+if (info.goalMet) return { assisted: false, attempts: failures + 1, index: info.index };
 failures += 1;
 record(screen, { attempts: failures });
 setState('FEEDBACK');
 setFeedback('incorrect');
 audio.play('softNo');
-if (failures >= FAIL_LIMIT) {
+missed();
+if (failures >= DRAG_FAIL_LIMIT) {
 clearTimeout(hintTimer);
 canvas.clearHint();
 stopGhost();
@@ -6799,18 +7268,16 @@ setFeedback('assisted');
 await say(LEARNING_COPY.feedback.assist, 'assist');
 const hand = createGhostHand({ hostEl: board.overlayEl });
 live.helpHand = hand;
-const ok = await canvas.demonstrate(goal, hintVertex, { signal: signal(), onPoint: (p, phase) => hand.follow(p, phase) });
-if (!ok || !goalMet(goal, canvas.measured)) {
+const moved = await canvas.demonstrate(goal, hintVertex, { signal: signal(), onPoint: (p, phase) => hand.follow(p, phase === 'end' ? 'move' : phase) });
+if (moved < 0 || !goalMet(goal, canvas.measured)) {
 await canvas.morphTo(layoutFromSpec(GOAL_FALLBACK[goal], { ...WORLD_CENTRE, pxPerCm: canvas.pxPerCm }), { duration: 900, signal: signal() });
 }
-await pause(500);
-hand.remove();
-return { assisted: true, attempts: failures };
+return { assisted: true, attempts: failures, index: moved < 0 ? hintVertex : moved, hand };
 }
-await say(LEARNING_COPY.feedback.retry, 'retry');
+await say(goal === 'right' || goal === 'obtuse' ? LEARNING_COPY.feedback.angles : LEARNING_COPY.feedback.lengths, 'retry');
 setFeedback('retry');
 if (screen.instruction ?? screen.narration) board.showText(lines(screen.instruction ?? screen.narration).at(-1));
-if (failures === FAIL_LIMIT - 1) showHint();
+showHint();
 }
 } finally {
 clearTimeout(hintTimer);
@@ -6850,6 +7317,7 @@ failures += 1;
 setState('FEEDBACK');
 setFeedback('incorrect');
 audio.play('softNo');
+missed();
 await options.markIncorrect(option);
 if (failures >= FAIL_LIMIT) {
 setFeedback('assisted');
@@ -6905,7 +7373,7 @@ setState('NARRATING');
 await withSignal(drawing, signal());
 await withSignal(Promise.race([exploreSaid, spoken.finished]), signal());
 setState('DEMONSTRATING');
-await zoomIntoFigure(0, screen.next.triangle, ROOM[screen.next.layout ?? 'center']);
+await zoomIntoFigure(0, screen.next.triangle, nextRoom(screen));
 await withSignal(spoken.finished, signal());
 await settle('');
 },
@@ -6926,7 +7394,7 @@ const drawing = canvas.showFigures(items, { draw: true, signal: signal(), gapMs:
 await narrate(first, { focus: 'sides' });
 await withSignal(drawing, signal());
 await narrate(second, { focus: 'angles' });
-await zoomIntoFigure(0, screen.next.triangle, ROOM[screen.next.layout ?? 'center']);
+await zoomIntoFigure(0, screen.next.triangle, nextRoom(screen));
 await canvas.popQuestionMarks({ signal: signal() });
 await settle('');
 },
@@ -6965,10 +7433,9 @@ await settle(screen.narration);
 },
 async question(screen) {
 const { question } = screen;
-const box = viewBox();
 const options = createOptions({
 overlayEl: board.overlayEl, prompt: question.prompt, options: question.options, audio,
-at: { top: Math.round(Math.min(VIEW.height - 92, box.bottom + 74)) }, layout: 'row',
+at: { top: ANSWER_TOP }, layout: 'row',
 onSelect: (option) => live.resolveAnswer?.(option),
 });
 options.setEnabled(false);
@@ -6980,8 +7447,9 @@ stopGhost();
 setState('FEEDBACK');
 setFeedback(outcome.assisted ? 'assisted' : 'correct');
 record(screen, { attempts: outcome.attempts, assisted: outcome.assisted, correct: true });
-audio.play('correct');
 options.markCorrect(question.correct);
+if (outcome.assisted) audio.play('snapEqual');
+else cheerOn(optionEl(options, question.correct));
 await say(question.right ?? LEARNING_COPY.feedback.correct, 'correct');
 await reinforce(question.reinforce);
 await settle('');
@@ -7030,40 +7498,55 @@ const outcome = await dragTask(screen);
 setState('FEEDBACK');
 setFeedback(outcome.assisted ? 'assisted' : 'correct');
 record(screen, { attempts: outcome.attempts, assisted: outcome.assisted, correct: true });
-canvas.sparkleVertices();
-audio.play(outcome.assisted ? 'snapEqual' : 'correct');
-await showGoal(screen.goal);
 const success = screen.success ?? {};
+const checkpoint = screen.id.startsWith('CFU');
 let line;
 if (outcome.assisted) {
+audio.play('snapEqual');
+const explain = lines(screen.assisted?.explain ?? []);
+if (explain.length) {
+let lit = Promise.resolve();
+await narrate(explain[0], { tone: 'assist', cues: [
+{ phrase: 'this vertex', run: () => { canvas.sparkleVertex(outcome.index); audio.play('bloop'); } },
+{ phrase: EXPLAIN_CUE[screen.goal], run: () => { lit = showGoal(screen.goal, 520).catch(() => {}); } },
+] });
+outcome.hand?.remove();
+await lit;
+for (const more of explain.slice(1)) await narrate(more, { tone: 'assist' });
+} else {
+outcome.hand?.remove();
+await showGoal(screen.goal);
+}
+await makeRoomUnder();
 if (success.badge) live.badge = nameTag(success.badge, success.tone);
 line = screen.assisted?.narration ?? LEARNING_COPY.feedback.correct;
 await narrate(line, { tone: 'correct' });
 } else {
+canvas.sparkleVertices();
+cheerAt(canvas.vertexView(outcome.index ?? 0), { big: checkpoint });
+if (checkpoint) checkpointCheer();
+await Promise.all([showGoal(screen.goal), makeRoomUnder()]);
 if (success.praise) { audio.play('chime'); live.praise = createPraise({ overlayEl: board.overlayEl, text: success.praise, at: underTriangle() }); }
 line = success.narration;
 await narrate(line, { tone: 'correct', cues: success.badge ? [{ phrase: success.name ?? success.badge.toLowerCase(), run: () => { live.badge ??= nameTag(success.badge, success.tone); } }] : null });
 if (success.badge) live.badge ??= nameTag(success.badge, success.tone);
 }
-if (screen.id.startsWith('CFU')) await continueButton();
-else await settle(line);
+await settle(line);
 canvas.clearEmphasis();
 },
 async recall(screen) {
 setState('DEMONSTRATING');
 const bySides = screen.by === 'sides';
-const items = rowItems(screen.figures.map((f) => f.spec), bySides ? { labels: 'sides', ticks: true } : { labels: 'angles', arcs: true });
+const items = rowItems(screen.figures.map((f) => f.spec), bySides ? { labels: 'sides', ticks: true, below: 70 } : { labels: 'angles', arcs: true, below: 70 });
 await canvas.showFigures(items, { draw: true, signal: signal(), gapMs: 120 });
 const tags = [];
 const nameFigure = (k) => {
 if (tags[k]) return;
 const f = screen.figures[k];
-const pts = canvas.figures[k].vertices.map((p) => canvas.toView(p));
-const bottom = Math.max(...pts.map((p) => p[1]));
 canvas.figures[k].group.classList.add('is-named');
 canvas.figures.forEach((g, i) => g.group.classList.toggle('is-receding', i !== k && !tags[i]));
 audio.play('stamp');
-tags[k] = createBadge({ overlayEl: board.overlayEl, text: f.name, tone: f.tone, at: { left: SLOTS[k], top: Math.round(Math.min(VIEW.height - 64, bottom + (bySides ? 58 : 34))), center: true } });
+tags[k] = createBadge({ overlayEl: board.overlayEl, text: f.name, tone: f.tone, at: { left: Math.round(items[k].cx), top: Math.round(items.bottom + 18), center: true } });
 };
 await narrate(screen.narration, { cues: screen.figures.map((f, k) => ({ phrase: f.cue, run: () => nameFigure(k) })) });
 screen.figures.forEach((_, k) => nameFigure(k));
@@ -7084,7 +7567,16 @@ overlayEl: board.overlayEl, cards: screen.cards, bins: screen.bins, audio,
 onDrop: (cardId, binId) => {
 const card = screen.cards.find((c) => c.id === cardId);
 const ok = card?.answer === binId;
-if (!ok) {
+if (ok) {
+setTimeout(() => {
+const tray = board.overlayEl.querySelector(`.ws-tray[data-bin="${binId}"]`);
+if (!tray) return;
+audio.play('chime', { pitch: streak.hit() });
+audio.play('pop');
+burstOn(board.overlayEl, tray, { count: 16, spread: 130 });
+}, reduced() ? 0 : 380);
+} else {
+missed();
 failures += 1;
 misses.set(cardId, (misses.get(cardId) ?? 0) + 1);
 record(screen, { attempts: failures });
@@ -7095,6 +7587,7 @@ return ok;
 onAllSorted: () => resolveDone(),
 });
 live.sorter = sorter;
+screen.cards.forEach((_, i) => setTimeout(() => audio.play('pop', { pitch: 2 ** ((2 * i) / 12) }), reduced() ? 0 : 380 + i * 120));
 async function onMiss(card) {
 if (busy) return;
 busy = true;
@@ -7133,10 +7626,11 @@ setState('FEEDBACK');
 const assisted = results[screen.id]?.assisted ?? false;
 setFeedback(assisted ? 'assisted' : 'correct');
 record(screen, { correct: true });
-audio.play('correct');
-await pause(500);
+await pause(450);
+if (assisted) audio.play('correct');
+else checkpointCheer();
 await narrate(screen.success, { tone: 'correct' });
-await continueButton({ top: 300 });
+await settle(screen.success);
 },
 async multi(screen) {
 await narrate(screen.narration);
@@ -7165,6 +7659,7 @@ record(screen, { attempts: failures });
 setState('FEEDBACK');
 setFeedback('incorrect');
 audio.play('softNo');
+missed();
 await grid.shakeWrong(screen.correct);
 if (failures >= FAIL_LIMIT) {
 setFeedback('assisted');
@@ -7188,15 +7683,21 @@ stopGhost();
 setState('FEEDBACK');
 setFeedback(assisted ? 'assisted' : 'correct');
 record(screen, { attempts: failures + (assisted ? 0 : 1), assisted, correct: true });
-audio.play('correct');
 grid.markResult(screen.correct);
+if (assisted) audio.play('correct');
+else {
+const picks = screen.correct.map((id) => board.overlayEl.querySelector(`.ws-pick[data-card="${id}"]`)).filter(Boolean);
+picks.forEach((el, n) => setTimeout(() => { audio.play('pop'); burstOn(board.overlayEl, el, { count: 16, spread: 140 }); }, reduced() ? 0 : n * 160));
+audio.play('correct', { pitch: streak.hit() });
+setTimeout(checkpointCheer, reduced() ? 0 : 300 + picks.length * 160);
+}
 await check.remove();
 live.check = null;
 await narrate(screen.success, { tone: 'correct' });
-await continueButton();
+await settle(screen.success);
 },
 async classify(screen) {
-ensureDock(screen);
+await ensureDock(screen);
 if (screen.narration) await narrate(screen.narration);
 const questions = screen.questions ?? [screen.question];
 const tags = screen.tags ?? [];
@@ -7204,11 +7705,20 @@ let attempts = 0;
 let assisted = false;
 for (const [q, question] of questions.entries()) {
 const angleStep = (screen.step === 'angles') || Boolean(question.reveal);
+if (q > 0 && screen.layout === 'classic') {
+await canvas.moveCamera(cameraFor(ROOM.classicDock), { duration: 950, signal: signal() });
+await dock.moveTo({ left: Math.round(viewBox().cx), top: PLATE_TOP }, { row: true, ms: 620 });
+}
 if (angleStep) await revealAngles();
-const top = COLUMN.top + dock.tags.length * 84 + (dock.tags.length ? 30 : 0);
+let at = { left: COLUMN.left, top: COLUMN.top + dock.tags.length * 84 + (dock.tags.length ? 30 : 0) };
+let layout = 'column';
+if (screen.layout === 'classic') {
+at = { top: ANSWER_TOP };
+layout = 'row';
+}
 const options = createOptions({
 overlayEl: board.overlayEl, prompt: question.prompt, options: question.options, audio,
-at: { left: COLUMN.left, top }, layout: 'column',
+at, layout,
 onSelect: (option) => live.resolveAnswer?.(option),
 });
 options.setEnabled(false);
@@ -7222,8 +7732,9 @@ setFeedback(outcome.assisted ? 'assisted' : 'correct');
 attempts += outcome.attempts;
 assisted ||= outcome.assisted;
 record(screen, { attempts, assisted, correct: q === questions.length - 1 });
-audio.play('correct');
 options.markCorrect(question.correct);
+if (outcome.assisted) audio.play('snapEqual');
+else cheerOn(optionEl(options, question.correct));
 await pause(380);
 const tone = tags[q]?.tone ?? TAG_TONE[question.correct];
 const tag = await options.keepAsTag(question.correct, { tone });
@@ -7237,18 +7748,19 @@ const m = canvas.measured;
 const cues = [];
 if (screen.success.cues?.sides) cues.push({ phrase: screen.success.cues.sides, run: () => { canvas.emphasiseSides([0, 1, 2]); dock.pulse(0); } });
 if (screen.success.cues?.angles) cues.push({ phrase: screen.success.cues.angles, run: () => { canvas.clearEmphasis(); if (m.obtuseAt >= 0) canvas.emphasiseAngles([m.obtuseAt]); else if (m.rightAt >= 0) canvas.emphasiseAngles([m.rightAt]); dock.pulse(1); } });
+if (screen.id.startsWith('CFU') && !assisted) checkpointCheer();
 await narrate(screen.success.narration, { tone: 'correct', cues });
 await pause(300);
 canvas.clearEmphasis();
-await continueButton();
+await settle(screen.success.narration);
 } else {
 await settle('');
 }
 },
 async dualTags(screen) {
-ensureDock(screen);
+await ensureDock(screen);
 const box = viewBox();
-await dock.moveTo({ left: Math.round(box.cx), top: Math.round(Math.min(VIEW.height - 70, box.bottom + 70)) }, { row: true });
+await dock.moveTo({ left: Math.round(box.cx), top: Math.round(Math.min(VIEW.height - 58, box.bottom + belowLabels())) }, { row: true });
 const m = canvas.measured;
 await narrate(screen.narration, { focus: screen.focus, cues: [
 { phrase: screen.cues.sides, run: () => { canvas.clearEmphasis(); canvas.emphasiseSides(equalSideIndices()); equalSideIndices().forEach((i) => canvas.pulseSideLabel(i)); dock.pulse(0); audio.play('bloop'); } },
@@ -7268,7 +7780,16 @@ let resolveDone;
 const done = new Promise((resolve) => { resolveDone = resolve; });
 const boardEl = createLabelBoard({
 overlayEl: board.overlayEl, shapes: screen.shapes, tags: screen.tags, audio,
-onPlace: (tagId, shapeId, ok) => { if (!ok) { failures += 1; record(screen, { attempts: failures }); onMiss(); } },
+onPlace: (tagId, shapeId, ok) => {
+if (ok) {
+setTimeout(() => {
+const tag = board.overlayEl.querySelector(`.ws-label-card[data-shape="${shapeId}"] .ws-tag[data-tag="${tagId}"]`);
+audio.play('chime', { pitch: streak.hit() });
+audio.play('pop');
+if (tag) burstOn(board.overlayEl, tag, { count: 14, spread: 120 });
+}, reduced() ? 0 : 420);
+} else { missed(); failures += 1; record(screen, { attempts: failures }); onMiss(); }
+},
 onComplete: () => resolveDone(),
 });
 live.labels = boardEl;
@@ -7310,36 +7831,124 @@ const assisted = results[screen.id]?.assisted ?? false;
 setState('FEEDBACK');
 setFeedback(assisted ? 'assisted' : 'correct');
 record(screen, { correct: true });
-audio.play('correct');
-if (!assisted && screen.success.praise) {
-audio.play('chime');
-live.praise = createPraise({ overlayEl: board.overlayEl, text: screen.success.praise, at: { left: VIEW.width / 2, top: 420, center: true } });
+if (assisted) audio.play('correct');
+else {
+checkpointCheer();
+if (screen.success.praise) live.praise = createPraise({ overlayEl: board.overlayEl, text: screen.success.praise, at: { left: VIEW.width / 2, top: 420, center: true } });
 }
 await narrate(screen.success.narration, { tone: 'correct' });
-await continueButton();
+await settle(screen.success.narration);
+},
+async recap(screen) {
+setState('DEMONSTRATING');
+const view = recapView(screen.items);
+plan = view;
+await narrate(screen.narration);
+for (const [i, item] of screen.items.entries()) {
+let building = Promise.resolve();
+const note = view.bridge.explain(item.tone);
+await narrate(`${item.name}. ${item.text}`, { cues: [
+{ phrase: item.name, run: () => { building = view.bridge.drawKind(item.tone, { audio }); } },
+{ phrase: item.text.split(' ')[0], run: () => {
+building = building.then(() => {
+view.bridge.focus(item.tone);
+return note.reveal({ audio });
+});
+} },
+] });
+await withSignal(building, signal());
+await pause(450);
+note.fade();
+audio.play('whoosh');
+await withSignal(view.recap.collect(i, view.bridge.pointOf(item.tone)), signal());
+audio.play('pop');
+audio.play('chime', { pitch: 2 ** ((2 * i) / 12) });
+burstOn(board.overlayEl, view.recap.cards[i], { count: 12, spread: 110 });
+await pause(200);
+}
+view.bridge.focus(null);
+await narrate(screen.closing, { cues: [
+{ phrase: 'classified', run: () => { view.bridge.drawRest({ audio }); } },
+{ phrase: 'both', run: () => { view.recap.hop(); audio.play('sparkle'); } },
+] });
+await settle(screen.closing);
 },
 async handoff(screen) {
 setState('DEMONSTRATING');
 const [first, second] = lines(screen.narration);
-const bridge = createBridgeDrawing({ overlayEl: board.overlayEl });
-live.bridge = bridge;
-const drawing = bridge.draw({ audio });
+let view = plan;
+plan = null;
+let drawing;
+if (view?.bridge.element.isConnected) {
+view.bridge.focus(null);
+view.recap.unlight();
+drawing = view.bridge.drawRest({ audio, ms: 60 });
+view.bridge.setScale(BRIDGE_PLAN.roomy.scale);
+view.recap.moveTo(BRIDGE_PLAN.roomy.cardsTop);
+} else {
+view = recapView(LEARNING_SCREENS.find((s) => s.kind === 'recap').items);
+view.recap.collectAll();
+view.bridge.setScale(BRIDGE_PLAN.roomy.scale, { ms: 0 });
+view.recap.moveTo(BRIDGE_PLAN.roomy.cardsTop, { ms: 0 });
+drawing = view.bridge.draw({ audio, perMemberMs: 60 });
+}
 await narrate(first, { focus: 'triangle frames' });
 await withSignal(drawing, signal());
-audio.play('bloop');
-await withSignal(bridge.lightPanels('equilateral'), signal());
-audio.play('bloop');
-await withSignal(bridge.lightPanels('right'), signal());
-await pause(300);
-fx?.confetti?.(40);
-audio.play('celebration');
-await narrate(second);
+for (const [i, item] of view.items.entries()) {
+view.bridge.focus(item.tone);
+view.recap.light(i);
+audio.play('pop');
+audio.play('chime', { pitch: 2 ** ((2 * i) / 12) });
+burst(board.overlayEl, view.bridge.pointOf(item.tone), { count: 10, spread: 80 });
+await pause(560);
+}
+view.bridge.focus(null);
+view.recap.unlight();
+await pause(250);
+await narrate(second, { cues: [{ phrase: 'build', run: () => { audio.play('celebration'); rain(board.overlayEl, { fadeBy: 520 }); } }] });
 record(screen, { correct: true });
-await continueButton({ text: screen.cta, tone: 'go' });
+view.recap.setTappable(true);
+await continueButton({ text: screen.cta, tone: 'go', top: FOOT });
+view.recap.setTappable(false);
+replays += 1;
 },
 };
-function ensureDock(screen) {
-if (!dock) dock = createTagDock({ overlayEl: board.overlayEl, at: { left: COLUMN.left, top: COLUMN.top } });
+function recapView(items) {
+const bridge = createBridgeDrawing({ overlayEl: board.overlayEl });
+const view = { bridge, items, recap: null };
+view.recap = createRecapBoard({ overlayEl: board.overlayEl, items, onTap: (i) => replayKind(view, i) });
+live.bridge = bridge;
+live.recap = view.recap;
+return view;
+}
+async function replayKind(view, i) {
+const mine = ++replays;
+const item = view.items[i];
+const back = board.narrationText;
+audio.play('uiTap');
+view.recap.light(i);
+view.bridge.focus(item.tone);
+const note = view.bridge.explain(item.tone);
+const line = board.narrate(`${item.name}. ${item.text}`, { cues: [{ phrase: item.text.split(' ')[0], run: () => { note.reveal({ audio }); } }] });
+await line.finished.catch(() => {});
+await wait(reduced() ? 0 : 1400);
+if (mine !== replays) return;
+note.fade();
+view.recap.unlight();
+view.bridge.focus(null);
+board.showText(back);
+}
+function classicDockTop(screen) {
+return roomOf(screen) === ROOM.classicDock ? PLATE_TOP : ANSWER_TOP;
+}
+async function ensureDock(screen) {
+if (!dock) {
+const classic = screen.layout === 'classic';
+dock = createTagDock({ overlayEl: board.overlayEl, at: classic ? { left: Math.round(viewBox().cx), top: classicDockTop(screen) } : { left: COLUMN.left, top: COLUMN.top } });
+if (classic) dock.element.classList.add('ws-dock--row');
+} else if (screen.layout === 'classic') {
+await dock.moveTo({ left: Math.round(viewBox().cx), top: classicDockTop(screen) }, { row: true, ms: dock.tags.length ? 620 : 0 });
+}
 live.dock = dock;
 const need = screen.kind === 'dualTags' ? screen.tags : screen.step === 'angles' ? [LEARNING_SCREENS.find((s) => s.id === 'L19').question.correct] : [];
 need.forEach((tag, i) => {
@@ -7365,7 +7974,10 @@ current = screen;
 gameState.update({ learningScreen: screen.id });
 board.cancelCues();
 const keepDock = Boolean(dock) && (screen.kind === 'dualTags' || (screen.kind === 'classify' && screen.step === 'angles'));
-await clearOverlay({ keepDock });
+const keepPlan = screen.kind === 'handoff' && Boolean(plan?.bridge.element.isConnected);
+if (!keepPlan) plan = null;
+replays += 1;
+await clearOverlay({ keepDock, keep: keepPlan ? [plan.bridge.element, plan.recap.element] : [] });
 board.clearNarration();
 board.narrationEl.hidden = true;
 setFeedback('ready');
@@ -7727,6 +8339,38 @@ const { createHookScreen } = __require('js/screens/hook-screen.js');
 const { createLearningScreen } = __require('js/screens/learning-screen.js');
 const { createLearningEndScreen } = __require('js/screens/learning-end-screen.js');
 const { BOARD } = __require('js/learning/workshop-board.js');
+const { LEARNING_SCREENS } = __require('js/learning/learning-content.js');
+const PARAMS = new URLSearchParams(location.search);
+const DEV_MODE = PARAMS.get('dev') === '1';
+function wireDevPanel({ els, gameState, screenManager }) {
+const panel = document.createElement('div');
+panel.className = 'dev-panel';
+panel.setAttribute('role', 'group');
+panel.setAttribute('aria-label', 'Developer tools');
+const options = [
+'<option value="title">Title</option>',
+'<option value="hook">Hook</option>',
+...LEARNING_SCREENS.map((screen) => `<option value="lesson:${screen.id}">${screen.id}${screen.kind ? ` (${screen.kind})` : ''}</option>`),
+'<option value="end">End</option>',
+];
+panel.innerHTML = `<span class="dev-panel__tag">DEV</span><select class="dev-panel__select" aria-label="Open screen">${options.join('')}</select>`;
+const select = panel.querySelector('select');
+const lesson = PARAMS.get('lesson');
+const show = () => {
+const name = screenManager.currentName;
+panel.hidden = name === 'learning';
+select.value = name === 'hook' ? 'hook' : name === 'end' ? 'end' : name === 'title' && lesson ? `lesson:${lesson}` : name === 'title' && PARAMS.get('start') ? PARAMS.get('start') : 'title';
+};
+gameState.subscribe(show);
+select.addEventListener('change', () => {
+const url = new URLSearchParams({ dev: '1' });
+if (select.value.startsWith('lesson:')) url.set('lesson', select.value.slice(7));
+else if (select.value !== 'title') url.set('start', select.value);
+location.search = url.toString();
+});
+els.hud.appendChild(panel);
+show();
+}
 const CRITICAL_IMAGES = [
 PLATFORM_LAYOUT.src,
 PIER_LAYOUT.src,
@@ -7824,7 +8468,8 @@ gameState.subscribe((state) => builder.setGameState(state));
 const feedback = createFeedbackController({ overlaysEl: els.overlays, voice, builder });
 const screenManager = createScreenManager({ gameState, onError: (error) => console.error('[screen]', error) });
 crane.teleport(CRANE_LAYOUT.homeX);
-const context = { els, gameState, audio, voice, camera, fx, claw, crane, triangles, bridge, feedback, builder, crew, screenManager, startScreen: 'hook', learningNext: 'end' };
+const devStart = DEV_MODE ? (PARAMS.get('lesson') ? 'learning' : ['hook', 'end'].includes(PARAMS.get('start')) ? PARAMS.get('start') : null) : null;
+const context = { els, gameState, audio, voice, camera, fx, claw, crane, triangles, bridge, feedback, builder, crew, screenManager, startScreen: devStart ?? 'hook', learningNext: 'end' };
 screenManager.register('title', createTitleScreen(context));
 const hook = createHookScreen({ ...context, nextScreen: 'learning', sayFramesLine: true });
 screenManager.register('hook', { ...hook, async enter(payload) { await hookImages; return hook.enter(payload); } });
@@ -7841,6 +8486,7 @@ if (document.hidden) { audio.stopAllLoops(); voice.stop(); }
 wireMuteButton(els.mute, audio, voice);
 els.stage.addEventListener('pointerdown', () => audio.unlock(), { passive: true });
 if (DEBUG_MODE) window.__bridgeGame = context;
+if (DEV_MODE) wireDevPanel(context);
 els.loader.classList.add('is-done');
 setTimeout(() => els.loader.remove(), 500);
 await screenManager.go('title');

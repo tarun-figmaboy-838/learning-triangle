@@ -40,8 +40,7 @@ function phraseIndex(text, phrase) {
 }
 
 /** Keep in step with ws-unroll / ws-rollup in styles/learning.css. */
-const UNROLL_MS = 1500;
-const ROLLUP_MS = 1300;
+const OPEN_MS = 1000;                  // the open sheet settling onto the table (ws-open)
 
 export function createWorkshopBoard({ hostEl, voice, audio }) {
   const root = document.createElement('div');
@@ -59,7 +58,7 @@ export function createWorkshopBoard({ hostEl, voice, audio }) {
         <div class="ws-overlay"></div>
       </div>
     </div>
-    <div class="workshop__roll" aria-hidden="true"></div>`;
+`;
   hostEl.appendChild(root);
 
   const stageEl = root.querySelector('.ws-stage');
@@ -93,31 +92,25 @@ export function createWorkshopBoard({ hostEl, voice, audio }) {
   return {
     root, stageEl, overlayEl, narrationEl,
     cancelCues,
-    /** The rolled blueprint waits, closed, at the left of the table (the intro's last shot). */
+    /** The intro's last shot: the open blueprint lies on the table, still a little close (the camera's push). */
     ready() {
       root.classList.remove('is-lowered');
       root.classList.add('is-ready');
     },
-    /** The roll travels across the table and the blueprint unrolls behind it. */
+    /** The open blueprint settles under the camera (it was already open on the table in the huddle: no unrolling). */
     async rise({ signal } = {}) {
       root.classList.remove('is-lowered');
       root.classList.add('is-ready');
       await new Promise((resolve) => requestAnimationFrame(resolve));
       root.classList.remove('is-ready');
-      root.classList.add('is-rising');
-      audio?.play('paperUnfold');
-      await wait(reduced() ? 0 : UNROLL_MS, signal).catch(() => {});
-      root.classList.remove('is-rising');
+      root.classList.add('is-opening');
+      await wait(reduced() ? 0 : OPEN_MS, signal).catch(() => {});
+      root.classList.remove('is-opening');
       root.classList.add('is-up');
     },
-    /** The blueprint rolls back up into its roll, which is lifted away. */
+    /** The lesson is done: the sheet stays open on the table while the huddle comes back over it (the outro). */
     async lower({ signal } = {}) {
-      root.classList.remove('is-up');
-      root.classList.add('is-lowering');
-      audio?.play('paperRoll');
-      await wait(reduced() ? 0 : ROLLUP_MS, signal).catch(() => {});
-      root.classList.remove('is-lowering');
-      root.classList.add('is-lowered');
+      await wait(reduced() ? 0 : 200, signal).catch(() => {});
     },
     setState(name) {
       root.dataset.state = name;

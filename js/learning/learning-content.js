@@ -4,7 +4,8 @@
  *
  * Wording follows the source deck ("Triangles.pdf") with the corrections of the screenshot QA sheet
  * (Beaver_Learning_Bug_Sheet, 09 Dec 2026): full definitions on one line, full shape names ("Scalene Triangle"),
- * exact instructions, spoken feedback for right and wrong answers, help after three tries.
+ * exact instructions, spoken feedback for right and wrong answers, help after three tries (a drag: the worked
+ * answer, shown and explained, after two).
  *
  * Triangle specs (see triangle-model.js): sides [AB, BC, CA] in cm are the deck's left / bottom / right labels;
  * angles [A, B, C] are its top / left / right labels; pts are explicit cm coordinates.
@@ -80,7 +81,7 @@ export const LEARNING_SCREENS = Object.freeze([
     show: { sideLabels: true, ticks: true },
     narration: 'What if two sides of this triangle were equal?', instruction: 'Drag any vertex to make two sides equal.',
     success: { narration: 'Great job! Now two sides are equal.', praise: 'Great job!' },
-    assisted: { narration: 'Now two sides are equal.' } },
+    assisted: { explain: 'I moved this vertex until two sides had the same length.', narration: 'Now two sides are equal.' } },
   { id: 'L08', kind: 'discover', triangle: { sides: [5, 6, 5] }, keep: true, requires: 'isosceles',
     show: { sideLabels: true, ticks: true }, highlightEqual: true,
     badge: SHAPE_NAMES.isosceles, tone: 'isosceles', cues: { highlight: 'exactly two equal sides', name: 'isosceles triangle' },
@@ -90,7 +91,7 @@ export const LEARNING_SCREENS = Object.freeze([
     narration: ['What if all three sides of the triangle were equal?', "Let's find out."],
     instruction: 'Drag a vertex to make all three sides equal.',
     success: { narration: 'Amazing work! All three sides are equal.', praise: 'Amazing work!' },
-    assisted: { narration: 'Now all three sides are equal.' } },
+    assisted: { explain: 'I moved this vertex until all three sides had the same length.', narration: 'Now all three sides are equal.' } },
   { id: 'L10', kind: 'discover', triangle: { sides: [5, 5, 5] }, keep: true, requires: 'equilateral',
     show: { sideLabels: true, ticks: true }, highlightEqual: true,
     badge: SHAPE_NAMES.equilateral, tone: 'equilateral', cues: { highlight: 'all three sides equal', name: 'equilateral triangle' },
@@ -121,7 +122,7 @@ export const LEARNING_SCREENS = Object.freeze([
     show: { sideLabels: true, ticks: true },
     narration: 'Drag any vertex to make this an isosceles triangle.',
     success: { badge: SHAPE_NAMES.isosceles, tone: 'isosceles', narration: 'Great! This triangle is isosceles.', highlightEqual: true, name: 'isosceles' },
-    assisted: { narration: 'Now two sides are equal.' } },
+    assisted: { explain: 'I moved this vertex until two sides had the same length.', narration: 'Two equal sides make it isosceles.' } },
 
   /* ---- From sides to angles ---- */
   // A callback to the three kinds by sides (lengths only, no angle marks); then "But what about their angles?",
@@ -156,7 +157,7 @@ export const LEARNING_SCREENS = Object.freeze([
     show: { angleArcs: true, angleLabels: true, square: true },
     narration: 'Can you make one angle exactly 90°?', instruction: 'Drag a vertex; angles change live.',
     success: { narration: 'Great job! You made a 90° angle.', praise: 'Great job!' },
-    assisted: { narration: 'Now one angle is 90°.' } },
+    assisted: { explain: 'I moved this vertex until one corner became a square corner.', narration: 'Now one angle is 90°.' } },
   { id: 'L16', kind: 'discover', triangle: { angles: [55, 90, 35], base: 5 }, keep: true, requires: 'right',
     show: { angleArcs: true, angleLabels: true, square: true }, highlightAngles: 'right',
     badge: SHAPE_NAMES.right, tone: 'right', cues: { highlight: 'one angle equal to 90°', name: 'right-angled triangle' },
@@ -165,7 +166,7 @@ export const LEARNING_SCREENS = Object.freeze([
     show: { angleArcs: true, angleLabels: true, square: true },
     narration: 'What if one of the angles was obtuse?', instruction: 'Drag any vertex to make any angle obtuse.',
     success: { narration: 'Great job! That angle is greater than 90°.', praise: 'Great job!' },
-    assisted: { narration: 'Now one angle is greater than 90°.' } },
+    assisted: { explain: 'I moved this vertex until one corner opened wider than 90°.', narration: 'Now one angle is greater than 90°.' } },
   { id: 'L18', kind: 'discover', triangle: { angles: [110, 40, 30], base: 7 }, keep: true, requires: 'obtuse',
     show: { angleArcs: true, angleLabels: true }, highlightAngles: 'obtuse',
     badge: SHAPE_NAMES.obtuse, tone: 'obtuse', cues: { highlight: 'greater than 90°', name: 'obtuse-angled triangle' },
@@ -194,12 +195,12 @@ export const LEARNING_SCREENS = Object.freeze([
     show: { angleArcs: true, angleLabels: true, square: true },
     narration: 'Drag any vertex to make this a right-angled triangle.',
     success: { badge: SHAPE_NAMES.right, tone: 'right', narration: "That's correct! A triangle with one 90° angle is a right-angled triangle.", highlightAngles: 'right', name: 'right-angled triangle' },
-    assisted: { narration: 'Now one angle is 90°.' } },
+    assisted: { explain: 'I moved this vertex until one corner became a square corner.', narration: 'One 90° angle makes it right-angled.' } },
 
   /* ---- Both ---- */
   // A fresh triangle on the left, the answers on the right: sides first (angles hidden), then its angles.
   // The chosen answer stays and the others leave; at L21 the two answers move under the shape as its tags.
-  { id: 'L19', kind: 'classify', triangle: RIGHT_ISOSCELES, fresh: true, layout: 'side', step: 'sides',
+  { id: 'L19', kind: 'classify', triangle: RIGHT_ISOSCELES, fresh: true, layout: 'classic', step: 'sides',
     show: { sideLabels: true, ticks: true },
     question: {
       prompt: 'What type of triangle is this by its sides?',
@@ -209,7 +210,7 @@ export const LEARNING_SCREENS = Object.freeze([
       right: "That's correct! Two sides are equal.",
       wrong: LEARNING_COPY.feedback.lengths,
     } },
-  { id: 'L20', kind: 'classify', triangle: RIGHT_ISOSCELES, keep: true, layout: 'side', step: 'angles',
+  { id: 'L20', kind: 'classify', triangle: RIGHT_ISOSCELES, keep: true, layout: 'classic', step: 'angles',
     show: { sideLabels: true, ticks: true, angleLabels: true, angleArcs: true, square: true },
     question: {
       prompt: 'What type is this triangle by its angles?',
@@ -231,7 +232,7 @@ export const LEARNING_SCREENS = Object.freeze([
     narration: 'So a triangle can be classified by both its sides and its angles.', focus: 'both its sides and its angles' },
 
   /* ---- Checkpoints on both ---- */
-  { id: 'CFU05', kind: 'classify', triangle: { sides: [4, 7.5, 5.1] }, fresh: true, layout: 'side', step: 'both',
+  { id: 'CFU05', kind: 'classify', triangle: { sides: [4, 7.5, 5.1] }, fresh: true, layout: 'classic', step: 'both',
     show: { sideLabels: true },
     narration: 'Classify the triangle.',
     questions: [
@@ -258,6 +259,19 @@ export const LEARNING_SCREENS = Object.freeze([
 
   /* ---- To the bridge ---- */
   // The lesson hands over to the game: the bridge on the blueprint is built from the triangles just learned.
+  /* ---- What we learned (the recap the other lessons end with) ---- */
+  { id: 'RECAP', kind: 'recap',
+    narration: "Let's summarise what we learned.",
+    items: [
+      { name: 'Scalene', tone: 'scalene', text: 'All sides are different.', spec: { sides: [5, 6, 4] }, labels: 'sides' },
+      { name: 'Isosceles', tone: 'isosceles', text: 'Two sides are equal.', spec: { sides: [5, 6, 5] }, labels: 'sides' },
+      { name: 'Equilateral', tone: 'equilateral', text: 'All three sides are equal.', spec: { sides: [5, 5, 5] }, labels: 'sides' },
+      // All three angles different, so it is not mistaken for the equilateral card above it.
+      { name: 'Acute-angled', tone: 'acute', text: 'All angles are less than 90°.', spec: { angles: [65, 70, 45], base: 5 }, labels: 'angles' },
+      { name: 'Right-angled', tone: 'right', text: 'One angle is 90°.', spec: { angles: [60, 90, 30], base: 4 }, labels: 'angles' },
+      { name: 'Obtuse-angled', tone: 'obtuse', text: 'One angle is greater than 90°.', spec: { angles: [120, 30, 30], base: 6 }, labels: 'angles' },
+    ],
+    closing: 'A triangle can be classified by both its sides and its angles.' },
   { id: 'SUMMARY', kind: 'handoff',
     narration: ['Bridges are built from triangle frames.', "Now you know them all. Let's build the bridge!"],
     cta: 'Build the bridge' },
@@ -274,7 +288,8 @@ export const SPOKEN_LINES = Object.freeze((() => {
     add(s.narration); add(s.instruction);
     for (const q of [s.question, ...(s.questions ?? [])].filter(Boolean)) { add(q.prompt); add(q.right); add(q.wrong); }
     if (typeof s.success === 'string') add(s.success); else add(s.success?.narration);
-    add(s.assisted?.narration); add(s.wrong);
+    add(s.assisted?.explain); add(s.assisted?.narration); add(s.wrong);
+    add((s.items ?? []).map((item) => `${item.name}. ${item.text}`)); add(s.closing);
   }
   add(Object.values(LEARNING_COPY.feedback));
   add(LEARNING_COPY.beaver.enter); add(LEARNING_COPY.beaver.leave); add(LEARNING_COPY.beaver.wrapUp);

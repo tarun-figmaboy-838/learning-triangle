@@ -3,7 +3,7 @@
 Run:  python3 tools/qa/learning.py [output-dir] [STOP_AT=screen-id]
 Opens the game, presses Play, watches the hook, then plays every lesson screen with real mouse input:
   questions and classifiers: a wrong answer first (spoken feedback, the option stays out), then the right one;
-  drags: L07 and CFU04 fail three times on purpose (the help must take over and the result is marked helped),
+  drags: L07 and CFU04 fail twice on purpose (the worked answer: the help moves a corner and explains; marked helped),
          L09 fails once then succeeds (praise, not helped), L15 gets a wild drag off the board first;
   the sort: a wrong tray, a tap-then-tap placement and drags; the multi-select: a wrong set and an incomplete set;
   the labelling board: a wrong triangle first; the handoff: the call to action into the game.
@@ -37,14 +37,15 @@ WRONG = {"L05": "Two sides are equal", "L12": "One angle is right angle", "L19":
 SORT_ANSWERS = {"A": "isosceles", "B": "scalene", "C": "equilateral", "D": "isosceles"}
 MULTI_CORRECT = ["A", "D"]
 LABEL_ANSWERS = {"scalene": "P", "right": "P", "isosceles": "Q", "obtuse": "Q"}
-TEACH_KINDS = {"draw", "count", "types", "measureSides", "bridgeAngles", "measureAngles", "compare90", "discover", "recall", "dualTags"}
+TEACH_KINDS = {"draw", "count", "types", "measureSides", "bridgeAngles", "measureAngles", "compare90", "discover", "recall", "dualTags", "recap"}
 def _arg_set(name, default):
     """FAIL_THREE=L09,L15 on the command line replaces a default set (a second pass covers the other drags)."""
     raw = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith(name + "=")), None)
     return default if raw is None else {x for x in raw.split(",") if x}
 
 
-FAIL_THREE = _arg_set("FAIL_THREE", {"L07", "CFU04"})   # three completed wrong drags: the help takes over
+FAIL_THREE = _arg_set("FAIL_THREE", {"L07", "CFU04"})   # drags missed until the help takes over (two misses)
+DRAG_HELP_AFTER = 2
 FAIL_ONCE = _arg_set("FAIL_ONCE", {"L09"})              # one wrong drag, then the learner's own success
 # The same triangle carries over between these screens: its corners must not change (the camera may move).
 KEEP_PAIRS = {("L03", "L04"), ("L04", "L05"), ("L05", "L06"), ("L06", "L07"), ("L08", "L09"), ("T01", "L11"), ("L11", "L12"), ("L12", "L13"), ("L13", "L14"), ("L14", "L15"), ("L19", "L20"), ("L20", "L21"), ("L21", "L22")}
@@ -86,7 +87,7 @@ OVERLAP_JS = """
   const isWrapper = (el) => { const r = el.getBoundingClientRect(); return ob && r.width > ob.width * 0.85 && r.height > ob.height * 0.85; };
   const leaves = (el) => (isWrapper(el) ? [...el.children].flatMap(leaves) : [el]);
   card.querySelectorAll('.ws-overlay > *').forEach((el) => {
-    if (el.matches('.ws-bridge, .ws-ghost')) return;
+    if (el.matches('.ws-bridge, .ws-ghost, .ws-bit')) return;           // confetti pieces fly over everything
     leaves(el).forEach((x) => {
       if (!visible(x) || x.matches('.ws-ghost')) return;
       const b = x.getBoundingClientRect();
@@ -137,17 +138,17 @@ DESIGN_JS = """
   }
   // 2. everything inside the card
   card.querySelectorAll('.ws-overlay > *, .ws-option, .ws-badge, .ws-tag, .ws-btn, .ws-tri .ws-side-label__text, .ws-tri .ws-angle__label').forEach((el) => {
-    if (!shown(el) || el.matches('.ws-ghost, .ws-sort, .ws-grid, .ws-label, .ws-bridge')) return;
+    if (!shown(el) || el.matches('.ws-ghost, .ws-sort, .ws-grid, .ws-label, .ws-bridge, .ws-bit')) return;
     const r = el.getBoundingClientRect();
     if (r.left < cardRect.left + 8 || r.right > cardRect.right - 8 || r.top < cardRect.top + 8 || r.bottom > cardRect.bottom - 8) out.push(`outside the card: ${(el.textContent || '').toString().trim().slice(0, 24)}`);
   });
   // 3. readable text: size and contrast against what it sits on
   const lum = (c) => { const m = c.match(/[\\d.]+/g); if (!m) return 1; const [r, g, b] = m.slice(0, 3).map((v) => { v = +v / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-  const PAPER = 'rgb(239, 230, 211)', LIGHT = 'rgb(247, 241, 228)', NAVY = 'rgb(35, 63, 84)';
+  const PAPER = 'rgb(239, 230, 211)', LIGHT = 'rgb(247, 241, 228)', NAVY = 'rgb(35, 63, 84)', GOLD = 'rgb(240, 170, 40)', TAG = 'rgb(250, 242, 222)';
   const textChecks = [
-    ['.ws-narration__text .w', NAVY], ['.ws-option:not(.is-selected):not(.is-correct):not(.is-incorrect)', LIGHT], ['.ws-badge', NAVY], ['.ws-tag:not(.ws-tag--loose)', NAVY],
-    ['.ws-tray__label', NAVY], ['.ws-tri .ws-side-label__text', PAPER], ['.ws-tri .ws-angle__label', PAPER], ['.ws-pick .ws-figure__label', LIGHT], ['.ws-example .ws-figure__label', PAPER],
+    ['.ws-narration__text .w', NAVY], ['.ws-option:not(.is-selected):not(.is-correct):not(.is-incorrect)', GOLD], ['.ws-badge', NAVY], ['.ws-tag:not(.ws-tag--loose)', NAVY],
+    ['.ws-tray__label', GOLD], ['.ws-tri .ws-side-label__text', PAPER], ['.ws-tri .ws-angle__label', PAPER], ['.ws-pick .ws-figure__label', LIGHT], ['.ws-example .ws-figure__label', PAPER],
   ];
   for (const [sel, bg] of textChecks) card.querySelectorAll(sel).forEach((el) => {
     if (!shown(el) || el.closest('.is-sorted, .is-dimmed') || el.matches(':disabled')) return;
@@ -183,6 +184,13 @@ DESIGN_JS = """
     // The sort board (CFU01) is the one exception: its trays fill the foot, so Continue takes the emptied bench (300).
     const spots = card.querySelector('.ws-sort') ? [556, 300] : [556];
     if (!spots.some((spot) => Math.abs(y - spot) <= 8)) out.push(`button not at the foot (${Math.round(y)}px): ${el.textContent.trim()}`);
+  });
+  // 7b. a row of answers sits in the answers' lane at the foot: the same place on every question screen (the
+  // container's top: its buttons may still be rising in)
+  card.querySelectorAll('.ws-options--row').forEach((el) => {
+    if (!shown(el)) return;
+    const y = (el.getBoundingClientRect().top - surface.top) / k;
+    if (Math.abs(y - 556) > 8) out.push(`answers not in the foot lane (${Math.round(y)}px)`);
   });
   // 8. corner marks are drawn under the sides (QA row 20)
   const tri = card.querySelector('.ws-tri');
@@ -252,17 +260,14 @@ class Lesson:
         return self.wait(lambda s: s["id"] != before, 60, f"advance from {before}")
 
     def wait_continue(self, state):
-        self.wait(lambda s: s["state"] == "WAITING_FOR_INPUT" and any(b["text"].lower() == "continue" for b in self.buttons()), 90, f"{state['id']} CONTINUE")
-        self.page.pump(0.6)
-        self.shot(f"{state['id']}-success")
+        """A checkpoint celebrates, then moves on by itself (there is no CONTINUE button any more)."""
         before = state["id"]
-        for _ in range(4):                       # rapid taps on CONTINUE must advance exactly one screen
-            try:
-                self.click_button(lambda b: b["text"].lower() == "continue", "CONTINUE")
-            except RuntimeError:
-                break
-        after = self.wait(lambda s: s["id"] != before, 30, f"advance from {before}")
-        check(after["index"] == state["index"] + 1, f"{before}: CONTINUE pressed four times advanced exactly one screen (now {after['id']})")
+        self.wait(lambda s: s["id"] != before or s["state"] in ("REINFORCING", "TRANSITIONING"), 90, f"{before} success")
+        self.page.pump(0.3)
+        self.shot(f"{before}-success")
+        check(not any(b["text"].lower() == "continue" for b in self.buttons()), f"{before}: no CONTINUE button")
+        after = self.wait(lambda s: s["id"] != before, 60, f"advance from {before}")
+        check(after["index"] == state["index"] + 1, f"{before}: moved on by itself to the next screen (now {after['id']})")
         return after
 
     def result(self, sid):
@@ -298,7 +303,7 @@ def play_drag(lesson, state):
         check(min(m["cm"]) > 1.0 and min(m["deg"]) > 9, f"{sid}: a wild drag off the board leaves a usable triangle (sides {[round(v, 1) for v in m['cm']]} cm, angles {[round(v) for v in m['deg']]}°)")
         lesson.wait(lambda s: s["state"] == "INTERACTING", 30, f"{sid} interactive again after a counted miss")
     prior = lesson.result(sid).get("attempts", 0)          # L15's wild drag is a real, counted try
-    misses = max(0, (3 if sid in FAIL_THREE else 1 if sid in FAIL_ONCE else 0) - prior)
+    misses = max(0, (DRAG_HELP_AFTER if sid in FAIL_THREE else 1 if sid in FAIL_ONCE else 0) - prior)
     for n in range(misses):
         lesson.wait(lambda s: s["state"] == "INTERACTING", 30, f"{sid} ready for try {n + 1}")
         miss = page.evaluate("window.__learning.missTarget(0)", await_promise=False)
@@ -310,12 +315,15 @@ def play_drag(lesson, state):
             st = lesson.state()
             check(st["tone"] in ("retry", None) and lesson.result(sid).get("attempts") == prior + 1, f"{sid}: a wrong drag is spoken to and counted (attempts {lesson.result(sid).get('attempts')})")
     if sid in FAIL_THREE:
-        helped = lesson.wait(lambda s: s["feedback"] == "assisted", 30, f"{sid} help after three tries")
+        helped = lesson.wait(lambda s: s["feedback"] == "assisted", 30, f"{sid} help after two tries")
         page.pump(1.2)
         lesson.shot(f"{sid}-help")
         done = lesson.wait(lambda s: s["state"] in ("NARRATING", "REINFORCING", "WAITING_FOR_INPUT", "TRANSITIONING") and s["feedback"] == "assisted" and s["results"].get(sid, {}).get("correct"), 40, f"{sid} helped result")
         r = done["results"][sid]
-        check(r.get("assisted") is True and r.get("attempts") == 3, f"{sid}: the third miss brings the help; recorded as helped after 3 tries ({r})")
+        check(r.get("assisted") is True and r.get("attempts") == DRAG_HELP_AFTER, f"{sid}: the second miss brings the worked answer; recorded as helped after 2 tries ({r})")
+        lesson.wait(lambda s: "vertex" in (s.get("narration") or "") or s["id"] != sid, 30, f"{sid} the explanation")
+        page.pump(1.6)
+        lesson.shot(f"{sid}-explained")
         check(not done["praise"], f"{sid}: a helped answer is not praised")
         return done
     lesson.wait(lambda s: s["state"] == "INTERACTING", 30, f"{sid} interactive again for the real try")   # input is locked while feedback is spoken
@@ -410,6 +418,15 @@ def play(lesson):
             if kind == "bridgeAngles":
                 lesson.wait(lambda s: page.evaluate("document.querySelectorAll('.ws-tri .ws-angle__query:not(.ws-hidden)').length === 3", await_promise=False), 60, "T01: a ? in each corner")
                 lesson.shot("T01-question-marks")
+            if kind == "recap":
+                # Kind by kind: the reason is written on its triangle in the bridge plan, then its card flies into its slot.
+                lesson.wait(lambda s: page.evaluate("!!document.querySelector('.ws-bridge__note .ws-note-part.is-shown')", await_promise=False), 60, "RECAP: a reason written on the bridge")
+                page.pump(0.3)
+                lesson.shot("RECAP-explained-on-bridge")
+                lesson.wait(lambda s: page.evaluate("document.querySelectorAll('.ws-recap-card.is-collected').length === 6", await_promise=False), 180, "RECAP: all six cards collected")
+                page.pump(0.8)
+                lesson.shot("RECAP-collected")
+                check(page.evaluate("document.querySelectorAll('.ws-recap-card:not([hidden])').length === 6", await_promise=False), "RECAP: six cards in the row under the bridge plan")
             check(page.evaluate("!document.querySelector('.guide, .ws-next, .workshop__header, .ws-reference')", await_promise=False), f"{sid}: no beaver, next button, header or reference card on the blueprint")
             final = lesson.wait(lambda s: s["state"] in ("REINFORCING", "TRANSITIONING") or s["id"] != sid, 120, f"{sid} read out")
             if final["id"] == sid:
@@ -531,6 +548,15 @@ def play(lesson):
             lesson.wait(lambda s: s["state"] == "WAITING_FOR_INPUT", 60, "the call to action")
             page.pump(0.4)
             lesson.shot("SUMMARY-cta")
+            # A collected card tapped: its explanation again, on the bridge and in the beaver's voice.
+            card = page.evaluate("(() => { const c = document.querySelector('.ws-recap-card--isosceles'); if (!c || c.disabled) return null; const r = c.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()", await_promise=False)
+            check(card is not None, "SUMMARY: the collected cards can be tapped")
+            if card:
+                page.click(card["x"], card["y"])
+                lesson.wait(lambda s: "isosceles. two sides are equal" in (s.get("narration") or "").lower() and page.evaluate("!!document.querySelector('.ws-bridge__note .ws-figure__label.is-shown') && !!document.querySelector('.ws-recap-card--isosceles.is-lit')", await_promise=False), 30, "SUMMARY: the tapped card explained again")
+                page.pump(0.6)
+                lesson.shot("SUMMARY-card-replay")
+                check(page.evaluate("[...document.querySelectorAll('.ws-bridge__note .ws-figure__label')].map((t) => t.textContent).sort().join(',') === '11 m,19 m,19 m'", await_promise=False), "SUMMARY: the isosceles panel's lengths on the bridge (19 m, 19 m, 11 m)")
             lesson.click_button(lambda b: "build the bridge" in b["text"].lower(), "Build the bridge")
             page.wait_for("!!document.querySelector('.workshop.is-lowering, .workshop.is-lowered')", timeout=20, label="the blueprint rolls away")
             page.pump(0.5)

@@ -28,6 +28,45 @@ import { createHookScreen } from './screens/hook-screen.js';
 import { createLearningScreen } from './screens/learning-screen.js';
 import { createLearningEndScreen } from './screens/learning-end-screen.js';
 import { BOARD } from './learning/workshop-board.js';
+import { LEARNING_SCREENS } from './learning/learning-content.js';
+
+/**
+ * ?dev=1: the developer panel at the foot of the stage, hidden from learners. The list opens any screen: Title, the
+ * hook, any lesson screen (L01 ... SUMMARY) or the end. The page reloads and opens there after Play (sound needs that
+ * first tap); inside the lesson its own screen list takes over (Back / Next, no auto-advance). `&lesson=L07` opens
+ * straight on that screen after Play.
+ */
+const PARAMS = new URLSearchParams(location.search);
+const DEV_MODE = PARAMS.get('dev') === '1';
+function wireDevPanel({ els, gameState, screenManager }) {
+  const panel = document.createElement('div');
+  panel.className = 'dev-panel';
+  panel.setAttribute('role', 'group');
+  panel.setAttribute('aria-label', 'Developer tools');
+  const options = [
+    '<option value="title">Title</option>',
+    '<option value="hook">Hook</option>',
+    ...LEARNING_SCREENS.map((screen) => `<option value="lesson:${screen.id}">${screen.id}${screen.kind ? ` (${screen.kind})` : ''}</option>`),
+    '<option value="end">End</option>',
+  ];
+  panel.innerHTML = `<span class="dev-panel__tag">DEV</span><select class="dev-panel__select" aria-label="Open screen">${options.join('')}</select>`;
+  const select = panel.querySelector('select');
+  const lesson = PARAMS.get('lesson');
+  const show = () => {
+    const name = screenManager.currentName;
+    panel.hidden = name === 'learning';                       // the lesson's own screen list is up there
+    select.value = name === 'hook' ? 'hook' : name === 'end' ? 'end' : name === 'title' && lesson ? `lesson:${lesson}` : name === 'title' && PARAMS.get('start') ? PARAMS.get('start') : 'title';
+  };
+  gameState.subscribe(show);
+  select.addEventListener('change', () => {
+    const url = new URLSearchParams({ dev: '1' });
+    if (select.value.startsWith('lesson:')) url.set('lesson', select.value.slice(7));
+    else if (select.value !== 'title') url.set('start', select.value);
+    location.search = url.toString();
+  });
+  els.hud.appendChild(panel);
+  show();
+}
 
 /** Everything drawn before the first tap; the loader bar follows it. */
 const CRITICAL_IMAGES = [
@@ -142,7 +181,9 @@ async function boot() {
   const screenManager = createScreenManager({ gameState, onError: (error) => console.error('[screen]', error) });
   crane.teleport(CRANE_LAYOUT.homeX);
 
-  const context = { els, gameState, audio, voice, camera, fx, claw, crane, triangles, bridge, feedback, builder, crew, screenManager, startScreen: 'hook', learningNext: 'end' };
+  // ?dev=1: &lesson=L07 skips the hook (straight into the lesson); &start=hook / end open that screen after Play.
+  const devStart = DEV_MODE ? (PARAMS.get('lesson') ? 'learning' : ['hook', 'end'].includes(PARAMS.get('start')) ? PARAMS.get('start') : null) : null;
+  const context = { els, gameState, audio, voice, camera, fx, claw, crane, triangles, bridge, feedback, builder, crew, screenManager, startScreen: devStart ?? 'hook', learningNext: 'end' };
   screenManager.register('title', createTitleScreen(context));
   const hook = createHookScreen({ ...context, nextScreen: 'learning', sayFramesLine: true });
   screenManager.register('hook', { ...hook, async enter(payload) { await hookImages; return hook.enter(payload); } });
@@ -160,6 +201,7 @@ async function boot() {
   wireMuteButton(els.mute, audio, voice);
   els.stage.addEventListener('pointerdown', () => audio.unlock(), { passive: true });
   if (DEBUG_MODE) window.__bridgeGame = context;
+  if (DEV_MODE) wireDevPanel(context);
 
   els.loader.classList.add('is-done');
   setTimeout(() => els.loader.remove(), 500);

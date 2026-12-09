@@ -96,3 +96,12 @@
 .title-scene.is-pushing .start-button { opacity: 0; transform: translate(-50%, -50%) scale(0.6); transition: opacity 260ms, transform 300ms var(--ease-in); }
 .title-scene.is-leaving { opacity: 0; }
 
+/* ?dev=1: the developer panel at the foot of the stage (hidden from learners). */
+.dev-panel {
+  position: absolute; left: 50%; bottom: 16px; translate: -50% 0; z-index: 50; display: flex; align-items: center; gap: 10px;
+  padding: 8px 12px; border-radius: 14px; background: rgba(9, 29, 51, 0.88); border: 2px solid rgba(255, 255, 255, 0.5);
+  color: #fff; font: 700 18px/1 var(--font-ui, sans-serif); pointer-events: auto;
+}
+.dev-panel[hidden] { display: none; }
+.dev-panel__tag { padding: 4px 8px; border-radius: 6px; background: #f2b400; color: #12305a; letter-spacing: 1.5px; }
+.dev-panel__select { height: 40px; padding: 0 10px; border-radius: 8px; border: 2px solid #fff; background: #0f2f57; color: #fff; font: 600 18px/1 var(--font-ui, sans-serif); cursor: pointer; }

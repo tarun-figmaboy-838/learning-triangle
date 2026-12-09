@@ -5,7 +5,7 @@
  * All are CSS and SVG (no images). Before an answer every option looks the same: no colour, size or motion
  * gives the answer away.
  */
-import { buildTriangleFigure } from './triangle-figure.js';
+import { buildTriangleFigure, drawTriangleGroup } from './triangle-figure.js';
 import { svgEl } from './triangle-draw.js';
 import { playClassAnimation, prefersReducedMotion } from '../core/motion.js';
 
@@ -232,9 +232,10 @@ export function createMultiGrid({ overlayEl, cards, audio, onChange }) {
     button.style.setProperty('--i', String(index));
     button.setAttribute('aria-label', `Triangle ${card.id}`);
     // Angle values inside the corners, thin lines, room round the figure.
-    const figure = buildTriangleFigure(card.spec, { width: 300, height: 250, pad: 22, labels: 'angles', arcs: true, square: true, stroke: 4, labelSize: 22, radius: 30 });
+    // Inside the card's frame (24 px): the figure never runs under it.
+    const figure = buildTriangleFigure(card.spec, { width: 302, height: 330, pad: 26, labels: 'angles', arcs: true, square: true, stroke: 4, labelSize: 24, radius: 32 });
     button.append(figure.svg, element('span', 'ws-pick__tick', ''));
-    place(button, { left: 40 + index * 375, top: 60 });
+    place(button, { left: 35 + index * 380, top: 92 });
     button.addEventListener('click', () => {
       if (!enabled || button.disabled) return;
       audio?.play('uiTap');
@@ -292,17 +293,17 @@ export function createMultiGrid({ overlayEl, cards, audio, onChange }) {
 
 /** Where the bench cards and the trays sit (overlay px); pure, so the tests can check what stands over what. */
 export function sortLayout(cardCount, binCount, width = 1560) {
-  const CARD = 260;
-  const GAP = 52;
-  const TRAY = 360;
-  const TRAY_GAP = 70;
+  const CARD = 318;
+  const GAP = 40;
+  const TRAY = 440;                          // the bin art's shape: 440 x 189
+  const TRAY_GAP = 56;
   const rowLeft = Math.round((width - (cardCount * CARD + (cardCount - 1) * GAP)) / 2);
   const traysLeft = Math.round((width - (binCount * TRAY + (binCount - 1) * TRAY_GAP)) / 2);
   return {
     card: CARD,
     tray: TRAY,
-    cards: Array.from({ length: cardCount }, (_, i) => ({ left: rowLeft + i * (CARD + GAP), top: 34 })),
-    trays: Array.from({ length: binCount }, (_, i) => ({ left: traysLeft + i * (TRAY + TRAY_GAP), top: 404 })),
+    cards: Array.from({ length: cardCount }, (_, i) => ({ left: rowLeft + i * (CARD + GAP), top: 28 })),
+    trays: Array.from({ length: binCount }, (_, i) => ({ left: traysLeft + i * (TRAY + TRAY_GAP), top: 436 })),
   };
 }
 
@@ -366,7 +367,7 @@ export function createSortBoard({ overlayEl, cards, bins, audio, onDrop, onAllSo
     node.dataset.card = card.id;
     node.style.setProperty('--i', String(index));
     node.setAttribute('aria-label', `Triangle ${card.id}`);
-    const figure = buildTriangleFigure(card.spec, { width: CARD - 16, height: CARD - 30, pad: 30, labels: 'sides', ticks: true, stroke: 4, labelSize: 22 });
+    const figure = buildTriangleFigure(card.spec, { width: CARD - 52, height: CARD - 48, pad: 6, labels: 'sides', ticks: true, stroke: 5, labelSize: 23 });
     node.append(figure.svg);
     place(node, { ...layout.cards[index], width: CARD, height: CARD });
     makeDraggable(node, {
@@ -412,13 +413,17 @@ export function createSortBoard({ overlayEl, cards, bins, audio, onDrop, onAllSo
     sorted.add(id);
     node.classList.remove('is-selected', 'is-dragging');
     const inTray = [...sorted].filter((c) => cards.find((x) => x.id === c)?.answer === binId).length - 1;
+    const total = cards.filter((x) => x.answer === binId).length;          // the bin's cards sit centred in it
     const t = boxIn(overlayEl, tray);
+    const rowLeft = t.left + (t.width - (total * 104 + (total - 1) * 14)) / 2;
     node.style.translate = '';
     node.classList.add('is-sorted');
-    place(node, { left: Math.round(t.left + 26 + inTray * 116), top: Math.round(t.top + 16), width: 104, height: 104 });
+    place(node, { left: Math.round(rowLeft + inTray * 118), top: Math.round(t.top + 14), width: 104, height: 104 });
     node.disabled = true;
     tray.classList.add('is-receiving');
     setTimeout(() => tray.classList.remove('is-receiving'), 520);
+    // The bin is full: its gold plate shines and the bin glows for good.
+    if (inTray + 1 === total) setTimeout(() => { tray.classList.add('is-complete'); audio?.play('sparkle'); }, reduced() ? 0 : 420);
   }
   function drop(id, binId) {
     selected = null;
@@ -487,18 +492,18 @@ export function createLabelBoard({ overlayEl, shapes, tags, audio, onPlace, onCo
   let enabled = true;
   let selected = null;
   const placed = new Map();          // tag id -> shape id
-  const W = 600;
-  const H = 330;
-  const lefts = [110, 850];
+  const W = 690;
+  const H = 514;
+  const lefts = [70, 800];
   const boards = shapes.map((shape, index) => {
     const card = element('button', 'ws-label-card ws-interactive');
     card.type = 'button';
     card.dataset.shape = shape.id;
     card.setAttribute('aria-label', `Triangle ${shape.id}`);
-    const figure = buildTriangleFigure(shape.spec, { width: W - 40, height: 250, pad: 34, labels: 'both', ticks: true, arcs: true, square: true, stroke: 4, labelSize: 22, radius: 32 });
+    const figure = buildTriangleFigure(shape.spec, { width: W - 56, height: 402, pad: 22, maxScale: 120, labels: 'both', ticks: true, arcs: true, square: true, stroke: 5, labelSize: 25, radius: 36 });
     const slots = element('div', 'ws-label-card__slots', '<span class="ws-slot" data-by="sides"></span><span class="ws-slot" data-by="angles"></span>');
     card.append(figure.svg, slots);
-    place(card, { left: lefts[index], top: 10, width: W, height: H });
+    place(card, { left: lefts[index], top: 20, width: W, height: H });
     card.addEventListener('click', () => { if (enabled && selected) drop(selected, shape.id); });
     root.appendChild(card);
     return card;
@@ -621,85 +626,308 @@ export function createLabelBoard({ overlayEl, shapes, tags, audio, onPlace, onCo
   };
 }
 
-/* ---------- The handoff: a truss bridge drawn on the blueprint, made of the lesson's triangles ---------- */
+/* ---------- The bridge plan: the game's truss drawn on the blueprint, made of the lesson's triangles ---------- */
 
 /**
- * A Warren truss over two piers: equilateral panels along the span, a right-angled panel at each end. It is
- * drawn member by member; `lightPanels(kind)` lights the triangles of one kind. Overlay px.
+ * The game's own bridge (js/data/bridge-geometry.js there): a camelback truss quay to quay, 1472 x 357 game px. It is
+ * laid out at 0.9 with its deck at y 356 at the top of the sheet, over a shallow canal, so the plan is the bridge the
+ * learner will build; the recap's cards are collected in a row under it (`setScale` makes room for the handoff).
+ *
+ * Every member is cut at the joints on it, so the plan can be drawn either way and never draws a piece twice:
+ * stage by stage in the game's build order (`draw`), or kind by kind as the recap names them (`drawKind`, each
+ * kind's own triangles pencilled in), then `drawRest` for the members no triangle owns. `explain(kind)` writes a
+ * kind's reason on one of its triangles, where it stands in the bridge: its lengths (the equilateral panels are
+ * 21 m a side, so every length is whole metres) or its angles.
  */
+// The plan's top sits at y 4; at 0.96 it ends at 383 with the recap's cards under it (398-622, clear of the paper's
+// taped corners). For the handoff it eases to 0.77 (ends at 308) and the cards move up to 322, so the call to action
+// takes its usual place at the foot (556).
+export const BRIDGE_PLAN = Object.freeze({ top: 4, scale: 0.96, bottom: 383, cardsTop: 398, roomy: { scale: 0.77, cardsTop: 322 } });
 export function createBridgeDrawing({ overlayEl }) {
-  const svg = svgEl('svg', { class: 'ws-bridge', viewBox: '0 0 1560 640', 'aria-hidden': 'true' });
-  const deckY = 420;
-  const topY = deckY - 190;
-  const panel = 190 * (2 / Math.sqrt(3));             // equilateral: height 190 → side ≈ 219
-  const n = 5;                                         // equilateral panels pointing up
-  const spanW = panel * n;
-  const left = (1560 - spanW) / 2;
-  const right = left + spanW;
-  const bottom = Array.from({ length: n + 1 }, (_, i) => [left + i * panel, deckY]);
-  const top = Array.from({ length: n }, (_, i) => [left + (i + 0.5) * panel, topY]);
-  const P = (p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
-  const panels = [];
-  // End panels: right-angled (the 90° at the deck under the first / last top node).
-  panels.push({ kind: 'right', pts: [[left - panel / 2, deckY], [left + panel / 2, topY], [left + panel / 2, deckY]] });
-  panels.push({ kind: 'right', pts: [[right + panel / 2, deckY], [right - panel / 2, topY], [right - panel / 2, deckY]] });
-  for (let i = 0; i < n; i += 1) panels.push({ kind: 'equilateral', pts: [bottom[i], top[i], bottom[i + 1]] });
-  for (let i = 0; i < n - 1; i += 1) panels.push({ kind: 'equilateral', pts: [top[i], bottom[i + 1], top[i + 1]] });
-  const ground = svgEl('g', { class: 'ws-bridge__ground' });
-  const bankL = `M 40 ${deckY + 6} L ${left - panel / 2 + 10} ${deckY + 6} L ${left - panel / 2 + 60} ${deckY + 170} L 40 ${deckY + 170} Z`;
-  const bankR = `M 1520 ${deckY + 6} L ${right + panel / 2 - 10} ${deckY + 6} L ${right + panel / 2 - 60} ${deckY + 170} L 1520 ${deckY + 170} Z`;
-  ground.append(svgEl('path', { class: 'ws-bridge__bank', d: bankL }), svgEl('path', { class: 'ws-bridge__bank', d: bankR }));
-  for (const x of [left + panel * 1.5, right - panel * 1.5]) ground.append(svgEl('rect', { class: 'ws-bridge__pier', x: (x - 22).toFixed(1), y: deckY + 14, width: 44, height: 150 }));
-  ground.append(svgEl('path', { class: 'ws-bridge__water', d: `M ${left - panel / 2 + 60} ${deckY + 120} Q ${(left + right) / 2} ${deckY + 104} ${right + panel / 2 - 60} ${deckY + 120}` }));
-  const fills = svgEl('g', { class: 'ws-bridge__fills' });
-  const panelEls = panels.map((p) => {
-    const el = svgEl('polygon', { class: `ws-bridge__panel ws-bridge__panel--${p.kind}`, points: p.pts.map(P).join(' ') });
-    fills.appendChild(el);
-    return { ...p, el };
-  });
-  const members = svgEl('g', { class: 'ws-bridge__members' });
-  const memberList = [];
-  const addMember = (a, b) => {
-    const line = svgEl('line', { class: 'ws-bridge__member', x1: a[0].toFixed(1), y1: a[1].toFixed(1), x2: b[0].toFixed(1), y2: b[1].toFixed(1) });
-    members.appendChild(line);
-    memberList.push({ line, length: Math.hypot(b[0] - a[0], b[1] - a[1]) });
+  const G = { deckY: 672, left: 224, right: 1696, end: 216, equal: 412 };
+  const topY = G.deckY - (G.equal * Math.sqrt(3)) / 2;
+  const S = 0.9;
+  const X = (x) => 780 + (x - (G.left + G.right) / 2) * S;
+  const Y = (y) => 356 + (y - G.deckY) * S;
+  const centre = (G.left + G.right) / 2;
+  const mir = ([x, y]) => [2 * centre - x, y];
+  const B0 = [G.left, G.deckY]; const B1 = [G.left + G.end, G.deckY]; const B2 = [B1[0] + G.equal, G.deckY];
+  const T0 = [(B0[0] + B1[0]) / 2, G.deckY - 147]; const T1 = [(B1[0] + B2[0]) / 2, topY]; const T2 = [centre, topY];
+  const along = ([x1, y1], [x2, y2], x) => [x, y1 + ((x - x1) / (x2 - x1)) * (y2 - y1)];
+  const N = {
+    B0, B1, B2, B3: mir(B2), B4: mir(B1), B5: mir(B0), T0, T1, T2, T3: mir(T1), T4: mir(T0),
+    M0: [T0[0], G.deckY], M1: [T1[0], G.deckY], M2: [T2[0], G.deckY], M3: [mir(T1)[0], G.deckY], M4: [mir(T0)[0], G.deckY],
+    P1: along(T0, T1, B1[0]), Q2: [B2[0], topY],
   };
-  addMember([left - panel / 2, deckY], [right + panel / 2, deckY]);                        // the deck
-  addMember([left + panel / 2, topY], [right - panel / 2, topY]);                         // the top chord
-  addMember([left - panel / 2, deckY], [left + panel / 2, topY]);
-  addMember([right + panel / 2, deckY], [right - panel / 2, topY]);
-  addMember([left + panel / 2, topY], [left + panel / 2, deckY]);
-  addMember([right - panel / 2, topY], [right - panel / 2, deckY]);
-  for (let i = 0; i < n; i += 1) { addMember(bottom[i], top[i]); addMember(top[i], bottom[i + 1]); }
+  N.P4 = mir(N.P1); N.Q3 = mir(N.Q2);
+  const V = (name) => [X(N[name][0]), Y(N[name][1])];
+  // The six tasks in the game's order: members drawn stage by stage, panels named by kind; `explain` is the panel
+  // the recap writes the reason on.
+  const STAGES = [
+    { kind: 'isosceles', members: ['B0-B2', 'B2-B3', 'B3-B5', 'B2-T2', 'T2-B3'], panels: [['B2', 'T2', 'B3']], explain: 0 },
+    { kind: 'equilateral', members: ['B1-T1', 'T1-B2', 'B3-T3', 'T3-B4'], panels: [['B1', 'T1', 'B2'], ['B3', 'T3', 'B4']], explain: 0 },
+    { kind: 'scalene', members: ['T1-T2'], panels: [['T1', 'B2', 'T2']], explain: 0 },
+    { kind: 'acute', members: ['T2-T3', 'B0-T0', 'T0-B1', 'B5-T4', 'T4-B4'], panels: [['T2', 'B3', 'T3'], ['B4', 'T4', 'B5'], ['B0', 'T0', 'B1']], explain: 0 },
+    { kind: 'right', members: ['T0-M0', 'T1-M1', 'T2-M2', 'T3-M3', 'T4-M4', 'B2-Q2', 'B3-Q3'], panels: [['M1', 'B2', 'T1'], ['B1', 'M1', 'T1'], ['T3', 'Q3', 'B3'], ['B3', 'M3', 'T3']], explain: 1 },
+    { kind: 'obtuse', members: ['P1-T1', 'T0-P1', 'P4-T3', 'T4-P4', 'B1-P1', 'B4-P4'], panels: [['P4', 'B4', 'T3'], ['P1', 'B1', 'T1']], explain: 1 },
+  ];
+  const svg = svgEl('svg', { class: 'ws-bridge', viewBox: '0 0 1560 640', 'aria-hidden': 'true' });
+  const P = (p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+  const deck = Y(G.deckY);
+  const xL = X(G.left);
+  const xR = X(G.right);
+  // The canal: quays at both ends, three piers under B1, the centre and B4, the water between them.
+  const ground = svgEl('g', { class: 'ws-bridge__ground' });
+  const water = deck + 36;
+  const floor = deck + 66;
+  let wave = `M ${xL + 20} ${water}`;
+  for (let x = xL + 20; x < xR - 20; x += 40) wave += ` q 10 -7 20 0 t 20 0`;
+  ground.append(
+    svgEl('path', { class: 'ws-bridge__pool', d: `${wave} L ${xR - 20} ${floor} L ${xL + 20} ${floor} Z` }),
+    svgEl('path', { class: 'ws-bridge__water', d: wave }),
+    svgEl('path', { class: 'ws-bridge__bank', d: `M 36 ${deck + 12} L ${xL + 12} ${deck + 12} L ${xL + 28} ${floor + 4} L 36 ${floor + 4} Z` }),
+    svgEl('path', { class: 'ws-bridge__bank', d: `M 1524 ${deck + 12} L ${xR - 12} ${deck + 12} L ${xR - 28} ${floor + 4} L 1524 ${floor + 4} Z` }),
+  );
+  for (const n of ['B1', 'M2', 'B4']) {
+    const x = V(n)[0];
+    ground.appendChild(svgEl('rect', { class: 'ws-bridge__pier', x: (x - 18).toFixed(1), y: (deck + 12).toFixed(1), width: 36, height: (floor - deck - 12).toFixed(1), rx: 3 }));
+  }
+  ground.appendChild(svgEl('rect', { class: 'ws-bridge__slab', x: (xL - 8).toFixed(1), y: (deck + 2).toFixed(1), width: (xR - xL + 16).toFixed(1), height: 11, rx: 3 }));
+  const fills = svgEl('g', { class: 'ws-bridge__fills' });
+  const groups = STAGES.map((stage) => ({
+    ...stage,
+    els: stage.panels.map((names) => {
+      const el = svgEl('polygon', { class: `ws-bridge__panel ws-bridge__panel--${stage.kind}`, points: names.map((n) => P(V(n))).join(' ') });
+      fills.appendChild(el);
+      return el;
+    }),
+  }));
+  // Members cut at their joints: the joints on a-b in order from a.
+  const names = Object.keys(N);
+  function joints(a, b) {
+    const [ax, ay] = N[a];
+    const dx = N[b][0] - ax;
+    const dy = N[b][1] - ay;
+    const len2 = dx * dx + dy * dy;
+    return names
+      .map((n) => ({ n, t: ((N[n][0] - ax) * dx + (N[n][1] - ay) * dy) / len2, off: Math.abs((N[n][0] - ax) * dy - (N[n][1] - ay) * dx) / Math.sqrt(len2) }))
+      .filter((j) => j.t > -1e-6 && j.t < 1 + 1e-6 && j.off < 0.5)
+      .sort((p, q) => p.t - q.t)
+      .map((j) => j.n);
+  }
+  const members = svgEl('g', { class: 'ws-bridge__members' });
+  const pieces = new Map();
+  /** The pieces of a-b (made on first use), in drawing order. */
+  function piecesOf(a, b) {
+    const js = joints(a, b);
+    return js.slice(1).map((n, k) => {
+      const m = js[k];
+      const key = [m, n].sort().join('|');
+      if (!pieces.has(key)) {
+        const [p, q] = [V(m), V(n)];
+        const line = svgEl('line', { class: 'ws-bridge__member', x1: p[0].toFixed(1), y1: p[1].toFixed(1), x2: q[0].toFixed(1), y2: q[1].toFixed(1) });
+        const length = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        line.style.strokeDasharray = `${length} ${length}`;
+        line.style.strokeDashoffset = String(length);
+        line.style.opacity = '0';                    // until it is drawn (a round cap would show as a dot)
+        members.appendChild(line);
+        pieces.set(key, { line, length, ends: [m, n], drawn: false });
+      }
+      return pieces.get(key);
+    });
+  }
+  const memberIds = STAGES.flatMap((stage) => stage.members);
+  memberIds.forEach((id) => piecesOf(...id.split('-')));       // every piece exists from the start, undrawn
   const nodes = svgEl('g', { class: 'ws-bridge__nodes' });
-  for (const p of [...bottom, ...top, [left - panel / 2, deckY], [right + panel / 2, deckY]]) nodes.appendChild(svgEl('circle', { class: 'ws-bridge__node', cx: p[0].toFixed(1), cy: p[1].toFixed(1), r: 6 }));
-  svg.append(ground, fills, members, nodes);
+  const nodeEls = {};
+  for (const name of names) {
+    const [x, y] = V(name);
+    nodeEls[name] = svgEl('circle', { class: 'ws-bridge__node', cx: x.toFixed(1), cy: y.toFixed(1), r: 6 });
+    nodes.appendChild(nodeEls[name]);
+  }
+  const notes = svgEl('g', { class: 'ws-bridge__notes' });
+  svg.append(ground, fills, members, nodes, notes);
+  // Scaled about the stage's top-left so the plan's top sits at BRIDGE_PLAN.top (the truss's top chord is at y 31).
+  const view = { s: 1, tx: 0, ty: 0 };
+  function setView(k) {
+    Object.assign(view, { s: k, tx: 780 * (1 - k), ty: BRIDGE_PLAN.top - 31 * k });
+    svg.style.transformOrigin = '0 0';
+    svg.style.transform = `translate(${view.tx.toFixed(1)}px, ${view.ty.toFixed(1)}px) scale(${k})`;
+  }
+  setView(BRIDGE_PLAN.scale);
   overlayEl.appendChild(svg);
-  for (const m of memberList) { m.line.style.strokeDasharray = `${m.length} ${m.length}`; m.line.style.strokeDashoffset = String(m.length); }
+  const toOverlay = ([x, y]) => [view.tx + x * view.s, view.ty + y * view.s];
+
+  const wait = (ms) => new Promise((r) => setTimeout(r, reduced() ? 0 : ms));
+  const setNode = (name) => nodeEls[name].classList.add('is-set');
+  /** Pencils the pieces in, one after another (a piece already drawn is skipped); its joints are set as it starts. */
+  async function pencil(list, { audio, ms }) {
+    const todo = list.filter((p) => !p.drawn);
+    for (const p of todo) {
+      p.drawn = true;
+      p.line.style.opacity = '';
+      p.ends.forEach(setNode);
+      if (reduced()) { p.line.style.strokeDashoffset = '0'; continue; }
+      p.line.animate([{ strokeDashoffset: p.length }, { strokeDashoffset: 0 }], { duration: ms * 1.6, easing: 'ease-in-out', fill: 'forwards' });
+      audio?.play('pencil', { seconds: ms / 1000 });
+      await wait(ms);
+    }
+    await wait(todo.length ? ms * 1.6 : 0);
+    for (const p of todo) { p.line.style.strokeDasharray = ''; p.line.style.strokeDashoffset = ''; p.line.getAnimations?.().forEach((a) => a.cancel()); }
+    if ([...pieces.values()].every((p) => p.drawn)) svg.classList.add('is-drawn');
+  }
+  const panelPieces = (g) => g.panels.flatMap(([a, b, c]) => [...piecesOf(a, b), ...piecesOf(b, c), ...piecesOf(c, a)]);
+  const groupOf = (kind) => groups.find((g) => g.kind === kind);
+  /** Only this kind's panels take their colour (overlapping panels never mix); null clears them all. */
+  function focus(kind) {
+    groups.forEach((g) => g.els.forEach((el) => el.classList.toggle('is-lit', g.kind === kind)));
+    groupOf(kind)?.els.forEach((el) => playClassAnimation(el, 'is-flash', 600));
+  }
+  const explained = (g) => g.panels[g.explain].map(V);
+  const centroidOf = (pts) => pts.reduce((acc, p) => [acc[0] + p[0] / 3, acc[1] + p[1] / 3], [0, 0]);
+  const PX_PER_M = (G.equal * S) / 21;
+  const ANGLE_KINDS = ['acute', 'right', 'obtuse'];
   return {
     element: svg,
-    /** Draws the banks, then each member with the pen. */
-    async draw({ audio, perMemberMs = 170 } = {}) {
-      svg.classList.add('is-drawing');
-      for (const m of memberList) {
-        if (reduced()) { m.line.style.strokeDashoffset = '0'; continue; }
-        m.line.animate([{ strokeDashoffset: m.length }, { strokeDashoffset: 0 }], { duration: perMemberMs * 2, easing: 'ease-in-out', fill: 'forwards' });
-        audio?.play('pencil', { seconds: perMemberMs / 1000 });
-        await new Promise((r) => setTimeout(r, perMemberMs));
-      }
-      await new Promise((r) => setTimeout(r, reduced() ? 0 : perMemberMs * 2));
-      for (const m of memberList) { m.line.style.strokeDasharray = ''; m.line.style.strokeDashoffset = ''; m.line.getAnimations?.().forEach((a) => a.cancel()); }
-      svg.classList.remove('is-drawing');
-      svg.classList.add('is-drawn');
+    /** Draws the members stage by stage (the game's build order) with the pen. */
+    async draw({ audio, perMemberMs = 120 } = {}) {
+      for (const id of memberIds) await pencil(piecesOf(...id.split('-')), { audio, ms: perMemberMs });
     },
-    /** Lights the panels of one kind one after another ('equilateral' | 'right'). */
-    async lightPanels(kind, { gapMs = 140 } = {}) {
-      for (const p of panelEls.filter((q) => q.kind === kind)) {
-        p.el.classList.add('is-lit');
-        await new Promise((r) => setTimeout(r, reduced() ? 0 : gapMs));
-      }
+    /** One kind's own triangles pencilled in (sides another kind already drew are not drawn again). */
+    drawKind: (kind, { audio, ms = 100 } = {}) => pencil(panelPieces(groupOf(kind)), { audio, ms }),
+    /** The members no triangle owns (the verticals, the struts to the end posts): the frame is complete. */
+    drawRest: ({ audio, ms = 90 } = {}) => pencil([...pieces.values()], { audio, ms }),
+    focus,
+    /** Eases the plan to scale k about the top of the sheet. */
+    async setScale(k, { ms = 700 } = {}) {
+      svg.style.transition = reduced() || !ms ? 'none' : `transform ${ms}ms cubic-bezier(0.3, 0.9, 0.3, 1)`;
+      setView(k);
+      await wait(ms);
+      svg.style.transition = '';
+    },
+    /** The middle of the triangle a kind is explained on, on the overlay (where its card is made). */
+    pointOf: (kind) => toOverlay(centroidOf(explained(groupOf(kind)))),
+    /**
+     * The reason, written on the kind's triangle in the bridge: tick marks and lengths in metres, or the corner marks
+     * and degrees (the lesson's own figure style; the bridge's members are the triangle's sides). `reveal` shows the
+     * marks, then the values one by one; `fade` takes them away. One kind's notes at a time.
+     */
+    explain(kind) {
+      notes.replaceChildren();
+      const byAngles = ANGLE_KINDS.includes(kind);
+      const drawn = drawTriangleGroup(explained(groupOf(kind)), {
+        labels: byAngles ? 'angles' : 'sides', ticks: !byAngles, arcs: byAngles, square: true,
+        stroke: 7, labelSize: 30, radius: 46, pxPerCm: PX_PER_M, unit: 'm', className: `ws-bridge__note ws-bridge__note--${kind}`,
+      });
+      notes.appendChild(drawn.group);
+      const marks = [...drawn.group.querySelectorAll('.ws-figure__marks > *, .ws-figure__tick')];
+      const values = [...drawn.group.querySelectorAll('.ws-figure__label')];
+      [...marks, ...values].forEach((el) => el.classList.add('ws-note-part'));
+      return {
+        async reveal({ audio, gapMs = 240 } = {}) {
+          marks.forEach((el) => el.classList.add('is-shown'));
+          for (const el of values) {
+            if (!drawn.group.isConnected) return;
+            el.classList.add('is-shown');
+            audio?.play('bloop');
+            await wait(gapMs);
+          }
+        },
+        fade() {
+          if (!drawn.group.isConnected) return;
+          drawn.group.classList.add('is-fading');
+          setTimeout(() => drawn.group.remove(), reduced() ? 0 : 360);
+        },
+      };
     },
     remove: () => leave(svg, 400),
+  };
+}
+
+/* ---------- The recap: the cards collected in a row under the bridge plan ---------- */
+/**
+ * "Let's summarise what we learned": a row of six places across the sheet under the plan. Once a kind has been
+ * explained on the bridge, its card (figure and name plate) is made on that triangle and flies down into its place. A card
+ * can be lit (the one in focus; the others step back) and, once `tappable`, tapped to see its explanation again.
+ * Cards 232 x 224.
+ */
+export function createRecapBoard({ overlayEl, items, top = BRIDGE_PLAN.cardsTop, onTap = null }) {
+  const root = element('div', 'ws-recap');
+  const W = 232;
+  const H = 224;
+  const GAP = 16;
+  const left0 = Math.round((1560 - (items.length * W + (items.length - 1) * GAP)) / 2);
+  const box = (index) => ({ left: left0 + index * (W + GAP), top, width: W, height: H });
+  const cards = items.map((item, index) => {
+    const card = element('button', `ws-recap-card ws-recap-card--${item.tone}`);
+    card.type = 'button';
+    card.disabled = true;
+    card.dataset.kind = item.tone;
+    card.setAttribute('aria-label', `${item.name}. ${item.text}`);
+    // The figure and its name: the rule itself is said, and written on the bridge, so the card keeps the room for
+    // a big figure.
+    const figure = buildTriangleFigure(item.spec, {
+      width: W - 44, height: 144, pad: 2, labels: item.labels, ticks: item.labels === 'sides', arcs: item.labels === 'angles',
+      square: true, stroke: 4, labelSize: 19, radius: 24,
+    });
+    figure.svg.classList.add('ws-recap-card__figure');
+    const name = element('span', 'ws-tag ws-recap-card__name', `<i class="ws-recap-card__swatch"></i>${escapeHtml(item.name)}`);
+    card.append(figure.svg, name);
+    place(card, box(index));
+    card.hidden = true;
+    card.addEventListener('click', () => { if (!card.disabled) { squashCard(card); onTap?.(index); } });
+    root.appendChild(card);
+    return card;
+  });
+  const squashCard = (card) => playClassAnimation(card, 'is-tapped', 300);
+  overlayEl.appendChild(root);
+  return {
+    element: root,
+    cards,
+    /**
+     * Card i is made at `from` (overlay px, the middle of its triangle on the bridge) and flies in an arc down into
+     * its slot; resolves as it lands.
+     */
+    async collect(i, from) {
+      const card = cards[i];
+      const b = box(i);
+      card.hidden = false;
+      card.classList.add('is-collected');
+      if (reduced()) return;
+      const dx = from[0] - (b.left + W / 2);
+      const dy = from[1] - (b.top + H / 2);
+      const anim = card.animate([
+        { transform: `translate(${dx}px, ${dy}px) scale(0.2)`, opacity: 0 },
+        { transform: `translate(${dx}px, ${dy}px) scale(0.5)`, opacity: 1, offset: 0.2 },
+        { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 70}px) scale(0.8) rotate(-4deg)`, opacity: 1, offset: 0.6 },
+        { transform: 'none', opacity: 1 },
+      ], { duration: 760, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' });
+      await anim.finished.catch(() => {});
+      playClassAnimation(card, 'is-landed', 420);
+    },
+    /** Every card in its slot at once (the handoff entered on its own). */
+    collectAll() { cards.forEach((c) => { c.hidden = false; c.classList.add('is-collected'); }); },
+    /** Card i takes the focus (the others step back). */
+    light(i) {
+      root.classList.add('is-focused');
+      cards.forEach((c, k) => c.classList.toggle('is-lit', k === i));
+    },
+    unlight() { root.classList.remove('is-focused'); cards.forEach((c) => c.classList.remove('is-lit')); },
+    /** All six hop together, one after another. */
+    async hop() {
+      cards.forEach((c, k) => setTimeout(() => playClassAnimation(c, 'is-hop', 520), reduced() ? 0 : k * 90));
+      await new Promise((r) => setTimeout(r, reduced() ? 0 : cards.length * 90 + 520));
+    },
+    /** The row moves up to y `to` (the handoff makes room for its call to action). */
+    async moveTo(to, { ms = 700 } = {}) {
+      root.style.transition = reduced() || !ms ? 'none' : `transform ${ms}ms cubic-bezier(0.3, 0.9, 0.3, 1)`;
+      root.style.transform = `translateY(${to - top}px)`;
+      await new Promise((r) => setTimeout(r, reduced() ? 0 : ms));
+      root.style.transition = '';
+    },
+    /** Cards can be tapped to see their explanation again. */
+    setTappable(on) { root.classList.toggle('is-tappable', on); cards.forEach((c) => { c.disabled = !on; }); },
+    remove: () => leave(root, 400),
   };
 }
 

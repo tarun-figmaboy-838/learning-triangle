@@ -1059,5 +1059,65 @@
    "Triangle workshop"
   ],
   "seconds": 4.14
+ },
+ {
+  "id": "vo109",
+  "speaker": "builder",
+  "line": "I moved this vertex until two sides had the same length.",
+  "spoken": "I moved this vertex until two sides had the same length.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 3.89
+ },
+ {
+  "id": "vo110",
+  "speaker": "builder",
+  "line": "I moved this vertex until all three sides had the same length.",
+  "spoken": "I moved this vertex until all three sides had the same length.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 5.66
+ },
+ {
+  "id": "vo111",
+  "speaker": "builder",
+  "line": "Two equal sides make it isosceles.",
+  "spoken": "Two equal sides make it isosceles.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 3.39
+ },
+ {
+  "id": "vo112",
+  "speaker": "builder",
+  "line": "I moved this vertex until one corner became a square corner.",
+  "spoken": "I moved this vertex until one corner became a square corner.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 4.54
+ },
+ {
+  "id": "vo113",
+  "speaker": "builder",
+  "line": "I moved this vertex until one corner opened wider than 90°.",
+  "spoken": "I moved this vertex until one corner opened wider than 90 degrees.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 5.57
+ },
+ {
+  "id": "vo114",
+  "speaker": "builder",
+  "line": "One 90° angle makes it right-angled.",
+  "spoken": "One 90-degree angle makes it right-angled.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 3.64
  }
 ]

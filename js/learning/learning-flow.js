@@ -5,28 +5,45 @@
  * INTERACTING → CHECKING → FEEDBACK → REINFORCING → TRANSITIONING); the card's data-state gates pointer input,
  * so only one state ever accepts it and animations never fight a tap. Answers also carry a feedback state
  * (ready → interacting → validating → incorrect → retry … → correct | assisted → transitioning): a wrong answer
- * is spoken to, the third one is shown how, and a helped answer is recorded as helped.
+ * is spoken to, the third one is shown how (a drag: the second, and why it works), and a helped answer is
+ * recorded as helped.
  *
  * One triangle model: the live triangle keeps its corners from screen to screen; the camera frames it for each
  * screen (zooming in or out never changes a corner, a length or an angle). Only the learner's drag, or the help
- * after three tries, moves a corner.
+ * after two misses, moves a corner.
  */
 import { LEARNING_SCREENS, LEARNING_COPY, SHAPE_TAGS } from './learning-content.js';
 import { layoutFromSpec, goalMet, measure, snapVertex, solutionFor } from './triangle-model.js';
-import { placeSpec, fitScale } from './triangle-figure.js';
+import { fitRow } from './triangle-figure.js';
 import {
   createPillButton, createBadge, createPraise, createOptions, createTagDock,
-  createMultiGrid, createSortBoard, createLabelBoard, createBridgeDrawing, createGhostHand } from './workshop-widgets.js';
+  createMultiGrid, createSortBoard, createLabelBoard, createBridgeDrawing, createGhostHand, createRecapBoard, BRIDGE_PLAN } from './workshop-widgets.js';
 import { createSequenceScope, wait, isAbortError, prefersReducedMotion } from '../core/motion.js';
+import { burst, burstOn, rain, squash, createStreak } from './workshop-juice.js';
 
 const VIEW = Object.freeze({ width: 1560, height: 640 });
 /** Where each layout frames the shape (view px): room left for the name tag, the answers or the column. */
 const ROOM = Object.freeze({
-  center: { x: 330, y: 34, w: 900, h: 420 },
-  stack: { x: 330, y: 18, w: 900, h: 370 },
-  side: { x: 40, y: 26, w: 800, h: 560 },
+  // Nothing under the shape (drawing, counting, measuring): it takes the whole sheet, centred on the paper (which runs
+  // a little past the 640 stage).
+  open: { x: 150, y: 4, w: 1260, h: 636 },
+  // Big: the shape takes the board, leaving room under it only for its name tag / answers (user: "show diagram big").
+  center: { x: 150, y: 4, w: 1260, h: 520 },
+  // A drag: the shape takes the sheet down to the foot while it is worked on (nothing goes under it yet); solved, it
+  // eases up into \`center\` to leave the lane for its praise / name (the screen after frames it the same way).
+  drag: { x: 150, y: 4, w: 1260, h: 600 },
+  stack: { x: 150, y: 0, w: 1260, h: 510 },
+  side: { x: 24, y: 4, w: 900, h: 624 },
+  // The classic question layout: the shape centred on top; its kept answers (name plates) in a row under it, the
+  // answers to pick in a row under those (`classicDock`: with a row of kept answers, the shape leaves room for it).
+  classic: { x: 150, y: 0, w: 1260, h: 520 },
+  classicDock: { x: 150, y: 0, w: 1260, h: 440 },
 });
-const MAX_ZOOM = 1.35;
+const MAX_ZOOM = 1.6;
+/** The answers' lane at the foot of the paper (every question screen, and the CHECK / go buttons: one place). */
+const ANSWER_TOP = VIEW.height - 84;
+/** Kept answers (name plates) in a row over the answers' lane. */
+const PLATE_TOP = ANSWER_TOP - 78;
 const LABEL_MARGIN = 62;                   // world px kept round the shape for its lengths
 const WORLD_CENTRE = Object.freeze({ cx: 780, cy: 320 });
 const DRAG_BOUNDS = Object.freeze({ left: 70, top: 24, right: VIEW.width - 70, bottom: VIEW.height - 70 });
@@ -34,6 +51,9 @@ const COLUMN = Object.freeze({ left: 960, top: 96 });   // the answers / tags co
 const SIDE_ORDER = [0, 2, 1];              // left, right, bottom
 const CORNER_ORDER = [0, 2, 1];            // top, right, left: clockwise
 const FAIL_LIMIT = 3;                      // the third completed wrong try brings the help
+const DRAG_FAIL_LIMIT = 2;                 // a drag: the second miss brings the worked answer, shown and explained
+/** The word of a drag's explanation on which its reason lights up (the equal lengths, the corner). */
+const EXPLAIN_CUE = Object.freeze({ isosceles: 'same length', equilateral: 'same length', right: 'square corner', obtuse: 'wider' });
 /** A shape that meets each drag goal, if the help cannot find a nearby one (never expected). */
 const GOAL_FALLBACK = Object.freeze({
   isosceles: { sides: [5, 6, 5] }, equilateral: { sides: [5, 5, 5] },
@@ -70,6 +90,8 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
   let feedbackState = 'ready';
   let live = {};                             // widgets of the running screen, for the QA hooks
   let dock = null;                           // the answer tags that carry over L19 → L22
+  let plan = null;                           // the recap's bridge plan and its cards, kept by the handoff
+  let replays = 0;                           // a tapped card's explanation; a newer tap takes over
   const results = {};                        // per screen: { attempts, assisted, correct }
   const reduced = () => prefersReducedMotion();
   // While a debug jump is pending the signal stays aborted: scope.cancel() hands out a fresh signal at once, so a
@@ -117,9 +139,9 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
   }
   const pointAt = (selector) => (hand) => hand.point([...board.overlayEl.querySelectorAll(selector)].filter((el) => !el.disabled).map(overlayPoint));
 
-  async function clearOverlay({ keepDock = false } = {}) {
+  async function clearOverlay({ keepDock = false, keep = [] } = {}) {
     stopGhost();
-    const children = [...board.overlayEl.children].filter((child) => !(keepDock && dock && child === dock.element));
+    const children = [...board.overlayEl.children].filter((child) => !(keepDock && dock && child === dock.element) && !keep.includes(child));
     if (!keepDock && dock) dock = null;
     if (children.length) {
       if (!reduced()) {
@@ -132,9 +154,23 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
   }
 
   /* ---------- Framing: the camera, never the corners ---------- */
-  const roomOf = (screen) => ROOM[screen.layout] ?? ROOM.center;
+  const OPEN_KINDS = new Set(['draw', 'count', 'measureSides', 'measureAngles', 'compare90']);
+  const roomOf = (screen) => {
+    // L20 starts with a plate over its answers; CFU05 is big for its first question and makes room for the second.
+    if (screen.layout === 'classic' && screen.kind === 'classify' && screen.step === 'angles') return ROOM.classicDock;
+    return ROOM[screen.layout] ?? (OPEN_KINDS.has(screen.kind) ? ROOM.open : screen.kind === 'drag' ? ROOM.drag : ROOM.center);
+  };
+  /** The room of the screen after this one (a zoom into its triangle ends where that screen frames it). */
+  const nextRoom = (screen) => roomOf(LEARNING_SCREENS[LEARNING_SCREENS.indexOf(screen) + 1] ?? screen.next ?? {});
   function cameraFor(room, pts = canvas.points) {
     return canvas.cameraToFit(canvas.box(LABEL_MARGIN, pts), room, MAX_ZOOM);
+  }
+  /** A solved drag: the shape eases up into the \`center\` room, leaving the lane under it for what is said of it. */
+  async function makeRoomUnder() {
+    const to = cameraFor(ROOM.center);
+    const at = canvas.camera;
+    if (Math.abs(at.k - to.k) < 0.004 && Math.abs(at.tx - to.tx) < 1 && Math.abs(at.ty - to.ty) < 1) return;
+    await canvas.moveCamera(to, { duration: 700, signal: signal() });
   }
   /**
    * What the camera must keep in view: the triangle, and on a drag screen also the spot the guided corner has to
@@ -234,14 +270,41 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
     setState('TRANSITIONING');
   }
   /** A tag / praise centred under the live triangle (view px), clear of its lengths. */
-  function underTriangle(offset = 70) {
+  /** Clear of the bottom side's length at the camera's zoom (the lengths scale with it), plus a gap. */
+  const belowLabels = (gap = 34) => Math.round(66 * (canvas.camera?.k ?? 1) + gap);
+  function underTriangle(offset = belowLabels()) {
     const box = viewBox();
-    return { left: Math.round(box.cx), top: Math.round(Math.min(box.bottom + offset, VIEW.height - 64)), center: true };
+    return { left: Math.round(box.cx), top: Math.round(Math.min(box.bottom + offset, VIEW.height - 52)), center: true };
   }
   function nameTag(text, tone) {
     audio.play('stamp');
-    return createBadge({ overlayEl: board.overlayEl, text, tone, at: underTriangle() });
+    const badge = createBadge({ overlayEl: board.overlayEl, text, tone, at: underTriangle() });
+    setTimeout(() => { if (badge.element.isConnected) { burstOn(board.overlayEl, badge.element, { count: 14, spread: 120, colors: ['#ffc83d', '#ffffff', '#2d69ad'] }); audio.play('sparkle'); } }, reduced() ? 0 : 420);
+    return badge;
   }
+
+  /* ---------- Celebrations: on the spot, sized to the moment; a helped answer is never cheered ---------- */
+  const streak = createStreak();
+  /** A right answer the learner found: the chime climbs with the streak, confetti pops where it happened. */
+  function cheerAt(point, { big = false, sound = 'correct' } = {}) {
+    audio.play(sound, { pitch: streak.hit() });
+    audio.play('pop');
+    burst(board.overlayEl, point, big ? { count: 34, spread: 200 } : { count: 22, spread: 150 });
+  }
+  function cheerOn(el, options) {
+    if (!el?.isConnected) return;
+    squash(el);
+    cheerAt(overlayPoint(el), options);
+  }
+  /** A miss: the streak starts again (the "no" is played by the caller). */
+  const missed = () => streak.miss();
+  /** A checkpoint passed on the learner's own: a fanfare and a shower over the board, twinkling as it falls. */
+  function checkpointCheer() {
+    audio.play('fanfare');
+    rain(board.overlayEl);
+    setTimeout(() => audio.play('sparkle'), reduced() ? 0 : 600);
+  }
+  const optionEl = (options, text) => [...options.element.querySelectorAll('.ws-option')].find((b) => b.textContent.trim() === text);
   async function pulseLabelsInOrder(indices, gapMs = 600) {
     for (const i of indices) {
       canvas.pulseSide(i);
@@ -269,7 +332,7 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
     await pause(200);
     canvas.clearEmphasis();
   }
-  const FOOT = VIEW.height - 84;
+  const FOOT = ANSWER_TOP;
   async function continueButton({ text = LEARNING_COPY.continue, tone = 'continue', top = FOOT } = {}) {
     await pause(300);
     setState('WAITING_FOR_INPUT');
@@ -286,16 +349,27 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
   }
 
   /* ---------- Example rows (L03, recalls, T01): figures drawn side by side on the card ---------- */
-  const SLOTS = [300, 780, 1260];
-  function rowItems(specs, { labels = null, ticks = false, arcs = false, cy = 262, slotW = 420, slotH = 330 } = {}) {
-    const pad = labels ? 64 : 30;
-    const scale = Math.min(...specs.map((spec) => fitScale(spec, slotW, slotH, pad)));
-    return specs.map((spec, i) => ({
-      vertices: placeSpec(spec, { cx: SLOTS[i], cy, pxPerCm: scale }),
-      pxPerCm: scale, labels, ticks, arcs, square: true,
-      stroke: (7 * scale) / canvas.basePxPerCm,            // thin; at the zoom it matches the live triangle
-      labelSize: 26, radius: 40,
+  /**
+   * Three figures side by side, at one scale (so they compare), standing on one baseline, as big as the sheet lets
+   * them: the row (and whatever goes under it, `below`: the name plates, in one line) fills the paper's width or its
+   * height (stage y 0 to the foot margin; the paper runs to about 650), whichever is reached first.
+   */
+  const ROW_AREA = Object.freeze({ left: 36, right: VIEW.width - 36, top: 6, bottom: 628 });
+  function rowItems(specs, { labels = null, ticks = false, arcs = false, below = 0 } = {}) {
+    const look = { labels, arcs, square: true, labelSize: 26, radius: 40 };
+    const strokeAt = (s) => (10 * s) / canvas.basePxPerCm;   // at the zoom it matches the live triangle's 10 px line
+    const row = fitRow(specs, {
+      width: ROW_AREA.right - ROW_AREA.left, height: ROW_AREA.bottom - ROW_AREA.top - below, gap: 56,
+      maxScale: canvas.basePxPerCm * 1.2, stroke: strokeAt, ...look,
+    });
+    const y = ROW_AREA.top + (ROW_AREA.bottom - ROW_AREA.top - row.height - below) / 2;
+    const items = row.figures.map((f) => ({
+      vertices: f.vertices.map(([vx, vy]) => [vx + ROW_AREA.left, vy + y]),
+      cx: f.cx + ROW_AREA.left,
+      pxPerCm: row.scale, ticks, stroke: strokeAt(row.scale), ...look,
     }));
+    items.bottom = y + row.height;                         // under the lowest value: where the plates' line starts
+    return items;
   }
   /**
    * The camera move into figure `k` that ends exactly where the live triangle (`spec`, about to replace it) will
@@ -311,6 +385,7 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
     const c = [livePts[0][0] - r * figure.vertices[0][0], livePts[0][1] - r * figure.vertices[0][1]];
     const end = { k: target.k * r, tx: target.k * c[0] + target.tx, ty: target.k * c[1] + target.ty };
     canvas.focusFigure(k);
+    await pause(300);                                      // the others fade first, so nothing slides off the card
     audio.play('whoosh');
     await canvas.moveCamera(end, { duration, signal: signal() });
     canvas.setZoom(1);
@@ -320,10 +395,11 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
     canvas.clearFigures();
   }
 
-  /* ---------- Drags: attempts, feedback, help after three ---------- */
+  /* ---------- Drags: attempts, feedback, the worked answer after two ---------- */
   /**
-   * One drag task. A completed release that misses the goal counts as a try; the first two get "Not quite. Try
-   * again.", the third brings "Let me show you." and the help moves the corner. Returns { assisted, attempts }.
+   * One drag task. A completed release that misses the goal counts as a try; the first is spoken to (what to look
+   * at) and the way is shown again; the second brings "Let me show you.": the help moves the corner, then the drag
+   * screen explains why it works. Returns { assisted, attempts, index } (index: the corner that was moved).
    */
   async function dragTask(screen) {
     const goal = screen.goal;
@@ -350,13 +426,14 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
         canvas.setDrag({ enabled: false });
         setState('CHECKING');
         setFeedback('validating');
-        if (info.goalMet) return { assisted: false, attempts: failures + 1 };
+        if (info.goalMet) return { assisted: false, attempts: failures + 1, index: info.index };
         failures += 1;
         record(screen, { attempts: failures });
         setState('FEEDBACK');
         setFeedback('incorrect');
         audio.play('softNo');
-        if (failures >= FAIL_LIMIT) {
+        missed();
+        if (failures >= DRAG_FAIL_LIMIT) {
           clearTimeout(hintTimer);
           canvas.clearHint();
           stopGhost();
@@ -364,18 +441,18 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
           await say(LEARNING_COPY.feedback.assist, 'assist');
           const hand = createGhostHand({ hostEl: board.overlayEl });
           live.helpHand = hand;
-          const ok = await canvas.demonstrate(goal, hintVertex, { signal: signal(), onPoint: (p, phase) => hand.follow(p, phase) });
-          if (!ok || !goalMet(goal, canvas.measured)) {
+          // The hand keeps hold of the corner when it lets go: the explanation points at it ("I moved this vertex").
+          const moved = await canvas.demonstrate(goal, hintVertex, { signal: signal(), onPoint: (p, phase) => hand.follow(p, phase === 'end' ? 'move' : phase) });
+          if (moved < 0 || !goalMet(goal, canvas.measured)) {
             await canvas.morphTo(layoutFromSpec(GOAL_FALLBACK[goal], { ...WORLD_CENTRE, pxPerCm: canvas.pxPerCm }), { duration: 900, signal: signal() });
           }
-          await pause(500);
-          hand.remove();
-          return { assisted: true, attempts: failures };
+          return { assisted: true, attempts: failures, index: moved < 0 ? hintVertex : moved, hand };
         }
-        await say(LEARNING_COPY.feedback.retry, 'retry');
+        // What to look at, for this goal (lengths or angles), then the way to go is shown again.
+        await say(goal === 'right' || goal === 'obtuse' ? LEARNING_COPY.feedback.angles : LEARNING_COPY.feedback.lengths, 'retry');
         setFeedback('retry');
         if (screen.instruction ?? screen.narration) board.showText(lines(screen.instruction ?? screen.narration).at(-1));
-        if (failures === FAIL_LIMIT - 1) showHint();      // the second miss: the way to go is shown again
+        showHint();
       }
     } finally {
       clearTimeout(hintTimer);
@@ -422,6 +499,7 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
       setState('FEEDBACK');
       setFeedback('incorrect');
       audio.play('softNo');
+      missed();
       await options.markIncorrect(option);
       if (failures >= FAIL_LIMIT) {
         setFeedback('assisted');
@@ -483,7 +561,7 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
       await withSignal(drawing, signal());
       await withSignal(Promise.race([exploreSaid, spoken.finished]), signal());
       setState('DEMONSTRATING');
-      await zoomIntoFigure(0, screen.next.triangle, ROOM[screen.next.layout ?? 'center']);
+      await zoomIntoFigure(0, screen.next.triangle, nextRoom(screen));
       await withSignal(spoken.finished, signal());
       await settle('');
     },
@@ -507,7 +585,7 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
       await narrate(first, { focus: 'sides' });
       await withSignal(drawing, signal());
       await narrate(second, { focus: 'angles' });
-      await zoomIntoFigure(0, screen.next.triangle, ROOM[screen.next.layout ?? 'center']);
+      await zoomIntoFigure(0, screen.next.triangle, nextRoom(screen));
       await canvas.popQuestionMarks({ signal: signal() });
       await settle('');
     },
@@ -550,10 +628,9 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
 
     async question(screen) {
       const { question } = screen;
-      const box = viewBox();
       const options = createOptions({
         overlayEl: board.overlayEl, prompt: question.prompt, options: question.options, audio,
-        at: { top: Math.round(Math.min(VIEW.height - 92, box.bottom + 74)) }, layout: 'row',
+        at: { top: ANSWER_TOP }, layout: 'row',
         onSelect: (option) => live.resolveAnswer?.(option),
       });
       options.setEnabled(false);
@@ -565,8 +642,9 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
       setState('FEEDBACK');
       setFeedback(outcome.assisted ? 'assisted' : 'correct');
       record(screen, { attempts: outcome.attempts, assisted: outcome.assisted, correct: true });
-      audio.play('correct');
       options.markCorrect(question.correct);
+      if (outcome.assisted) audio.play('snapEqual');
+      else cheerOn(optionEl(options, question.correct));
       await say(question.right ?? LEARNING_COPY.feedback.correct, 'correct');
       await reinforce(question.reinforce);
       await settle('');
@@ -617,24 +695,45 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
       setState('FEEDBACK');
       setFeedback(outcome.assisted ? 'assisted' : 'correct');
       record(screen, { attempts: outcome.attempts, assisted: outcome.assisted, correct: true });
-      canvas.sparkleVertices();
-      audio.play(outcome.assisted ? 'snapEqual' : 'correct');
-      await showGoal(screen.goal);
       const success = screen.success ?? {};
+      const checkpoint = screen.id.startsWith('CFU');
       let line;
       if (outcome.assisted) {
-        // Helped: the result is named, never praised.
+        // The worked answer: the hand still holds the corner it moved while the why is said; the parts that make
+        // it work light up on their words (the equal lengths, the 90° / obtuse corner). Named, never praised.
+        audio.play('snapEqual');
+        const explain = lines(screen.assisted?.explain ?? []);
+        if (explain.length) {
+          // On the voice's words: "this vertex" sparkles the corner; "same length" / "square corner" / "wider"
+          // lights the parts that make it work.
+          let lit = Promise.resolve();
+          await narrate(explain[0], { tone: 'assist', cues: [
+            { phrase: 'this vertex', run: () => { canvas.sparkleVertex(outcome.index); audio.play('bloop'); } },
+            { phrase: EXPLAIN_CUE[screen.goal], run: () => { lit = showGoal(screen.goal, 520).catch(() => {}); } },
+          ] });
+          outcome.hand?.remove();
+          await lit;
+          for (const more of explain.slice(1)) await narrate(more, { tone: 'assist' });
+        } else {
+          outcome.hand?.remove();
+          await showGoal(screen.goal);
+        }
+        await makeRoomUnder();
         if (success.badge) live.badge = nameTag(success.badge, success.tone);
         line = screen.assisted?.narration ?? LEARNING_COPY.feedback.correct;
         await narrate(line, { tone: 'correct' });
       } else {
+        // Found on their own: confetti pops at the corner they moved, then the reason lights up.
+        canvas.sparkleVertices();
+        cheerAt(canvas.vertexView(outcome.index ?? 0), { big: checkpoint });
+        if (checkpoint) checkpointCheer();
+        await Promise.all([showGoal(screen.goal), makeRoomUnder()]);
         if (success.praise) { audio.play('chime'); live.praise = createPraise({ overlayEl: board.overlayEl, text: success.praise, at: underTriangle() }); }
         line = success.narration;
         await narrate(line, { tone: 'correct', cues: success.badge ? [{ phrase: success.name ?? success.badge.toLowerCase(), run: () => { live.badge ??= nameTag(success.badge, success.tone); } }] : null });
         if (success.badge) live.badge ??= nameTag(success.badge, success.tone);
       }
-      if (screen.id.startsWith('CFU')) await continueButton();      // a checkpoint moves on at the learner's tap
-      else await settle(line);
+      await settle(line);
       canvas.clearEmphasis();
     },
 
@@ -642,18 +741,18 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
     async recall(screen) {
       setState('DEMONSTRATING');
       const bySides = screen.by === 'sides';
-      const items = rowItems(screen.figures.map((f) => f.spec), bySides ? { labels: 'sides', ticks: true } : { labels: 'angles', arcs: true });
+      const items = rowItems(screen.figures.map((f) => f.spec), bySides ? { labels: 'sides', ticks: true, below: 70 } : { labels: 'angles', arcs: true, below: 70 });
       await canvas.showFigures(items, { draw: true, signal: signal(), gapMs: 120 });
       const tags = [];
+      // The plates go in one line, under the lowest of the figures (their bases are level; a length under a base or an
+      // angle in a corner sets how far under).
       const nameFigure = (k) => {
         if (tags[k]) return;
         const f = screen.figures[k];
-        const pts = canvas.figures[k].vertices.map((p) => canvas.toView(p));
-        const bottom = Math.max(...pts.map((p) => p[1]));
         canvas.figures[k].group.classList.add('is-named');
         canvas.figures.forEach((g, i) => g.group.classList.toggle('is-receding', i !== k && !tags[i]));
         audio.play('stamp');
-        tags[k] = createBadge({ overlayEl: board.overlayEl, text: f.name, tone: f.tone, at: { left: SLOTS[k], top: Math.round(Math.min(VIEW.height - 64, bottom + (bySides ? 58 : 34))), center: true } });
+        tags[k] = createBadge({ overlayEl: board.overlayEl, text: f.name, tone: f.tone, at: { left: Math.round(items[k].cx), top: Math.round(items.bottom + 18), center: true } });
       };
       await narrate(screen.narration, { cues: screen.figures.map((f, k) => ({ phrase: f.cue, run: () => nameFigure(k) })) });
       screen.figures.forEach((_, k) => nameFigure(k));
@@ -676,7 +775,17 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
         onDrop: (cardId, binId) => {
           const card = screen.cards.find((c) => c.id === cardId);
           const ok = card?.answer === binId;
-          if (!ok) {
+          if (ok) {
+            // The card lands in its bin: a pop of confetti on the bin, the chime a step higher each time in a row.
+            setTimeout(() => {
+              const tray = board.overlayEl.querySelector(`.ws-tray[data-bin="${binId}"]`);
+              if (!tray) return;
+              audio.play('chime', { pitch: streak.hit() });
+              audio.play('pop');
+              burstOn(board.overlayEl, tray, { count: 16, spread: 130 });
+            }, reduced() ? 0 : 380);
+          } else {
+            missed();
             failures += 1;
             misses.set(cardId, (misses.get(cardId) ?? 0) + 1);
             record(screen, { attempts: failures });
@@ -687,6 +796,8 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
         onAllSorted: () => resolveDone(),
       });
       live.sorter = sorter;
+      // The deal: a soft card-flick per card as each lands (ws-deal, 120 ms apart).
+      screen.cards.forEach((_, i) => setTimeout(() => audio.play('pop', { pitch: 2 ** ((2 * i) / 12) }), reduced() ? 0 : 380 + i * 120));
       async function onMiss(card) {
         if (busy) return;
         busy = true;
@@ -725,12 +836,11 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
       const assisted = results[screen.id]?.assisted ?? false;
       setFeedback(assisted ? 'assisted' : 'correct');
       record(screen, { correct: true });
-      audio.play('correct');
-      await pause(500);
+      await pause(450);
+      if (assisted) audio.play('correct');
+      else checkpointCheer();
       await narrate(screen.success, { tone: 'correct' });
-      // The trays fill the foot of the board (sortLayout: top 404, 190 tall), so Continue takes the emptied bench
-      // above them instead of covering a tray's name.
-      await continueButton({ top: 300 });
+      await settle(screen.success);
     },
 
     /** CFU03: pick every acute-angled triangle; CHECK; wrong or missing picks are spoken to; help after three. */
@@ -761,6 +871,7 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
         setState('FEEDBACK');
         setFeedback('incorrect');
         audio.play('softNo');
+        missed();
         await grid.shakeWrong(screen.correct);
         if (failures >= FAIL_LIMIT) {
           setFeedback('assisted');
@@ -784,12 +895,19 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
       setState('FEEDBACK');
       setFeedback(assisted ? 'assisted' : 'correct');
       record(screen, { attempts: failures + (assisted ? 0 : 1), assisted, correct: true });
-      audio.play('correct');
       grid.markResult(screen.correct);
+      if (assisted) audio.play('correct');
+      else {
+        // Each right card twinkles in turn, then the checkpoint's shower.
+        const picks = screen.correct.map((id) => board.overlayEl.querySelector(`.ws-pick[data-card="${id}"]`)).filter(Boolean);
+        picks.forEach((el, n) => setTimeout(() => { audio.play('pop'); burstOn(board.overlayEl, el, { count: 16, spread: 140 }); }, reduced() ? 0 : n * 160));
+        audio.play('correct', { pitch: streak.hit() });
+        setTimeout(checkpointCheer, reduced() ? 0 : 300 + picks.length * 160);
+      }
       await check.remove();
       live.check = null;
       await narrate(screen.success, { tone: 'correct' });
-      await continueButton();
+      await settle(screen.success);
     },
 
     /**
@@ -797,7 +915,7 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
      * as a tag (the others leave); the angles are revealed for the angle question, asked below the first tag.
      */
     async classify(screen) {
-      ensureDock(screen);
+      await ensureDock(screen);
       if (screen.narration) await narrate(screen.narration);
       const questions = screen.questions ?? [screen.question];
       const tags = screen.tags ?? [];
@@ -805,11 +923,22 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
       let assisted = false;
       for (const [q, question] of questions.entries()) {
         const angleStep = (screen.step === 'angles') || Boolean(question.reveal);
+        if (q > 0 && screen.layout === 'classic') {
+          // The first answer is kept: the shape eases smaller, then its plate glides up over the answers' lane.
+          await canvas.moveCamera(cameraFor(ROOM.classicDock), { duration: 950, signal: signal() });
+          await dock.moveTo({ left: Math.round(viewBox().cx), top: PLATE_TOP }, { row: true, ms: 620 });
+        }
         if (angleStep) await revealAngles();
-        const top = COLUMN.top + dock.tags.length * 84 + (dock.tags.length ? 30 : 0);
+        let at = { left: COLUMN.left, top: COLUMN.top + dock.tags.length * 84 + (dock.tags.length ? 30 : 0) };
+        let layout = 'column';
+        if (screen.layout === 'classic') {
+          // The answers' lane at the foot; the plates' row (if any) over it.
+          at = { top: ANSWER_TOP };
+          layout = 'row';
+        }
         const options = createOptions({
           overlayEl: board.overlayEl, prompt: question.prompt, options: question.options, audio,
-          at: { left: COLUMN.left, top }, layout: 'column',
+          at, layout,
           onSelect: (option) => live.resolveAnswer?.(option),
         });
         options.setEnabled(false);
@@ -823,8 +952,9 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
         attempts += outcome.attempts;
         assisted ||= outcome.assisted;
         record(screen, { attempts, assisted, correct: q === questions.length - 1 });
-        audio.play('correct');
         options.markCorrect(question.correct);
+        if (outcome.assisted) audio.play('snapEqual');
+        else cheerOn(optionEl(options, question.correct));
         await pause(380);
         const tone = tags[q]?.tone ?? TAG_TONE[question.correct];
         const tag = await options.keepAsTag(question.correct, { tone });
@@ -838,10 +968,11 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
         const cues = [];
         if (screen.success.cues?.sides) cues.push({ phrase: screen.success.cues.sides, run: () => { canvas.emphasiseSides([0, 1, 2]); dock.pulse(0); } });
         if (screen.success.cues?.angles) cues.push({ phrase: screen.success.cues.angles, run: () => { canvas.clearEmphasis(); if (m.obtuseAt >= 0) canvas.emphasiseAngles([m.obtuseAt]); else if (m.rightAt >= 0) canvas.emphasiseAngles([m.rightAt]); dock.pulse(1); } });
+        if (screen.id.startsWith('CFU') && !assisted) checkpointCheer();
         await narrate(screen.success.narration, { tone: 'correct', cues });
         await pause(300);
         canvas.clearEmphasis();
-        await continueButton();
+        await settle(screen.success.narration);
       } else {
         await settle('');
       }
@@ -849,9 +980,9 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
 
     /** L21 / L22: the two tags move under the triangle; each lights its side or its angle on its word. */
     async dualTags(screen) {
-      ensureDock(screen);
+      await ensureDock(screen);
       const box = viewBox();
-      await dock.moveTo({ left: Math.round(box.cx), top: Math.round(Math.min(VIEW.height - 70, box.bottom + 70)) }, { row: true });
+      await dock.moveTo({ left: Math.round(box.cx), top: Math.round(Math.min(VIEW.height - 58, box.bottom + belowLabels())) }, { row: true });
       const m = canvas.measured;
       await narrate(screen.narration, { focus: screen.focus, cues: [
         { phrase: screen.cues.sides, run: () => { canvas.clearEmphasis(); canvas.emphasiseSides(equalSideIndices()); equalSideIndices().forEach((i) => canvas.pulseSideLabel(i)); dock.pulse(0); audio.play('bloop'); } },
@@ -873,7 +1004,16 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
       const done = new Promise((resolve) => { resolveDone = resolve; });
       const boardEl = createLabelBoard({
         overlayEl: board.overlayEl, shapes: screen.shapes, tags: screen.tags, audio,
-        onPlace: (tagId, shapeId, ok) => { if (!ok) { failures += 1; record(screen, { attempts: failures }); onMiss(); } },
+        onPlace: (tagId, shapeId, ok) => {
+          if (ok) {
+            setTimeout(() => {
+              const tag = board.overlayEl.querySelector(`.ws-label-card[data-shape="${shapeId}"] .ws-tag[data-tag="${tagId}"]`);
+              audio.play('chime', { pitch: streak.hit() });
+              audio.play('pop');
+              if (tag) burstOn(board.overlayEl, tag, { count: 14, spread: 120 });
+            }, reduced() ? 0 : 420);
+          } else { missed(); failures += 1; record(screen, { attempts: failures }); onMiss(); }
+        },
         onComplete: () => resolveDone(),
       });
       live.labels = boardEl;
@@ -915,40 +1055,149 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
       setState('FEEDBACK');
       setFeedback(assisted ? 'assisted' : 'correct');
       record(screen, { correct: true });
-      audio.play('correct');
-      if (!assisted && screen.success.praise) {
-        audio.play('chime');
-        live.praise = createPraise({ overlayEl: board.overlayEl, text: screen.success.praise, at: { left: VIEW.width / 2, top: 420, center: true } });
+      if (assisted) audio.play('correct');
+      else {
+        checkpointCheer();
+        if (screen.success.praise) live.praise = createPraise({ overlayEl: board.overlayEl, text: screen.success.praise, at: { left: VIEW.width / 2, top: 420, center: true } });
       }
       await narrate(screen.success.narration, { tone: 'correct' });
-      await continueButton();
+      await settle(screen.success.narration);
     },
 
-    /** The handoff: a truss bridge is drawn on the blueprint from the lesson's triangles; then to the game. */
+    /**
+     * What we learned, built into the bridge plan, kind by kind: on the spoken name the bridge's triangles of that
+     * kind are pencilled in; on the rule they light in its colour and the reason is written on one of them, where it
+     * stands in the bridge (its lengths in metres, or its angles). Once said, the kind's card is made on that triangle
+     * and flies down into its slot in the row. On the closing line the rest of the frame is drawn and on "both" the
+     * row hops. Plan and cards stay for the handoff, where the cards can be tapped to see an explanation again.
+     */
+    async recap(screen) {
+      setState('DEMONSTRATING');
+      const view = recapView(screen.items);
+      plan = view;
+      await narrate(screen.narration);
+      for (const [i, item] of screen.items.entries()) {
+        let building = Promise.resolve();
+        const note = view.bridge.explain(item.tone);
+        await narrate(`${item.name}. ${item.text}`, { cues: [
+          { phrase: item.name, run: () => { building = view.bridge.drawKind(item.tone, { audio }); } },
+          { phrase: item.text.split(' ')[0], run: () => {
+            building = building.then(() => {
+              view.bridge.focus(item.tone);
+              return note.reveal({ audio });
+            });
+          } },
+        ] });
+        await withSignal(building, signal());
+        await pause(450);
+        // Collected: the card is made on the triangle and flies down into its slot.
+        note.fade();
+        audio.play('whoosh');
+        await withSignal(view.recap.collect(i, view.bridge.pointOf(item.tone)), signal());
+        audio.play('pop');
+        audio.play('chime', { pitch: 2 ** ((2 * i) / 12) });
+        burstOn(board.overlayEl, view.recap.cards[i], { count: 12, spread: 110 });
+        await pause(200);
+      }
+      view.bridge.focus(null);
+      await narrate(screen.closing, { cues: [
+        { phrase: 'classified', run: () => { view.bridge.drawRest({ audio }); } },
+        { phrase: 'both', run: () => { view.recap.hop(); audio.play('sparkle'); } },
+      ] });
+      await settle(screen.closing);                  // plan and cards stay until the next screen clears the board
+    },
+
+    /**
+     * The handoff, over the recap's plan and cards: the frame is completed, every kind lights in turn on the bridge
+     * with its card, then "Build the bridge". While it waits the cards can be tapped to see an explanation again.
+     */
     async handoff(screen) {
       setState('DEMONSTRATING');
       const [first, second] = lines(screen.narration);
-      const bridge = createBridgeDrawing({ overlayEl: board.overlayEl });
-      live.bridge = bridge;
-      const drawing = bridge.draw({ audio });
+      let view = plan;
+      plan = null;
+      let drawing;
+      if (view?.bridge.element.isConnected) {
+        view.bridge.focus(null);
+        view.recap.unlight();
+        drawing = view.bridge.drawRest({ audio, ms: 60 });      // a recap left early: its frame is completed first
+        // Room for the call to action: the plan eases a little smaller and the cards move up under it.
+        view.bridge.setScale(BRIDGE_PLAN.roomy.scale);
+        view.recap.moveTo(BRIDGE_PLAN.roomy.cardsTop);
+      } else {
+        view = recapView(LEARNING_SCREENS.find((s) => s.kind === 'recap').items);
+        view.recap.collectAll();
+        view.bridge.setScale(BRIDGE_PLAN.roomy.scale, { ms: 0 });
+        view.recap.moveTo(BRIDGE_PLAN.roomy.cardsTop, { ms: 0 });
+        drawing = view.bridge.draw({ audio, perMemberMs: 60 });
+      }
       await narrate(first, { focus: 'triangle frames' });
       await withSignal(drawing, signal());
-      audio.play('bloop');
-      await withSignal(bridge.lightPanels('equilateral'), signal());
-      audio.play('bloop');
-      await withSignal(bridge.lightPanels('right'), signal());
-      await pause(300);
-      fx?.confetti?.(40);
-      audio.play('celebration');
-      await narrate(second);
+      // Every kind the lesson taught is in it: each lights in its colour with its card, a pop a step higher.
+      for (const [i, item] of view.items.entries()) {
+        view.bridge.focus(item.tone);
+        view.recap.light(i);
+        audio.play('pop');
+        audio.play('chime', { pitch: 2 ** ((2 * i) / 12) });
+        burst(board.overlayEl, view.bridge.pointOf(item.tone), { count: 10, spread: 80 });
+        await pause(560);
+      }
+      view.bridge.focus(null);
+      view.recap.unlight();
+      await pause(250);
+      await narrate(second, { cues: [{ phrase: 'build', run: () => { audio.play('celebration'); rain(board.overlayEl, { fadeBy: 520 }); } }] });
       record(screen, { correct: true });
-      await continueButton({ text: screen.cta, tone: 'go' });
+      view.recap.setTappable(true);
+      await continueButton({ text: screen.cta, tone: 'go', top: FOOT });
+      view.recap.setTappable(false);
+      replays += 1;
     },
   };
 
+  /** The recap's plan and its row of cards (a tapped card says its kind again on the bridge). */
+  function recapView(items) {
+    const bridge = createBridgeDrawing({ overlayEl: board.overlayEl });
+    const view = { bridge, items, recap: null };
+    view.recap = createRecapBoard({ overlayEl: board.overlayEl, items, onTap: (i) => replayKind(view, i) });
+    live.bridge = bridge;
+    live.recap = view.recap;
+    return view;
+  }
+  /** A collected card tapped: its kind lights on the bridge, the reason is written on its triangle and said again. */
+  async function replayKind(view, i) {
+    const mine = ++replays;
+    const item = view.items[i];
+    const back = board.narrationText;
+    audio.play('uiTap');
+    view.recap.light(i);
+    view.bridge.focus(item.tone);
+    const note = view.bridge.explain(item.tone);
+    const line = board.narrate(`${item.name}. ${item.text}`, { cues: [{ phrase: item.text.split(' ')[0], run: () => { note.reveal({ audio }); } }] });
+    await line.finished.catch(() => {});
+    await wait(reduced() ? 0 : 1400);
+    if (mine !== replays) return;
+    note.fade();
+    view.recap.unlight();
+    view.bridge.focus(null);
+    board.showText(back);
+  }
+
   /** The tags of L19 → L22: kept across the screens; a debug jump into the middle makes the ones already answered. */
-  function ensureDock(screen) {
-    if (!dock) dock = createTagDock({ overlayEl: board.overlayEl, at: { left: COLUMN.left, top: COLUMN.top } });
+  /** The classic layout's row of kept answers: centred under the shape, clear of its lengths. */
+  /** A one-question screen keeps its answer where it was picked (the answers' lane); with a second question to come
+   * (or asked) the plates take the row over the lane. */
+  function classicDockTop(screen) {
+    return roomOf(screen) === ROOM.classicDock ? PLATE_TOP : ANSWER_TOP;
+  }
+  async function ensureDock(screen) {
+    if (!dock) {
+      const classic = screen.layout === 'classic';
+      dock = createTagDock({ overlayEl: board.overlayEl, at: classic ? { left: Math.round(viewBox().cx), top: classicDockTop(screen) } : { left: COLUMN.left, top: COLUMN.top } });
+      if (classic) dock.element.classList.add('ws-dock--row');
+    } else if (screen.layout === 'classic') {
+      // L19's plate rises from the answers' lane to the plates' row as the shape makes room (L20): eased, never a jump.
+      await dock.moveTo({ left: Math.round(viewBox().cx), top: classicDockTop(screen) }, { row: true, ms: dock.tags.length ? 620 : 0 });
+    }
     live.dock = dock;
     const need = screen.kind === 'dualTags' ? screen.tags : screen.step === 'angles' ? [LEARNING_SCREENS.find((s) => s.id === 'L19').question.correct] : [];
     need.forEach((tag, i) => {
@@ -976,7 +1225,10 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
     gameState.update({ learningScreen: screen.id });
     board.cancelCues();
     const keepDock = Boolean(dock) && (screen.kind === 'dualTags' || (screen.kind === 'classify' && screen.step === 'angles'));
-    await clearOverlay({ keepDock });
+    const keepPlan = screen.kind === 'handoff' && Boolean(plan?.bridge.element.isConnected);
+    if (!keepPlan) plan = null;
+    replays += 1;
+    await clearOverlay({ keepDock, keep: keepPlan ? [plan.bridge.element, plan.recap.element] : [] });
     board.clearNarration();
     board.narrationEl.hidden = true;
     setFeedback('ready');

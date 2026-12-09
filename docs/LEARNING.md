@@ -14,11 +14,15 @@ Title: the bridge site (two truss spans on grounded banks, the middle panel miss
 → Hook (game scene, unchanged): the crane lifts a frame, it does not fit and drops into the canal;
        "We must identify them! But to do that we need to learn about triangles first." "Let's explore triangles!"
 → The scene settles on the site's worktable (assets/images/workshop/worktable.webp) and a blueprint unrolls on it.
-→ 33 screens (js/learning/learning-content.js), no NEXT buttons: a teaching screen moves on once its line has been
-  read, an interaction moves on at success, checkpoints wait for CONTINUE. The geometry moves on the spoken word
-  (cues in learning-flow.js, timed by the narration's word times).
-→ Handoff: a truss bridge is drawn on the blueprint from the lesson's triangles (equilateral panels, right-angled
-  end panels light up); "Build the bridge" rolls the blueprint up and lifts it away, the bridge site comes back,
+→ 33 screens (js/learning/learning-content.js), no NEXT or CONTINUE buttons: a teaching screen moves on once its
+  line has been read, an interaction moves on at success, a checkpoint celebrates (fanfare + confetti) and moves
+  on. The geometry moves on the spoken word (cues in learning-flow.js, timed by the narration's word times).
+  A drag task's 2nd miss shows the answer (the hand moves the corner) and explains it.
+→ Recap: the game's camelback bridge as a plan at the top of the blueprint, a card per kind across the sheet under
+  it. Kind by kind: the card springs in, its plate stamps in on the spoken name while that kind's triangles are
+  pencilled onto the plan, and on the rule the card comes forward while the same triangles light in its colour.
+→ Handoff: that plan grows to fill the sheet and every kind lights in turn with its plate in the row under it;
+  "Build the bridge" rolls the blueprint up and lifts it away, the bridge site comes back,
   the operator says "You're ready!" and the game continues (the standalone build offers a replay).
 ```
 
@@ -52,13 +56,14 @@ nothing moves on by itself; Back replays the previous screen from its start (js/
 | R02 | recall | acute-angled, right-angled, obtuse-angled side by side |
 | CFU03 | multi | which are acute-angled? values inside the corners, thin lines; CHECK; CONTINUE |
 | CFU04 | drag | "Drag any vertex to make this a right-angled triangle." |
-| L19 | classify | a fresh triangle on the left, answers on the right; by its sides; the chosen answer stays as a tag |
-| L20 | classify | its angles appear; by its angles, asked below the first tag |
+| L19 | classify | classic layout: a fresh triangle centred, answers under it; by its sides; the chosen answer stays as a tag |
+| L20 | classify | its angles appear; by its angles; the tags sit in a row under the triangle |
 | L21 | dualTags | the two tags move under the triangle: "both isosceles and right-angled" |
 | L22 | dualTags | "classified by both its sides and its angles" |
-| CFU05 | classify | sides, then angles, two tags; CONTINUE |
+| CFU05 | classify | classic layout; sides, then angles, two tags |
 | CFU06 | label | two triangles, four tags, one by sides and one by angles on each |
-| SUMMARY | handoff | the truss bridge drawn from triangles, then "Build the bridge" |
+| RECAP | recap | the six kinds one by one, each built into the bridge plan above the cards |
+| SUMMARY | handoff | the recap's bridge plan grows to full size, every kind lights, then "Build the bridge" |
 
 ## Feedback and help
 
@@ -91,6 +96,28 @@ changes a corner, a length or an angle. Pointer input is mapped through the came
 card's view mapped back into the world. The tape and the protractor are drawn in world px, so they read the
 true values. `tests/learning-model.test.js` checks every triangle, answer key, row and tag in the content map
 under JavaScriptCore; the play-through checks that kept triangles keep their corners.
+
+## Layout: the sheet is filled, the lanes never move
+
+The stage is 1560 × 640; the paper runs to about y 650, and every screen reaches down to about 24 px from its
+foot (no empty band under the content). The camera frames the live triangle in a room (`ROOM` in
+learning-flow.js) that leaves exactly the lane its screen needs:
+
+- open (draw, count, measure): the whole sheet.
+- drag: the sheet down to the foot while the corner is dragged; once solved, the shape eases up (700 ms) into
+  `center`, leaving the lane under it for its praise / name (the screen after frames it the same way: no move).
+- center / stack: the shape over one lane for its name tag or answers.
+- classic (L19, CFU05) and classicDock (L20): answers always in the lane at the foot (`ANSWER_TOP`, the same
+  on every question screen); kept answers in the plates' row over it (`PLATE_TOP`). L19's plate stays where it
+  was picked; on L20 the shape shrinks, then the plate glides up to its row.
+- rows (L03, R01, R02, T01): three figures at one scale (their lengths compare), every base on one line, as
+  big as the sheet's width or height allows (`fitRow` in triangle-figure.js fits what each figure really draws,
+  values included); the plates in one line under them.
+- boards (sort, multi-select, label, recap): sized to the sheet in workshop-widgets.js.
+
+Angle values sit on their corner's bisector at the point where the whole text box keeps the same gap from the
+arc or square in every corner (`insideLabelPoint`), so a value never touches its arc in one corner and floats in
+another.
 
 ## Modules
 

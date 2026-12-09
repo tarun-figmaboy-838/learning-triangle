@@ -94,4 +94,10 @@ export const VO_LINES = {
   "Let me show you.": { id: "vo107", file: "vo107.m4a", ogg: "vo107.ogg", seconds: 1.26, speaker: "builder" },
   "That's correct! These two have only acute angles.": { id: "vo096", file: "vo096.m4a", ogg: "vo096.ogg", seconds: 4.43, speaker: "builder" },
   "The plan is ready. Now let's build the bridge!": { id: "vo108", file: "vo108.m4a", ogg: "vo108.ogg", seconds: 4.14, speaker: "builder" },
+  "I moved this vertex until two sides had the same length.": { id: "vo109", file: "vo109.m4a", ogg: "vo109.ogg", seconds: 3.89, speaker: "builder" },
+  "I moved this vertex until all three sides had the same length.": { id: "vo110", file: "vo110.m4a", ogg: "vo110.ogg", seconds: 5.66, speaker: "builder" },
+  "Two equal sides make it isosceles.": { id: "vo111", file: "vo111.m4a", ogg: "vo111.ogg", seconds: 3.39, speaker: "builder" },
+  "I moved this vertex until one corner became a square corner.": { id: "vo112", file: "vo112.m4a", ogg: "vo112.ogg", seconds: 4.54, speaker: "builder" },
+  "I moved this vertex until one corner opened wider than 90°.": { id: "vo113", file: "vo113.m4a", ogg: "vo113.ogg", seconds: 5.57, speaker: "builder" },
+  "One 90° angle makes it right-angled.": { id: "vo114", file: "vo114.m4a", ogg: "vo114.ogg", seconds: 3.64, speaker: "builder" },
 };
