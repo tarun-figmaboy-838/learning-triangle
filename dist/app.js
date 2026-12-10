@@ -20,19 +20,19 @@ __define('js/data/layout.js', function () {
 const STAGE = Object.freeze({ width: 1920, height: 1080, centerX: 960, centerY: 540 });
 const CRANE = 'assets/images/crane/';
 const CRANE_RIG = Object.freeze({
-tower: Object.freeze({ mastSrc: `${CRANE}tower-mast.webp`, baseSrc: `${CRANE}tower-base.webp` }),
-jibTile: Object.freeze({ src: `${CRANE}jib-tile.webp` }),
-jibTip: Object.freeze({ src: `${CRANE}jib-tip.webp` }),
-trolley: Object.freeze({ src: `${CRANE}trolley.webp`, width: 200, height: 98.4, top: -0.8 }),
-cabin: Object.freeze({ src: `${CRANE}cabin-seatless.webp`, frontSrc: `${CRANE}cabin-front.webp`, left: -12.1, top: 94, width: 300, height: 273 }),
+tower: Object.freeze({ mastSrc: `${CRANE}tower-mast-v2.webp`, baseSrc: `${CRANE}tower-base-v2.webp` }),
+jibTile: Object.freeze({ src: `${CRANE}jib-tile-v2.webp` }),
+jibTip: Object.freeze({ src: `${CRANE}jib-tip-v2.webp` }),
+trolley: Object.freeze({ src: `${CRANE}trolley-v2.webp`, width: 200, height: 98.4, top: -0.8 }),
+cabin: Object.freeze({ src: `${CRANE}cabin-seatless.webp`, frontSrc: `${CRANE}cabin-front-v2.webp`, left: -12.1, top: 94, width: 300, height: 273 }),
 cabinMount: Object.freeze({ left: 132, top: 92, width: 38, height: 42 }),
 cabWindow: Object.freeze({ left: 23, top: 165.4, width: 170.7, height: 170.7 }),
 cabBeacon: Object.freeze({ left: -6.3, top: 63.5, size: 90 }),
 claw: Object.freeze({
 states: Object.freeze([
-Object.freeze({ id: 'open', src: `${CRANE}claw-open.webp`, width: 169, height: 198 }),
-Object.freeze({ id: 'half', src: `${CRANE}claw-half.webp`, width: 126, height: 198 }),
-Object.freeze({ id: 'closed', src: `${CRANE}claw-closed.webp`, width: 92, height: 198 }),
+Object.freeze({ id: 'open', src: `${CRANE}claw-open-v2.webp`, width: 169, height: 198 }),
+Object.freeze({ id: 'half', src: `${CRANE}claw-half-v2.webp`, width: 126, height: 198 }),
+Object.freeze({ id: 'closed', src: `${CRANE}claw-closed-v2.webp`, width: 92, height: 198 }),
 ]),
 }),
 });
@@ -48,7 +48,7 @@ hoistSpeed: 460,
 gripOffsetY: 176,
 });
 const PLATFORM_LAYOUT = Object.freeze({
-src: 'assets/images/bridge/yard-platform.webp',
+src: 'assets/images/bridge/yard-platform-v2.webp',
 deckLeft: 483,
 deckRight: 1437,
 baseY: 950,
@@ -65,12 +65,12 @@ const DECK_LAYOUT = Object.freeze({
 x1: 224, x2: 1696,
 scale: 0.37,
 art: Object.freeze({ top: 316, stand: 370, beamBottom: 478 }),
-left: Object.freeze({ src: 'assets/images/bridge/deck-tile.webp', width: 224, height: 162 }),
-tile: Object.freeze({ src: 'assets/images/bridge/deck-tile.webp', width: 224, height: 162 }),
-right: Object.freeze({ src: 'assets/images/bridge/deck-tile.webp', width: 224, height: 162 }),
+left: Object.freeze({ src: 'assets/images/bridge/deck-tile-v2.webp', width: 224, height: 162 }),
+tile: Object.freeze({ src: 'assets/images/bridge/deck-tile-v2.webp', width: 224, height: 162 }),
+right: Object.freeze({ src: 'assets/images/bridge/deck-tile-v2.webp', width: 224, height: 162 }),
 });
 const PIER_LAYOUT = Object.freeze({
-src: 'assets/images/bridge/pier.webp', srcFront: 'assets/images/bridge/pier-front.webp', artWidth: 276, artHeight: 450,
+src: 'assets/images/bridge/pier-v2.webp', srcFront: 'assets/images/bridge/pier-front.webp', artWidth: 276, artHeight: 450,
 xs: Object.freeze([345, 960, 1575]), width: 92, topY: 712,
 waterY: 761,
 });
@@ -3094,8 +3094,8 @@ const ART = 'assets/images/frame/';
 const PAD = 24;
 const BEAM_WIDTH = 16;
 const PLATE_RADIUS = 13;
-const BEAM = Object.freeze({ l: `${ART}beam-l.webp`, m: `${ART}beam-m.webp`, r: `${ART}beam-r.webp`, h: 158, capL: 128, capR: 128, tile: 128, boltAt: 80, scale: 1.25 });
-const JOINT = Object.freeze({ src: `${ART}joint.webp`, width: 268, height: 235, plate: 240 });
+const BEAM = Object.freeze({ l: `${ART}beam-l-v2.webp`, m: `${ART}beam-m-v2.webp`, r: `${ART}beam-r-v2.webp`, h: 158, capL: 128, capR: 128, tile: 128, boltAt: 80, scale: 1.25 });
+const JOINT = Object.freeze({ src: `${ART}joint-v2.webp`, width: 268, height: 235, plate: 240 });
 let patternSeq = 0;
 const FRAME_IMAGES = [BEAM.l, BEAM.m, BEAM.r, JOINT.src];
 function svgElement(name, attributes = {}) {
@@ -3774,8 +3774,8 @@ __define('js/screens/title-screen.js', function () {
 const { wait, prefersReducedMotion } = __require('js/core/motion.js');
 const { burst } = __require('js/learning/workshop-juice.js');
 const TITLE = 'Bridge Builder';
-const LOGO = 'assets/images/ui/title-logo.webp';
-const TITLE_IMAGES = ['assets/images/background/title-site.webp', LOGO, 'assets/images/ui/play-button.webp', ...['wrench', 'radio', 'builder'].map((who) => `assets/images/crew/title/${who}.webp`)];
+const LOGO = 'assets/images/ui/title-logo-v2.webp';
+const TITLE_IMAGES = ['assets/images/background/title-site.webp', LOGO, 'assets/images/ui/play-button-v2.webp', ...['wrench', 'radio', 'builder'].map((who) => `assets/images/crew/title/${who}.webp`)];
 const CREW_DIR = 'assets/images/crew/title/';
 const CAST = [
 { who: 'wrench', feet: [95, 880], width: 118, aspect: 2.124, foot: 0.479 },
@@ -6197,7 +6197,7 @@ __define('js/learning/workshop-widgets.js', function () {
 const { buildTriangleFigure, drawTriangleGroup, CARD_ARC_RADIUS } = __require('js/learning/triangle-figure.js');
 const { svgEl } = __require('js/learning/triangle-draw.js');
 const { playClassAnimation, prefersReducedMotion } = __require('js/core/motion.js');
-const WIDGET_IMAGES = ['btn-uiPrimary', 'btn-uiNav', 'btn-uiSuccess', 'btn-uiDanger', 'card-frame', 'sort-bin', 'tape-case']
+const WIDGET_IMAGES = ['btn-uiPrimary', 'btn-uiNav', 'btn-uiSuccess', 'btn-uiDanger', 'card-frame-v2', 'sort-bin', 'tape-case']
 .map((name) => `assets/images/workshop/${name}.webp`);
 const escapeHtml = (value) => String(value).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const reduced = () => prefersReducedMotion();
@@ -8614,8 +8614,8 @@ CRANE_RIG.tower.baseSrc,
 CRANE_RIG.jibTile.src,
 CRANE_RIG.jibTip.src,
 CRANE_RIG.trolley.src,
-'assets/images/crane/jib-underside.webp',
-'assets/images/crane/cable-tile.webp',
+'assets/images/crane/jib-underside-v2.webp',
+'assets/images/crane/cable-tile-v2.webp',
 ...CRANE_RIG.claw.states.map((state) => state.src),
 ...BUILDER_FRAME_SOURCES,
 ...TITLE_IMAGES,

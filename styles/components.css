@@ -84,7 +84,7 @@
 /* Play: a glossy gold button in a bolted navy steel ring (Figma AI, the logo's style), at the foot of the screen. */
 .start-button {
   position: absolute; left: 960px; top: 932px; width: 220px; height: 231px; padding: 0; translate: -50% -50%;   /* centred by `translate`, so every scale (hover, breathe, press) is about its own centre */
-  border: 0; border-radius: 0; cursor: pointer; background: url("../assets/images/ui/play-button.webp") center / 100% 100% no-repeat;
+  border: 0; border-radius: 0; cursor: pointer; background: url("../assets/images/ui/play-button-v2.webp") center / 100% 100% no-repeat;
   filter: drop-shadow(0 16px 20px rgba(12, 32, 60, 0.38));
   transition: transform var(--t-micro) var(--ease-out);
 }
@@ -96,8 +96,8 @@
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.62) 47%, rgba(255, 255, 255, 0.18) 53%, transparent 60%) no-repeat;
   background-size: 300% 100%; background-position: 85% 0;
-  -webkit-mask: url("../assets/images/ui/play-button.webp") center / 100% 100% no-repeat;
-  mask: url("../assets/images/ui/play-button.webp") center / 100% 100% no-repeat;
+  -webkit-mask: url("../assets/images/ui/play-button-v2.webp") center / 100% 100% no-repeat;
+  mask: url("../assets/images/ui/play-button-v2.webp") center / 100% 100% no-repeat;
   animation: play-shine 3.6s ease-in-out 1.2s infinite;
 }
 /* Pressed: a squash, a spring past full size and a bright flash, then it steps aside for the push in. */

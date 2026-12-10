@@ -12,9 +12,9 @@ const PLATE_RADIUS = 13;
 
 /** Beam art in art px: slice height, end widths, the repeating tile's width; boltAt is how far the girder runs
  *  past its corner (hidden under the plate). */
-const BEAM = Object.freeze({ l: `${ART}beam-l.webp`, m: `${ART}beam-m.webp`, r: `${ART}beam-r.webp`, h: 158, capL: 128, capR: 128, tile: 128, boltAt: 80, scale: 1.25 });
+const BEAM = Object.freeze({ l: `${ART}beam-l-v2.webp`, m: `${ART}beam-m-v2.webp`, r: `${ART}beam-r-v2.webp`, h: 158, capL: 128, capR: 128, tile: 128, boltAt: 80, scale: 1.25 });
 /** The plate art is 240 × 207 inside a 14 px clear margin (268 × 235), so its outline is never cut. */
-const JOINT = Object.freeze({ src: `${ART}joint.webp`, width: 268, height: 235, plate: 240 });
+const JOINT = Object.freeze({ src: `${ART}joint-v2.webp`, width: 268, height: 235, plate: 240 });
 let patternSeq = 0;
 
 export const FRAME_IMAGES = [BEAM.l, BEAM.m, BEAM.r, JOINT.src];

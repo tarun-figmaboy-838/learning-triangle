@@ -2,8 +2,8 @@ import { wait, prefersReducedMotion } from '../core/motion.js';
 import { burst } from '../learning/workshop-juice.js';
 
 const TITLE = 'Bridge Builder';
-const LOGO = 'assets/images/ui/title-logo.webp';   // Figma AI game logo: chunky gold letters, navy outline, on a navy truss girder
-export const TITLE_IMAGES = ['assets/images/background/title-site.webp', LOGO, 'assets/images/ui/play-button.webp', ...['wrench', 'radio', 'builder'].map((who) => `assets/images/crew/title/${who}.webp`)];
+const LOGO = 'assets/images/ui/title-logo-v2.webp';   // Figma AI game logo: chunky gold letters, navy outline, on a navy truss girder
+export const TITLE_IMAGES = ['assets/images/background/title-site.webp', LOGO, 'assets/images/ui/play-button-v2.webp', ...['wrench', 'radio', 'builder'].map((who) => `assets/images/crew/title/${who}.webp`)];
 
 /**
  * The start screen: the bridge site (Figma AI art in the game's look: a city canal under construction, navy truss
