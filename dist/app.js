@@ -4098,10 +4098,7 @@ el.remove();
 },
 };
 }
-function castSources(cast) {
-return Object.values(cast).flatMap((member) => Object.values(member.sheets));
-}
-return { createSpriteActor, castSources };
+return { createSpriteActor };
 });
 __define('js/gameplay/site-crew.js', function () {
 const { createSpriteActor } = __require('js/core/sprite-actor.js');
