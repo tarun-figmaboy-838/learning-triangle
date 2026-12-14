@@ -8030,7 +8030,7 @@ onSelect: (option) => live.resolveAnswer?.(option),
 options.setEnabled(false);
 live.options = options;
 await narrate(question.prompt);
-ghostGuide(pointAt('.ws-option'), { firstMs: 7000 });
+ghostGuide(pointAt('.ws-option'), { firstMs: 5000 });
 const outcome = await answerLoop(screen, question, options);
 stopGhost();
 setState('FEEDBACK');
@@ -8239,7 +8239,7 @@ await narrate(screen.narration);
 setState('INTERACTING');
 setFeedback('interacting');
 grid.setEnabled(true);
-ghostGuide(pointAt('.ws-pick'), { firstMs: 7000 });
+ghostGuide(pointAt('.ws-pick'), { firstMs: 5000 });
 let failures = 0;
 let assisted = false;
 for (;;) {
@@ -8316,7 +8316,7 @@ onSelect: (option) => live.resolveAnswer?.(option),
 options.setEnabled(false);
 live.options = options;
 await narrate(question.prompt);
-ghostGuide(pointAt('.ws-option'), { firstMs: 7000 });
+ghostGuide(pointAt('.ws-option'), { firstMs: 5000 });
 const outcome = await answerLoop(screen, question, options);
 stopGhost();
 setState('FEEDBACK');

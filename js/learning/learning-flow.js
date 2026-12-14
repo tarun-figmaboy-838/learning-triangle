@@ -731,7 +731,7 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
       options.setEnabled(false);
       live.options = options;
       await narrate(question.prompt);
-      ghostGuide(pointAt('.ws-option'), { firstMs: 7000 });
+      ghostGuide(pointAt('.ws-option'), { firstMs: 5000 });
       const outcome = await answerLoop(screen, question, options);
       stopGhost();
       setState('FEEDBACK');
@@ -961,7 +961,7 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
       setState('INTERACTING');
       setFeedback('interacting');
       grid.setEnabled(true);
-      ghostGuide(pointAt('.ws-pick'), { firstMs: 7000 });
+      ghostGuide(pointAt('.ws-pick'), { firstMs: 5000 });
       let failures = 0;
       let assisted = false;
       for (;;) {
@@ -1044,7 +1044,7 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
         options.setEnabled(false);
         live.options = options;
         await narrate(question.prompt);
-        ghostGuide(pointAt('.ws-option'), { firstMs: 7000 });
+        ghostGuide(pointAt('.ws-option'), { firstMs: 5000 });
         const outcome = await answerLoop(screen, question, options);
         stopGhost();
         setState('FEEDBACK');
