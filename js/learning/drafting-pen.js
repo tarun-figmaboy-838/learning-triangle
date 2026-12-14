@@ -53,7 +53,7 @@ export function createDraftingPen(parent, { reduced = () => false, avoid = () =>
     if (!box || !m) return TILT;
     const tipY = m.b * x + m.d * y + m.f;
     const length = LENGTH * scale * Math.hypot(m.a, m.b);
-    const room = tipY - (box.bottom + 12 + 18 * scale * Math.hypot(m.a, m.b) + 12);   // + its 18 px lift as it hides, + its width
+    const room = tipY - (box.bottom + 24);                // clear of the plate, with the pencil's width
     const cos = Math.min(Math.cos((TILT * Math.PI) / 180), Math.max(Math.cos((FLATTEST * Math.PI) / 180), room / Math.max(1, length)));
     return (Math.acos(cos) * 180) / Math.PI;
   }

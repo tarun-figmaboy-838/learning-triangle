@@ -5254,7 +5254,7 @@ const m = parent.getScreenCTM?.();
 if (!box || !m) return TILT;
 const tipY = m.b * x + m.d * y + m.f;
 const length = LENGTH * scale * Math.hypot(m.a, m.b);
-const room = tipY - (box.bottom + 12 + 18 * scale * Math.hypot(m.a, m.b) + 12);
+const room = tipY - (box.bottom + 24);
 const cos = Math.min(Math.cos((TILT * Math.PI) / 180), Math.max(Math.cos((FLATTEST * Math.PI) / 180), room / Math.max(1, length)));
 return (Math.acos(cos) * 180) / Math.PI;
 }

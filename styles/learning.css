@@ -246,7 +246,7 @@
    off as it hides (ease-in); its lead is moved by the script, by transform only. */
 .ws-pen { pointer-events: none; opacity: 0; transition: opacity 160ms ease-in; }
 .ws-pen.is-on { opacity: 1; transition: opacity 140ms ease-out; }
-.ws-pen__lift { transform: translate(14px, -18px); transition: transform 180ms ease-in; }
+.ws-pen__lift { transform: translate(14px, 10px); transition: transform 180ms ease-in; }   /* it lifts away down-right, never up into the narration plate */
 .ws-pen.is-on .ws-pen__lift { transform: none; transition: transform 220ms cubic-bezier(0.2, 0.8, 0.3, 1); }
 /* Corners: a paper bolt-plate with a navy rim and an amber pin. A draggable corner breathes; the one to drag pulses. */
 .ws-vertex__hit { fill: transparent; pointer-events: all; }
