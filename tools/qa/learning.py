@@ -10,7 +10,7 @@ Opens the game, presses Play, watches the opening (I01, I02) and the crew's hudd
   the labelling board: a wrong triangle first; the handoff: the call to action into the game.
 Checks the one-geometry rule (a kept triangle never changes between screens; the camera may), the attempt
 records, overlapping UI and design rules at every screenshot, resizes mid-lesson, and fails on any console error.
-After the lesson: no Learn again, the D key does nothing for a learner, and a reload carries on at the saved screen.
+After the lesson: no Learn again, the D key does nothing for a learner, and a reload starts from the beginning.
 Screenshots go to test-results/learning/.
 """
 import json
@@ -179,11 +179,12 @@ DESIGN_JS = """
   const lum = (c) => { const m = c.match(/[\\d.]+/g); if (!m) return 1; const [r, g, b] = m.slice(0, 3).map((v) => { v = +v / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   // The blueprint is blue paper with white lines (styles/learning.css --bp-paper); picture cards are cream drafting
-  // cards (rgb 251 244 226) with dark ink; the sort bins' names sit on a navy plate.
+  // cards (rgb 251 244 226) with dark ink; the sort bins' names sit on a navy plate; the narration box is a cream plate
+  // (its darker foot, rgb 245 233 207, the worst case).
   // Name plates are brass (the kind plate's mid tone, #ffcf4f).
-  const PAPER = 'rgb(29, 90, 165)', LIGHT = 'rgb(251, 244, 226)', NAVY = 'rgb(35, 63, 84)', GOLD = 'rgb(240, 170, 40)', TAG = 'rgb(250, 242, 222)', BRASS = 'rgb(255, 207, 79)';
+  const PLATE = 'rgb(245, 233, 207)', PAPER = 'rgb(29, 90, 165)', LIGHT = 'rgb(251, 244, 226)', NAVY = 'rgb(35, 63, 84)', GOLD = 'rgb(240, 170, 40)', TAG = 'rgb(250, 242, 222)', BRASS = 'rgb(255, 207, 79)';
   const textChecks = [
-    ['.ws-narration__text .w', NAVY], ['.ws-option:not(.is-selected):not(.is-correct):not(.is-incorrect)', GOLD], ['.ws-badge', BRASS], ['.ws-tag:not(.ws-tag--loose)', BRASS],
+    ['.ws-narration__text .w', PLATE], ['.ws-option:not(.is-selected):not(.is-correct):not(.is-incorrect)', GOLD], ['.ws-badge', BRASS], ['.ws-tag:not(.ws-tag--loose)', BRASS],
     ['.ws-tray__label', NAVY], ['.ws-tri .ws-side-label__text', PAPER], ['.ws-tri .ws-angle__label', PAPER], ['.ws-pick .ws-figure__label', LIGHT], ['.ws-recap-card .ws-figure__label', LIGHT], ['.ws-sort-card .ws-figure__label', LIGHT], ['.ws-label-card .ws-figure__label', LIGHT], ['.ws-example .ws-figure__label', PAPER],
   ];
   for (const [sel, bg] of textChecks) card.querySelectorAll(sel).forEach((el) => {
@@ -630,7 +631,7 @@ def play(lesson):
             lesson.shot("back-to-game")
             check(page.evaluate("!document.querySelector('.learning-replay') && ![...document.querySelectorAll('button')].some((b) => /learn again/i.test(b.textContent))", await_promise=False), "L-02: no Learn again after the lesson")
             saved = page.evaluate(f"localStorage.getItem('{PROGRESS_KEY}')", await_promise=False)
-            check(saved is None or json.loads(saved) == {"stage": "crane", "task": 0}, f"L-02: the lesson is done in the saved place ({saved})")
+            check(saved is None, f"nothing is saved on the device ({saved})")
             check(page.evaluate("!document.querySelector('.workshop') && !document.querySelector('.learning-backdrop')", await_promise=False), "the blueprint and the worktable are gone once the scene resumes")
             check(page.evaluate("!!document.querySelector('#crane .builder:not([hidden])')", await_promise=False), "the beaver is back in the cab")
             after_lesson(lesson)
@@ -654,7 +655,7 @@ def after_lesson(lesson):
     page.pump(0.3)
     back = page.evaluate(mute, await_promise=False)
     check(before == "false" and toggled == "true" and back == "false", f"mute: the sound button mutes and unmutes ({before} -> {toggled} -> {back})")
-    # Carrying on after a reload (L-02): a learner on L08 reloads and presses Play; the lesson opens on L08, no opening.
+    # A review link opens L08; then a reload, which must start from the beginning.
     jump = GAME_URL + ("&" if "?" in GAME_URL else "?") + "start=learning&lesson=L08"
     open_at(page, jump)
     page.click_selector(".start-button")
@@ -666,16 +667,15 @@ def after_lesson(lesson):
     check(page.evaluate("!document.querySelector('.ws-debug')", await_promise=False), "A-06: the D key opens no review panel without ?debug=1")
     # The stage never scrolls inside its frame (L-05): nothing is clipped at the top.
     check(page.evaluate("document.getElementById('stage').scrollTop === 0 && document.scrollingElement.scrollTop === 0", await_promise=False), "L-05: the stage is not scrolled")
+    # A reload starts from the beginning: nothing is saved, and Play opens with the operator's opening.
     saved = page.evaluate(f"localStorage.getItem('{PROGRESS_KEY}')", await_promise=False)
-    check(saved and json.loads(saved) == {"stage": "lesson", "lesson": "L08"}, f"the screen the learner is on is saved ({saved})")
+    check(saved is None, f"no place is saved on the device ({saved})")
     open_at(page, GAME_URL)
     page.click_selector(".start-button")
-    page.wait_for("!!document.querySelector('.workshop.is-up')", timeout=40, label="the blueprint after the reload")
-    bubble = page.evaluate("document.querySelector('.speech-bubble__text .visually-hidden')?.textContent || ''", await_promise=False)
-    lesson.wait(lambda s: s["id"] is not None, 30, "the lesson after the reload")
-    check(lesson.state()["id"] == "L08" and "bridge to build" not in bubble, f"L-02: after a reload Play carries on at L08, not the opening ({lesson.state()['id']})")
+    page.wait_for("(document.querySelector('.speech-bubble__text .visually-hidden')?.textContent || '').includes('bridge to build')", timeout=40, label="the opening after the reload")
+    check(not page.evaluate("!!document.querySelector('.workshop.is-up')", await_promise=False), "after a reload Play starts from the beginning: the opening, not the lesson screen")
     page.pump(0.8)
-    lesson.shot("resumed-L08")
+    lesson.shot("reload-starts-over")
 
 
 def open_at(page, url):

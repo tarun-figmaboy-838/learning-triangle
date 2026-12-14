@@ -14,7 +14,7 @@ Double-click `index.html` (it loads one built script, so it runs from disk), or 
 serve the folder on http://localhost:8787.
 
 Play → the opening (I01, I02 at the site) → the crew's huddle at the plan table → the blueprint unrolls → the lesson (33 screens; it moves on by itself) →
-"Great work!". The place is saved: after a reload, Play continues from the screen you were on.
+"Great work!". Nothing is saved between visits: a reload starts from the beginning.
 
 URL options: `?lesson=L07` starts at that screen · `?debug=1` shows the screen list (the D key toggles it, only then) with
 Back / Next · `?qa=1` exposes `window.__learning` · `?vo=0` silences narration · `?vorate=2` speeds it up ·

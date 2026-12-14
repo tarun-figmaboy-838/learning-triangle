@@ -16,13 +16,12 @@ import { playCrewHuddle } from '../learning/crew-huddle.js';
  * out over it; the scene carries on (`learningNext`: the crane's how-to-play in the game). One lesson, the same in
  * the game and on its own (bug sheet L-02).
  *
- * `progress` (js/learning/progress-store.js) keeps the screen the learner is on, so a reload carries on there; the
- * screen opens on a saved screen when given one (`enter({ lesson })`), straight on the table.
+ * A review link can open it on one screen (`enter({ lesson })`), straight on the table; a reload starts from the top.
  *
  * URL options: ?lesson=L07 begins at that screen; ?qa=1 exposes window.__learning for the play-through;
  * ?debug=1 or ?dev=1 adds the review panel (the D key shows and hides it then; never without one of them).
  */
-export function createLearningScreen({ els, audio, voice, camera, triangles, feedback, builder, fx, gameState, screenManager, progress = null, learningNext = 'how-to-play' }) {
+export function createLearningScreen({ els, audio, voice, camera, triangles, feedback, builder, fx, gameState, screenManager, learningNext = 'how-to-play' }) {
   const scope = createSequenceScope();
   const params = new URLSearchParams(location.search);
   const startLesson = params.get('lesson');
@@ -97,7 +96,6 @@ export function createLearningScreen({ els, audio, voice, camera, triangles, fee
       board.ready();
       await board.rise({ signal });
       flow = createLearningFlow({ board, canvas, audio, fx, gameState, qa, manual: debug });
-      flow.onChange(() => { if (flow?.current) progress?.save({ stage: 'lesson', lesson: flow.current.id }); });
       if (debug) {
         debugPanel = createDebugPanel({ hostEl: els.hud, flow });
         // The review aid only: the D key shows / hides the screen list with Back and Next.
@@ -111,8 +109,7 @@ export function createLearningScreen({ els, audio, voice, camera, triangles, fee
       }
       const completed = await flow.run(lessonStart);
       if (!completed) return;
-      // "Build the bridge": the lesson is done; a reload now goes on to the crane.
-      progress?.save({ stage: 'crane', task: 0 });
+      // "Build the bridge": the lesson is done.
       audio.setMusicMode?.('site');
       await leaveWorkshop(signal);
       builder.cheer();

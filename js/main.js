@@ -27,7 +27,6 @@ import { createBuilderCharacter, BUILDER_FRAME_SOURCES } from './gameplay/builde
 import { createTitleScreen, titleArt, titleImages } from './screens/title-screen.js';
 import { createSiteCrew, CREW_IMAGES } from './gameplay/site-crew.js';
 import { createIntroScreen } from './screens/intro-screen.js';
-import { createProgressStore } from './learning/progress-store.js';
 import { createLearningScreen } from './screens/learning-screen.js';
 import { createLearningEndScreen } from './screens/learning-end-screen.js';
 import { BOARD } from './learning/workshop-board.js';
@@ -229,16 +228,12 @@ async function boot() {
 
   // ?lesson=L07 skips the opening (straight onto that screen); with ?dev=1, &start=intro / end open that screen after Play.
   const devStart = PARAMS.get('lesson') ? 'learning' : DEV_MODE && ['intro', 'end'].includes(PARAMS.get('start')) ? PARAMS.get('start') : null;
-  const progress = createProgressStore({ lessonIds: LEARNING_SCREENS.map((screen) => screen.id) });
-  /** Where Play goes: a review jump; else the saved place (the lesson screen, or the end once it was done); else the opening. */
-  const afterTitle = () => {
-    if (devStart) return { name: devStart };
-    const saved = progress.load();
-    if (saved?.stage === 'lesson') return { name: 'learning', payload: { lesson: saved.lesson } };
-    if (saved?.stage === 'crane') return { name: 'end' };
-    return { name: 'intro' };
-  };
-  const context = { els, gameState, audio, voice, camera, fx, claw, crane, triangles, bridge, feedback, builder, crew, screenManager, progress, startScreen: afterTitle, learningNext: 'end', titleArtSrc: titleArt(avif), whenSiteReady };
+  // Every visit and every reload starts from the beginning (the title, the opening, the huddle). Places that earlier
+  // builds saved on the device are cleared once, so nothing is resumed from them.
+  try { localStorage.removeItem('bridge-builder.progress.v1'); } catch { /* storage locked: nothing was saved */ }
+  /** Where Play goes: a review jump, else the opening. */
+  const afterTitle = () => (devStart ? { name: devStart } : { name: 'intro' });
+  const context = { els, gameState, audio, voice, camera, fx, claw, crane, triangles, bridge, feedback, builder, crew, screenManager, startScreen: afterTitle, learningNext: 'end', titleArtSrc: titleArt(avif), whenSiteReady };
   screenManager.register('title', createTitleScreen(context));
   const intro = createIntroScreen(context);
   screenManager.register('intro', { ...intro, async enter(payload) { await crewImages; return intro.enter(payload); } });

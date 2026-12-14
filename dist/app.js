@@ -4407,52 +4407,6 @@ await feedback.hideBubble();
 }
 return { createIntroScreen };
 });
-__define('js/learning/progress-store.js', function () {
-const KEY = 'bridge-builder.progress.v1';
-function safeStorage() {
-try {
-const storage = globalThis.localStorage;
-const probe = `${KEY}.probe`;
-storage.setItem(probe, '1');
-storage.removeItem(probe);
-return storage;
-} catch {
-return null;
-}
-}
-function readProgress(value, { lessonIds = [], taskCount = Infinity } = {}) {
-if (!value || typeof value !== 'object') return null;
-if (value.stage === 'lesson' && lessonIds.includes(value.lesson)) return { stage: 'lesson', lesson: value.lesson };
-if (value.stage === 'crane' && Number.isInteger(value.task) && value.task >= 0 && value.task < taskCount) return { stage: 'crane', task: value.task };
-return null;
-}
-function createProgressStore({ lessonIds = [], taskCount = Infinity, storage = safeStorage() } = {}) {
-let last = null;
-return {
-load() {
-if (!storage) return null;
-try {
-return readProgress(JSON.parse(storage.getItem(KEY) ?? 'null'), { lessonIds, taskCount });
-} catch {
-return null;
-}
-},
-save(place) {
-const checked = readProgress(place, { lessonIds, taskCount });
-if (!storage || !checked) return;
-const text = JSON.stringify(checked);
-if (text === last) return;
-last = text;
-try { storage.setItem(KEY, text); } catch { }
-},
-clear() {
-last = null;
-try { storage?.removeItem(KEY); } catch { }
-},
-};
-}
-return { readProgress, createProgressStore };
-});
 __define('js/learning/blueprint-sheet.js', function () {
 const ZONE_COLUMNS = 8;
 const ZONE_ROWS = ['A', 'B', 'C', 'D'];
@@ -5300,7 +5254,7 @@ const m = parent.getScreenCTM?.();
 if (!box || !m) return TILT;
 const tipY = m.b * x + m.d * y + m.f;
 const length = LENGTH * scale * Math.hypot(m.a, m.b);
-const room = tipY - (box.bottom + 12);
+const room = tipY - (box.bottom + 12 + 18 * scale * Math.hypot(m.a, m.b) + 12);
 const cos = Math.min(Math.cos((TILT * Math.PI) / 180), Math.max(Math.cos((FLATTEST * Math.PI) / 180), room / Math.max(1, length)));
 return (Math.acos(cos) * 180) / Math.PI;
 }
@@ -7013,12 +6967,16 @@ audio?.play('bolt');
 await wait(reduced() ? 0 : 200, signal);
 const s = sides[i];
 s.tick.classList.add('ws-hidden');
+s.over.style.opacity = '0';
 setHidden(s.group, false);
 await penLine([s.edge, s.body], measured.px[i], { duration: Math.min(900, Math.max(550, measured.px[i] * 1.4)), signal });
+s.over.style.opacity = '';
+if (!reduced()) s.over.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' });
 await wait(reduced() ? 0 : 120, signal);
 }
 } finally {
 pen.hide();
+for (const s of sides) s.over.style.opacity = '';
 }
 tri.classList.remove('is-drawing');
 render();
@@ -8874,7 +8832,7 @@ const { createLearningFlow } = __require('js/learning/learning-flow.js');
 const { createDebugPanel } = __require('js/learning/debug-panel.js');
 const { LEARNING_COPY } = __require('js/learning/learning-content.js');
 const { playCrewHuddle } = __require('js/learning/crew-huddle.js');
-function createLearningScreen({ els, audio, voice, camera, triangles, feedback, builder, fx, gameState, screenManager, progress = null, learningNext = 'how-to-play' }) {
+function createLearningScreen({ els, audio, voice, camera, triangles, feedback, builder, fx, gameState, screenManager, learningNext = 'how-to-play' }) {
 const scope = createSequenceScope();
 const params = new URLSearchParams(location.search);
 const startLesson = params.get('lesson');
@@ -8941,7 +8899,6 @@ await enterWorkshop({ settle: !lessonStart });
 board.ready();
 await board.rise({ signal });
 flow = createLearningFlow({ board, canvas, audio, fx, gameState, qa, manual: debug });
-flow.onChange(() => { if (flow?.current) progress?.save({ stage: 'lesson', lesson: flow.current.id }); });
 if (debug) {
 debugPanel = createDebugPanel({ hostEl: els.hud, flow });
 onKey = (event) => {
@@ -8954,7 +8911,6 @@ window.addEventListener('keydown', onKey);
 }
 const completed = await flow.run(lessonStart);
 if (!completed) return;
-progress?.save({ stage: 'crane', task: 0 });
 audio.setMusicMode?.('site');
 await leaveWorkshop(signal);
 builder.cheer();
@@ -8996,12 +8952,11 @@ return { createLearningScreen };
 __define('js/screens/learning-end-screen.js', function () {
 const { createSequenceScope, wait, isAbortError } = __require('js/core/motion.js');
 const { LEARNING_COPY } = __require('js/learning/learning-content.js');
-function createLearningEndScreen({ audio, camera, builder, feedback, fx, progress = null }) {
+function createLearningEndScreen({ audio, camera, builder, feedback, fx }) {
 const scope = createSequenceScope();
 async function run() {
 const { signal } = scope;
 try {
-progress?.clear();
 builder.show();
 builder.cheer();
 fx.confetti(90);
@@ -9051,7 +9006,6 @@ const { createBuilderCharacter, BUILDER_FRAME_SOURCES } = __require('js/gameplay
 const { createTitleScreen, titleArt, titleImages } = __require('js/screens/title-screen.js');
 const { createSiteCrew, CREW_IMAGES } = __require('js/gameplay/site-crew.js');
 const { createIntroScreen } = __require('js/screens/intro-screen.js');
-const { createProgressStore } = __require('js/learning/progress-store.js');
 const { createLearningScreen } = __require('js/screens/learning-screen.js');
 const { createLearningEndScreen } = __require('js/screens/learning-end-screen.js');
 const { BOARD } = __require('js/learning/workshop-board.js');
@@ -9214,15 +9168,9 @@ const feedback = createFeedbackController({ overlaysEl: els.overlays, voice, bui
 const screenManager = createScreenManager({ gameState, onError: (error) => console.error('[screen]', error) });
 crane.teleport(CRANE_LAYOUT.homeX);
 const devStart = PARAMS.get('lesson') ? 'learning' : DEV_MODE && ['intro', 'end'].includes(PARAMS.get('start')) ? PARAMS.get('start') : null;
-const progress = createProgressStore({ lessonIds: LEARNING_SCREENS.map((screen) => screen.id) });
-const afterTitle = () => {
-if (devStart) return { name: devStart };
-const saved = progress.load();
-if (saved?.stage === 'lesson') return { name: 'learning', payload: { lesson: saved.lesson } };
-if (saved?.stage === 'crane') return { name: 'end' };
-return { name: 'intro' };
-};
-const context = { els, gameState, audio, voice, camera, fx, claw, crane, triangles, bridge, feedback, builder, crew, screenManager, progress, startScreen: afterTitle, learningNext: 'end', titleArtSrc: titleArt(avif), whenSiteReady };
+try { localStorage.removeItem('bridge-builder.progress.v1'); } catch { }
+const afterTitle = () => (devStart ? { name: devStart } : { name: 'intro' });
+const context = { els, gameState, audio, voice, camera, fx, claw, crane, triangles, bridge, feedback, builder, crew, screenManager, startScreen: afterTitle, learningNext: 'end', titleArtSrc: titleArt(avif), whenSiteReady };
 screenManager.register('title', createTitleScreen(context));
 const intro = createIntroScreen(context);
 screenManager.register('intro', { ...intro, async enter(payload) { await crewImages; return intro.enter(payload); } });

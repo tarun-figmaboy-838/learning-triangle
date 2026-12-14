@@ -592,12 +592,18 @@ export function createTriangleCanvas({ host, width, height, audio }) {
         await wait(reduced() ? 0 : 200, signal);
         const s = sides[i];
         s.tick.classList.add('ws-hidden');
+        // The thin overshoot past the corners comes after the stroke, never as a line lying ready ahead of the pencil
+        // (user: "pen not look that it draws").
+        s.over.style.opacity = '0';
         setHidden(s.group, false);
         await penLine([s.edge, s.body], measured.px[i], { duration: Math.min(900, Math.max(550, measured.px[i] * 1.4)), signal });
+        s.over.style.opacity = '';
+        if (!reduced()) s.over.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' });
         await wait(reduced() ? 0 : 120, signal);
       }
     } finally {
       pen.hide();
+      for (const s of sides) s.over.style.opacity = '';
     }
     tri.classList.remove('is-drawing');
     render();

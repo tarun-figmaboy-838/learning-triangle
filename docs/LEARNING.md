@@ -146,7 +146,6 @@ js/screens/title-screen.js        the title (bridge site, architect, sign, Play,
 js/screens/intro-screen.js        the opening, the operator's two lines (I01, I02) on the site
 js/learning/crew-huddle.js        the crew's huddle at the plan table: one painted scene, animated (camera turns to
                                    each speaker, the speaker's head nods, push in on the plan), Skip; fresh start only
-js/learning/progress-store.js     the saved place (lesson screen or crane task), so a reload continues
 js/screens/learning-screen.js     huddle / worktable in / lesson / back to the site
 styles/learning.css               the blueprint, tools and widgets; styles/components.css the title
 ```
