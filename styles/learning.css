@@ -176,6 +176,9 @@
 .ws-btn:disabled:not(.is-pressed) { opacity: 0.42; cursor: default; }
 .ws-btn:focus-visible { outline: 3px solid var(--bp-amber); outline-offset: 3px; }
 .ws-btn.is-entering { animation: ws-rise-in 420ms var(--ease-out) both; }
+/* A locked button rises in to its locked look (it never shows bright, then dims, as the entrance ends). */
+.ws-btn.is-entering:disabled:not(.is-pressed) { animation-name: ws-rise-in-dim; }
+@keyframes ws-rise-in-dim { 0% { opacity: 0; transform: translateY(12px); } 100% { opacity: 0.42; transform: none; } }
 
 /* ----- Name tags, answer tags, praise ----- */
 /* Name plates in the lesson's construction theme, the same plate as a kind's on the recap: plain brass, the name
