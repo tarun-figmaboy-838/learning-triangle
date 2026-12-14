@@ -7717,7 +7717,7 @@ pxPerCm: row.scale, ticks, stroke: strokeAt(row.scale), ...look,
 items.bottom = y + row.height;
 return items;
 }
-async function zoomIntoFigure(k, spec, room, { duration = 1500, next = null } = {}) {
+async function zoomIntoFigure(k, spec, room, { duration = 1500, next = null, fadeMs = 300 } = {}) {
 const figure = canvas.figures[k];
 const livePts = layoutFromSpec(spec, { ...WORLD_CENTRE, pxPerCm: canvas.basePxPerCm });
 const target = next ? cameraFor(room, framed(next, livePts), next) : cameraFor(room, livePts);
@@ -7725,7 +7725,7 @@ const r = canvas.basePxPerCm / figure.item.pxPerCm;
 const c = [livePts[0][0] - r * figure.vertices[0][0], livePts[0][1] - r * figure.vertices[0][1]];
 const end = { k: target.k * r, tx: target.k * c[0] + target.tx, ty: target.k * c[1] + target.ty };
 canvas.focusFigure(k);
-await pause(300);
+await pause(fadeMs);
 audio.play('whoosh');
 await canvas.moveCamera(end, { duration, signal: signal() });
 canvas.setZoom(1);
@@ -7895,7 +7895,7 @@ setState('NARRATING');
 await withSignal(drawing, signal());
 await withSignal(Promise.race([exploreSaid, spoken.finished]), signal());
 setState('DEMONSTRATING');
-await zoomIntoFigure(0, screen.next.triangle, nextRoom(screen), { next: nextScreen(screen) });
+await zoomIntoFigure(0, screen.next.triangle, nextRoom(screen), { next: nextScreen(screen), duration: 800, fadeMs: 180 });
 await withSignal(spoken.finished, signal());
 await settle('');
 },

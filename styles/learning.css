@@ -189,10 +189,10 @@
 }
 .ws-badge { position: absolute; pointer-events: none; }
 .ws-badge--centred { translate: -50% 0; }
-.ws-badge.is-entering { animation: ws-plate-in 520ms cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.ws-badge.is-entering { animation: ws-plate-in 360ms var(--ease-out) both; }
 .ws-badge.is-pulse, .ws-tag.is-pulse { animation: ws-tag-pulse 700ms var(--ease-out); }
 .ws-tag { font-size: 27px; padding: 8px 30px 7px; }
-.ws-tag.is-entering { animation: ws-plate-in 460ms cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.ws-tag.is-entering { animation: ws-plate-in 340ms var(--ease-out) both; }
 /* A tag the two names sit in under the triangle (L21 / L22) or beside it (L19 / L20 / CFU05). */
 .ws-dock { position: absolute; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .ws-dock--row { flex-direction: row; align-items: center; gap: 18px; translate: -50% 0; }
@@ -260,7 +260,7 @@
 .ws-vertex.is-dragging { cursor: grabbing; }
 .ws-vertex.is-dragging .ws-vertex__point { animation: none; transform: scale(1.2); }
 .ws-vertex.is-dragging .ws-vertex__plate { fill: var(--bp-amber); }
-.ws-vertex.is-pop .ws-vertex__point { animation: ws-vertex-pop 420ms var(--ease-back); }
+.ws-vertex.is-pop .ws-vertex__point { animation: ws-vertex-pop 340ms var(--ease-out); }
 .ws-tri.is-snapped .ws-side__body { stroke: #ffffff; }
 .ws-spark { fill: var(--bp-amber); animation: ws-spark-fly 640ms var(--ease-out) forwards; }
 /* Angles: one colour per value (equal angles share it); an obtuse one is retry red. Drawn under the sides. */
@@ -277,7 +277,7 @@
 .ws-angle.is-hinted .ws-angle__label { opacity: 0.16; }      /* the drag hint crosses it: the hint comes first */
 .ws-angle.is-measuring .ws-angle__query { opacity: 0; }   /* the protractor and the corner's "?" are never there together */
 .ws-angle.is-pulse .ws-angle__label { animation: ws-ink-pop 700ms var(--ease-out); transform-box: fill-box; transform-origin: center; }   /* the value only: the arc never flashes */
-.ws-angle__label.is-pop { animation: ws-value-pop 520ms var(--ease-back) both; transform-box: fill-box; transform-origin: center; }
+.ws-angle__label.is-pop { animation: ws-value-pop 340ms var(--ease-out) both; transform-box: fill-box; transform-origin: center; }
 .ws-angle__query { font-family: var(--font-ui); font-size: 44px; font-weight: 700; fill: var(--bp-gold); paint-order: stroke; stroke: var(--bp-paper); stroke-width: 7px; stroke-linejoin: round; text-anchor: middle; dominant-baseline: central; }
 .ws-angle__query.is-pop { animation: ws-query-pop 520ms var(--ease-back) both; transform-box: fill-box; transform-origin: center; }
 /* Side lengths: text only; equal lengths share a colour, different lengths differ. */
@@ -287,11 +287,12 @@
 .ws-side-label[data-tone] .ws-side-label__text { fill: var(--tone-deep); }
 .ws-side-label.is-pulse .ws-side-label__text { animation: ws-ink-pop 700ms var(--ease-out); transform-box: fill-box; transform-origin: center; }
 /* A value appears with one pop where it stands (it never slides or jumps into place). */
-.ws-side-label.is-pop .ws-side-label__text { animation: ws-value-pop 520ms var(--ease-back) both; transform-box: fill-box; transform-origin: center; }
-@keyframes ws-value-pop { 0% { opacity: 0; transform: scale(0.4); } 60% { opacity: 1; transform: scale(1.18); } 100% { opacity: 1; transform: scale(1); } }
+.ws-side-label.is-pop .ws-side-label__text { animation: ws-value-pop 340ms var(--ease-out) both; transform-box: fill-box; transform-origin: center; }
+/* A number pops in place (user: "use pop instead of jumping"): one small overshoot, no bounce, no travel. */
+@keyframes ws-value-pop { 0% { opacity: 0; transform: scale(0.7); } 55% { opacity: 1; transform: scale(1.08); } 100% { opacity: 1; transform: scale(1); } }
 /* The count of PDF L02: a bold number beside each side. */
 .ws-coin__text { font-family: var(--font-ui); font-size: 46px; font-weight: 700; fill: var(--bp-gold); paint-order: stroke; stroke: var(--bp-paper); stroke-width: 8px; stroke-linejoin: round; text-anchor: middle; dominant-baseline: central; }
-.ws-coin.is-pop .ws-coin__text { animation: ws-vertex-pop 500ms var(--ease-back); transform-box: fill-box; transform-origin: center; }
+.ws-coin.is-pop .ws-coin__text { animation: ws-vertex-pop 340ms var(--ease-out); transform-box: fill-box; transform-origin: center; }
 /* The drag hint: a dashed arrow from the pulsing corner to a dashed target. */
 .ws-hint { animation: ws-hint-bob 1.3s ease-in-out infinite; }
 .ws-hint__line { stroke: var(--bp-gold); stroke-width: 4; stroke-dasharray: 10 8; stroke-linecap: round; }
@@ -528,18 +529,18 @@
 @keyframes ws-rise-in { 0% { opacity: 0; transform: translateY(12px); } 100% { opacity: 1; transform: none; } }
 @keyframes ws-fade-in { 0% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes ws-fade-out { 0% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes ws-tag-pulse { 0%, 100% { transform: none; } 40% { transform: translateY(-4px) scale(1.07); filter: brightness(1.12); } }
+@keyframes ws-tag-pulse { 0%, 100% { transform: none; } 40% { transform: scale(1.08); } }
 /* A name plate arrives: rises a little, overshoots, settles (Fishing Frenzy's chipIn, with a spring). */
-@keyframes ws-plate-in { 0% { opacity: 0; transform: translateY(14px) scale(0.86); } 60% { opacity: 1; transform: translateY(-3px) scale(1.04); } 100% { opacity: 1; transform: none; } }
+@keyframes ws-plate-in { 0% { opacity: 0; transform: scale(0.8); } 60% { opacity: 1; transform: scale(1.05); } 100% { opacity: 1; transform: none; } }
 @keyframes ws-good { 0% { transform: none; } 45% { transform: scale(1.05); } 100% { transform: none; } }
 @keyframes ws-receive { 0% { transform: none; } 30% { transform: scale(1.04, 0.94); } 60% { transform: scale(0.98, 1.03); } 100% { transform: none; } }
 @keyframes ws-card-land { 0% { transform: none; } 35% { transform: translateY(3px) scale(1.04, 0.95); } 70% { transform: scale(0.98, 1.02); } 100% { transform: none; } }   /* from the size it arrives at: no jump */
 @keyframes ws-pick-pop { 0% { transform: none; } 60% { transform: translateY(-8px) scale(1.06); } 100% { transform: translateY(-6px) scale(1.03); } }   /* from where the card rests: no snap */
-@keyframes ws-pick-cheer { 0%, 100% { transform: translateY(-6px) scale(1.03); } 45% { transform: translateY(-12px) scale(1.08); } }   /* a right card hops from its lifted place */
+@keyframes ws-pick-cheer { 0%, 100% { transform: translateY(-6px) scale(1.03); } 45% { transform: translateY(-6px) scale(1.09); } }   /* a right card pops where it is lifted (no hop) */
 @keyframes ws-tray-call { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
 @keyframes ws-point-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.15); } }
 @keyframes ws-point-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.45); } }
-@keyframes ws-vertex-pop { 0% { transform: scale(0.2); } 60% { transform: scale(1.3); } 100% { transform: scale(1); } }
+@keyframes ws-vertex-pop { 0% { transform: scale(0.6); } 55% { transform: scale(1.1); } 100% { transform: scale(1); } }
 @keyframes ws-query-pop { 0% { opacity: 0; transform: scale(0.3); } 65% { opacity: 1; transform: scale(1.2); } 100% { opacity: 1; transform: scale(1); } }
 @keyframes ws-ink-pop { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.16); } }   /* a number's one small pop as its light passes (no blink) */
 @keyframes ws-ink-in { 0% { opacity: 0; } 100% { opacity: 1; } }
@@ -602,11 +603,11 @@
    over in the same state and its values fade in, its name stamps in, so nothing swaps at a jump. */
 .ws-focus.is-closing .ws-focus__name { opacity: 0; transition: opacity 200ms var(--ease-in); }
 .ws-recap-card.is-landed .ws-figure__label, .ws-recap-card.is-landed .ws-figure__marks, .ws-recap-card.is-landed .ws-figure__ticks { animation: ws-fade-in 360ms var(--ease-out) both; }
-.ws-recap-card.is-landed .ws-recap-card__name { animation: ws-plate-in 400ms cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.ws-recap-card.is-landed .ws-recap-card__name { animation: ws-plate-in 340ms var(--ease-out) both; }
 /* The card being explained comes forward in its kind's colour (the same colour as its triangles on the plan); the rest step back. */
 .ws-recap-card.is-lit { transform: translateY(-6px) scale(1.04); filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 14px var(--kind)) drop-shadow(0 8px 10px rgba(20, 40, 70, 0.25)); z-index: 2; }
 .ws-recap.is-focused .ws-recap-card:not(.is-lit) { opacity: 0.42; }      /* as the other lessons dim the rest while one replays */
-.ws-recap-card.is-hop { animation: ws-hop 520ms cubic-bezier(0.3, 1.3, 0.5, 1); }
+.ws-recap-card.is-hop { animation: ws-hop 340ms var(--ease-out); }
 /* Collected cards can be tapped to see their explanation again. */
 .ws-recap.is-tappable .ws-recap-card { cursor: pointer; }
 @media (hover: hover) { .ws-recap.is-tappable .ws-recap-card:not(.is-lit):hover { transform: translateY(-5px); } }
@@ -625,7 +626,7 @@
   background: linear-gradient(180deg, #ffe7a0 0%, #ffcf4f 45%, #eba51c 100%);
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7), inset 0 -2px 0 rgba(150, 90, 0, 0.4), 0 5px 10px rgba(4, 18, 46, 0.35);
 }
-@keyframes ws-hop { 0%, 100% { transform: none; } 40% { transform: translateY(-16px) scale(1.03); } 70% { transform: translateY(2px) scale(0.99, 1.01); } }
+@keyframes ws-hop { 0%, 100% { transform: none; } 45% { transform: scale(1.06); } }   /* a pop in place, not a hop */
 
 /* ----- Picture cards: cream drafting cards with a brass rim and dark ink, so they stand off the blue sheet (user:
    "very bluish, make the card different, colour contrast"). The rim is inset shadows (no border): each card's layout

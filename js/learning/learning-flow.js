@@ -427,7 +427,7 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
    * The camera move into figure `k` that ends exactly where the live triangle (`spec`, about to replace it) will
    * sit in `room`; then the live one takes its place. Same shape, same place: the cut cannot be seen.
    */
-  async function zoomIntoFigure(k, spec, room, { duration = 1500, next = null } = {}) {
+  async function zoomIntoFigure(k, spec, room, { duration = 1500, next = null, fadeMs = 300 } = {}) {
     const figure = canvas.figures[k];
     const livePts = layoutFromSpec(spec, { ...WORLD_CENTRE, pxPerCm: canvas.basePxPerCm });
     const target = next ? cameraFor(room, framed(next, livePts), next) : cameraFor(room, livePts);   // ends where the next screen frames it
@@ -437,7 +437,7 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
     const c = [livePts[0][0] - r * figure.vertices[0][0], livePts[0][1] - r * figure.vertices[0][1]];
     const end = { k: target.k * r, tx: target.k * c[0] + target.tx, ty: target.k * c[1] + target.ty };
     canvas.focusFigure(k);
-    await pause(300);                                      // the others fade first, so nothing slides off the card
+    await pause(fadeMs);                                   // the others fade first, so nothing slides off the card
     audio.play('whoosh');
     await canvas.moveCamera(end, { duration, signal: signal() });
     canvas.setZoom(1);
@@ -638,7 +638,8 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
       await withSignal(drawing, signal());
       await withSignal(Promise.race([exploreSaid, spoken.finished]), signal());
       setState('DEMONSTRATING');
-      await zoomIntoFigure(0, screen.next.triangle, nextRoom(screen), { next: nextScreen(screen) });
+      // Quick, so the one big triangle is in place as "them!" is said (user: "the sync where it says let's explore them").
+      await zoomIntoFigure(0, screen.next.triangle, nextRoom(screen), { next: nextScreen(screen), duration: 800, fadeMs: 180 });
       await withSignal(spoken.finished, signal());
       await settle('');
     },
