@@ -188,7 +188,7 @@ DESIGN_JS = """
     ['.ws-tray__label', NAVY], ['.ws-tri .ws-side-label__text', PAPER], ['.ws-tri .ws-angle__label', PAPER], ['.ws-pick .ws-figure__label', LIGHT], ['.ws-recap-card .ws-figure__label', LIGHT], ['.ws-sort-card .ws-figure__label', LIGHT], ['.ws-label-card .ws-figure__label', LIGHT], ['.ws-example .ws-figure__label', PAPER],
   ];
   for (const [sel, bg] of textChecks) card.querySelectorAll(sel).forEach((el) => {
-    if (!shown(el) || el.closest('.is-sorted, .is-dimmed') || el.matches(':disabled')) return;
+    if (!shown(el) || el.closest('.is-sorted, .is-dimmed, .is-entering') || el.matches(':disabled')) return;   // a card still popping in is measured once it has settled
     const cs = getComputedStyle(el);
     const svg = el.closest('svg');
     const scale = svg ? (svg.getBoundingClientRect().width / (svg.viewBox.baseVal.width || svg.getBoundingClientRect().width)) : 1;
