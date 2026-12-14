@@ -37,9 +37,28 @@
   40% { transform: translateY(-12px) scale(1.03); }
   100% { transform: translateY(0) scale(1); }
 }
-@keyframes platform-enter {
-  0% { opacity: 0; transform: translateY(80px); }
-  100% { opacity: 1; transform: translateY(0); }
+/* A frame falls onto the pontoon from above the screen (ease-in, stretched), lands (62 %: the plonk and puff),
+   squashes, one small bounce, then still. Bottom-centred, so it squashes onto the deck. (As in the game.) */
+@keyframes option-drop-in {
+  0% { transform: translateY(-980px) scale(0.92, 1.1); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+  62% { transform: translateY(0) scale(0.94, 1.08); animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
+  72% { transform: translateY(0) scale(1.16, 0.82); animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
+  86% { transform: translateY(-18px) scale(0.97, 1.04); animation-timing-function: cubic-bezier(0.5, 0, 0.7, 1); }
+  100% { transform: none; }
+}
+/* The pontoon surfaces: up from under the water, past its rest (it pops up), then a bob or two. */
+@keyframes platform-surface {
+  0% { transform: translateY(190px); animation-timing-function: cubic-bezier(0.25, 0.7, 0.4, 1); }
+  48% { transform: translateY(-22px); animation-timing-function: ease-in-out; }
+  68% { transform: translateY(8px); animation-timing-function: ease-in-out; }
+  84% { transform: translateY(-3px); animation-timing-function: ease-in-out; }
+  100% { transform: none; }
+}
+/* The dust a frame kicks up as it lands. */
+@keyframes puff-burst {
+  0% { opacity: 0.95; transform: translate(0, 0) scale(0.3); }
+  45% { opacity: 1; transform: translate(calc(var(--dx) * 0.8 + var(--drift, 0px)), calc(var(--dy) * 0.8)) scale(1.1); }
+  100% { opacity: 0; transform: translate(calc(var(--dx) * 1.3 + var(--drift, 0px)), calc(var(--dy) * 1.3 - 14px)) scale(1.35); }
 }
 
 /* ----- Triangle outcomes ----- */

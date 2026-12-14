@@ -214,7 +214,21 @@ async function boot() {
   const fx = createEffects({ fxLayer: els.fx });
   const claw = createClawController({ clawEl: els.crane.querySelector('.claw') });
   const crane = createCraneController({ dom: craneDom, claw, gameState, audio });
-  const triangles = createYardController({ platformEl: els.platform, placedLayerEl: els.placed });
+  const triangles = createYardController({
+    platformEl: els.platform,
+    placedLayerEl: els.placed,
+    // The pontoon rises out of the canal with bubbles and a splash; each frame lands on it with a plonk and a puff.
+    onSurface() {
+      audio.play('surface');
+      [560, 800, 1000, 1200, 1400].forEach((x, i) => setTimeout(() => fx.splash(x, 1046), 260 + i * 60));
+    },
+    onLand(x, y) {
+      audio.play('plonk');
+      fx.puff(x - 46, y + 4, { drift: -18 });
+      fx.puff(x + 46, y + 4, { drift: 18 });
+    },
+  });
+  triangles.hidePlatform();             // under the water until a scene raises it (never there all at once)
   const bridge = createBridgeScenery({ bridgeEl: els.bridge });
   const builder = createBuilderCharacter({ hostEl: els.crane });
   // The crew stand on the road deck, behind the frames set at the slab's front edge (as in the game, where the

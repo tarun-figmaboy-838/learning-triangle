@@ -334,7 +334,17 @@ const SOUNDS = {
       tone({ t0: t0 + 0.01, type: 'sine', freq: 620, freqEnd: 1500, duration: 0.11, gain: 0.08, release: 0.08 });
     },
   },
-  /** A shape card lands on the sheet: a low knock and a little twang (as the game's frames on the pontoon). */
+  /** The pontoon rises out of the canal: a run of bubbles, then the water sheeting off it (as in the game). */
+  surface: {
+    loud: true,
+    minInterval: 0.8,
+    play: ({ tone, noise, t0 }) => {
+      [0, 0.07, 0.14, 0.2, 0.27].forEach((dt, i) => tone({ t0: t0 + dt, type: 'sine', freq: 300 + i * 70, freqEnd: 620 + i * 90, duration: 0.08, gain: 0.05, release: 0.06 }));
+      noise({ t0: t0 + 0.28, duration: 0.6, gain: 0.26, filter: 'bandpass', freq: 600, freqEnd: 1600, q: 1, release: 0.4 });
+      noise({ t0: t0 + 0.33, duration: 0.35, gain: 0.1, filter: 'highpass', freq: 3000 });
+    },
+  },
+  /** A shape card lands on the sheet, or a frame on the pontoon: a low knock and a little twang (as in the game). */
   plonk: {
     minInterval: 0.06,
     play: ({ tone, noise, t0 }) => {

@@ -606,6 +606,15 @@ noise({ t0, duration: 0.07, gain: 0.16, filter: 'bandpass', freq: 1800, freqEnd:
 tone({ t0: t0 + 0.01, type: 'sine', freq: 620, freqEnd: 1500, duration: 0.11, gain: 0.08, release: 0.08 });
 },
 },
+surface: {
+loud: true,
+minInterval: 0.8,
+play: ({ tone, noise, t0 }) => {
+[0, 0.07, 0.14, 0.2, 0.27].forEach((dt, i) => tone({ t0: t0 + dt, type: 'sine', freq: 300 + i * 70, freqEnd: 620 + i * 90, duration: 0.08, gain: 0.05, release: 0.06 }));
+noise({ t0: t0 + 0.28, duration: 0.6, gain: 0.26, filter: 'bandpass', freq: 600, freqEnd: 1600, q: 1, release: 0.4 });
+noise({ t0: t0 + 0.33, duration: 0.35, gain: 0.1, filter: 'highpass', freq: 3000 });
+},
+},
 plonk: {
 minInterval: 0.06,
 play: ({ tone, noise, t0 }) => {
@@ -2939,6 +2948,11 @@ return;
 spawn('fx-weld-glow fx-weld-glow--warm', x, y, { lifetime: 1300 });
 }, ms);
 },
+puff(x, y, { drift = 0 } = {}) {
+if (prefersReducedMotion()) return;
+const element = spawn('fx-puff', x, y, { lifetime: 760, vars: { '--drift': `${drift}px` } });
+element.innerHTML = '<i></i><i></i><i></i><i></i>';
+},
 splash(x, y) {
 spawn('fx-ripple', x, y, { tag: 'img', src: 'assets/images/fx/ripple-1.webp', lifetime: 1000 });
 setTimeout(() => spawn('fx-ripple', x + random(-20, 20), y + 6, { tag: 'img', src: 'assets/images/fx/ripple-2.webp', lifetime: 1000 }), 140);
@@ -3066,7 +3080,11 @@ const { YARD_FRAMES } = __require('js/data/yard-frames.js');
 const { buildFrameSvg } = __require('js/gameplay/frame-shapes.js');
 const { PLATFORM_LAYOUT } = __require('js/data/layout.js');
 const { wait, playClassAnimation, prefersReducedMotion } = __require('js/core/motion.js');
-function createYardController({ platformEl, placedLayerEl }) {
+const DROP_MS = 950;
+const LAND_AT = 0.62;
+const DROP_GAP = 520;
+const SURFACE_MS = 1100;
+function createYardController({ platformEl, placedLayerEl, onSurface, onLand }) {
 const deck = new Image();
 deck.className = 'platform__deck';
 deck.src = PLATFORM_LAYOUT.src;
@@ -3088,14 +3106,28 @@ element.style.left = `${item.homeCenterX - item.width / 2}px`;
 element.style.top = `${item.baseY - item.baseOffset}px`;
 return item;
 }
-function enter(element, delayMs) {
+function enter(element, delayMs, item = null) {
 if (prefersReducedMotion()) return;
 element.style.animationDelay = `${delayMs}ms`;
+if (item && onLand) setTimeout(() => onLand(item.homeCenterX, item.baseY), delayMs + DROP_MS * LAND_AT);
 element.classList.add('is-entering');
-element.addEventListener('animationend', () => {
+const onEnd = (event) => {
+if (event.target !== element) return;
+element.removeEventListener('animationend', onEnd);
 element.classList.remove('is-entering');
 element.style.animationDelay = '';
-}, { once: true });
+};
+element.addEventListener('animationend', onEnd);
+}
+function surface() {
+platformEl.classList.add('is-snapping');
+platformEl.classList.remove('is-away');
+void platformEl.offsetWidth;
+platformEl.classList.remove('is-snapping');
+if (prefersReducedMotion()) return Promise.resolve();
+playClassAnimation(platformEl, 'is-surfacing', SURFACE_MS);
+onSurface?.();
+return wait(700);
 }
 async function leave(elements) {
 if (!elements.length) return;
@@ -3109,15 +3141,21 @@ await wait(400 + elements.length * 60);
 elements.forEach((element) => element.remove());
 }
 return {
-enterPlatform: () => playClassAnimation(platformEl, 'is-entering', 800),
+enterPlatform: () => surface(),
+hidePlatform() {
+platformEl.classList.add('is-snapping', 'is-away');
+void platformEl.offsetWidth;
+platformEl.classList.remove('is-snapping');
+},
 showIntroPile() {
-if (pile.length) return;
+if (pile.length) return Promise.resolve();
 YARD_FRAMES.forEach((frame, index) => {
 const item = buildFrame(frame, index);
 framesLayer.appendChild(item.element);
 pile.push(item);
-enter(item.element, index * 90);
+enter(item.element, index * DROP_GAP, item);
 });
+return prefersReducedMotion() ? Promise.resolve() : wait((YARD_FRAMES.length - 1) * DROP_GAP + DROP_MS * LAND_AT);
 },
 pileItems() {
 return [...pile];
@@ -4386,11 +4424,12 @@ async function run() {
 const { signal } = scope;
 try {
 const [bridgeLine, framesLine] = LEARNING_COPY.intro;
+if (!triangles.pileItems().length) triangles.hidePlatform();
 await camera.reset(600, signal).catch(() => {});
 builder.show();
 crew?.show();
+await triangles.enterPlatform?.();
 triangles.showIntroPile();
-triangles.enterPlatform?.();
 await wait(700, signal);
 bridge.showDemoSpots?.();
 builder.cheer();
@@ -8876,9 +8915,9 @@ await wait(settle ? 1200 : 900, scope.signal);
 }
 async function leaveWorkshop(signal) {
 els.crane.classList.remove('is-away');
-els.platform.classList.remove('is-away');
 builder.show();
-triangles.showIntroPile();
+triangles.hidePlatform();
+const yard = triangles.enterPlatform().then(() => triangles.showIntroPile());
 const fading = [board?.root, backdrop].filter(Boolean).map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 800, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {}));
 await camera.focus({ x: 960, y: 560, scale: 1.12, duration: 0 }).catch(() => {});
 camera.reset(1400, signal).catch(() => {});
@@ -8888,6 +8927,7 @@ board = null;
 canvas = null;
 backdrop?.remove();
 backdrop = null;
+await yard;
 }
 async function run(resumeAt = null) {
 const { signal } = scope;
@@ -9173,7 +9213,20 @@ const camera = createCameraController({ worldEl: els.world, shakeEl: els.shake }
 const fx = createEffects({ fxLayer: els.fx });
 const claw = createClawController({ clawEl: els.crane.querySelector('.claw') });
 const crane = createCraneController({ dom: craneDom, claw, gameState, audio });
-const triangles = createYardController({ platformEl: els.platform, placedLayerEl: els.placed });
+const triangles = createYardController({
+platformEl: els.platform,
+placedLayerEl: els.placed,
+onSurface() {
+audio.play('surface');
+[560, 800, 1000, 1200, 1400].forEach((x, i) => setTimeout(() => fx.splash(x, 1046), 260 + i * 60));
+},
+onLand(x, y) {
+audio.play('plonk');
+fx.puff(x - 46, y + 4, { drift: -18 });
+fx.puff(x + 46, y + 4, { drift: 18 });
+},
+});
+triangles.hidePlatform();
 const bridge = createBridgeScenery({ bridgeEl: els.bridge });
 const builder = createBuilderCharacter({ hostEl: els.crane });
 els.bridge.appendChild(els.crew);

@@ -73,6 +73,12 @@ export function createEffects({ fxLayer }) {
         spawn('fx-weld-glow fx-weld-glow--warm', x, y, { lifetime: 1300 });
       }, ms);
     },
+    /** A cartoon dust puff where a frame lands (four soft balls burst out and fade). */
+    puff(x, y, { drift = 0 } = {}) {
+      if (prefersReducedMotion()) return;
+      const element = spawn('fx-puff', x, y, { lifetime: 760, vars: { '--drift': `${drift}px` } });
+      element.innerHTML = '<i></i><i></i><i></i><i></i>';
+    },
     splash(x, y) {
       spawn('fx-ripple', x, y, { tag: 'img', src: 'assets/images/fx/ripple-1.webp', lifetime: 1000 });
       setTimeout(() => spawn('fx-ripple', x + random(-20, 20), y + 6, { tag: 'img', src: 'assets/images/fx/ripple-2.webp', lifetime: 1000 }), 140);

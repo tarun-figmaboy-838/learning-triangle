@@ -121,11 +121,15 @@
 }
 .platform { transition: transform 560ms var(--ease-mech), opacity 420ms; }
 .platform.is-away { transform: translateY(360px); opacity: 0; }   /* the yard slides away for the workshop */
-.platform.is-entering .platform__deck { animation: platform-enter 700ms var(--ease-out) both; }
+.platform.is-snapping, .platform.is-snapping .platform__deck { transition: none !important; }
+/* The pontoon rises out of the canal: cut at its waterline while it surfaces, so it comes up out of the water. */
+.platform.is-surfacing { clip-path: inset(-800px -200px 28px -200px); }
+.platform.is-surfacing .platform__deck, .platform.is-surfacing .platform__options { animation: platform-surface 1100ms both; }
 
 .triangle { position: absolute; transform-origin: 50% 100%; }
 .frame { display: block; overflow: visible; filter: drop-shadow(0 8px 5px rgba(0, 0, 0, 0.3)); }
 .frame__plate-art { animation: plate-bolted 420ms var(--ease-out) 1; }   /* the joint plates flash as a frame appears */
+.triangle--pile.is-entering { animation: option-drop-in 950ms both; }   /* falls from the sky, squashes, bounces (as in the game) */
 .triangle--pile.is-focus-pulse { animation: option-focus 720ms var(--ease-out) 1; }   /* he looks the frames over, one by one */
 .triangle.is-carried { transition: none; cursor: default; pointer-events: none; transform-origin: var(--grab-x, 50%) 0; }
 .triangle.is-carried .frame { filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 10px rgba(255, 230, 120, 0.8)) drop-shadow(0 12px 8px rgba(0, 0, 0, 0.35)); }
@@ -286,3 +290,16 @@
   100% { transform: translateY(var(--fall, 70px)) scale(0.5); background: #e2540c; opacity: 0; }
 }
 @keyframes smoke-rise { 0% { opacity: 0; transform: translateY(0) scale(0.8); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-46px) scale(2.2); } }
+
+/* The dust puff where a frame lands on the pontoon (js/gameplay/effects.js puff). */
+.fx-puff { position: absolute; width: 0; height: 0; pointer-events: none; }
+.fx-puff i {
+  position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, #ffffff 0 45%, #eef2f6 62%, #c9d3de 100%);
+  box-shadow: 0 0 0 3px rgba(60, 70, 90, 0.35);
+  animation: puff-burst 700ms var(--ease-out) forwards;
+}
+.fx-puff i:nth-child(1) { --dx: -26px; --dy: -14px; }
+.fx-puff i:nth-child(2) { --dx: 24px; --dy: -18px; animation-delay: 40ms; }
+.fx-puff i:nth-child(3) { --dx: -8px; --dy: 18px; width: 26px; height: 26px; margin: -13px 0 0 -13px; animation-delay: 70ms; }
+.fx-puff i:nth-child(4) { --dx: 14px; --dy: 10px; width: 22px; height: 22px; margin: -11px 0 0 -11px; animation-delay: 100ms; }

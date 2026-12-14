@@ -29,11 +29,13 @@ export function createIntroScreen({ camera, triangles, bridge, feedback, builder
     const { signal } = scope;                 // this visit's: a later visit gets its own
     try {
       const [bridgeLine, framesLine] = LEARNING_COPY.intro;
+      if (!triangles.pileItems().length) triangles.hidePlatform();   // the scene opens on the pontoon surfacing
       await camera.reset(600, signal).catch(() => {});
       builder.show();
       crew?.show();
+      // The pontoon rises out of the canal, then the frames fall onto it one by one (as in the game).
+      await triangles.enterPlatform?.();
       triangles.showIntroPile();
-      triangles.enterPlatform?.();
       await wait(700, signal);
       // I01: the job, over the bridge's empty spots.
       bridge.showDemoSpots?.();

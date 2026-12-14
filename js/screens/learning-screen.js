@@ -53,9 +53,10 @@ export function createLearningScreen({ els, audio, voice, camera, triangles, fee
   /** The lesson is done: the sheet and the table fade off the site, which is back under them (crane, yard, cab). */
   async function leaveWorkshop(signal) {
     els.crane.classList.remove('is-away');
-    els.platform.classList.remove('is-away');
     builder.show();
-    triangles.showIntroPile();
+    // The pontoon rises out of the canal again as the sheet fades, and the frames fall back onto it one by one.
+    triangles.hidePlatform();
+    const yard = triangles.enterPlatform().then(() => triangles.showIntroPile());
     const fading = [board?.root, backdrop].filter(Boolean).map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 800, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {}));
     await camera.focus({ x: 960, y: 560, scale: 1.12, duration: 0 }).catch(() => {});
     camera.reset(1400, signal).catch(() => {});
@@ -65,6 +66,7 @@ export function createLearningScreen({ els, audio, voice, camera, triangles, fee
     canvas = null;
     backdrop?.remove();
     backdrop = null;
+    await yard;                         // every frame is down before the celebration (its sounds never over the plonks)
   }
 
   async function run(resumeAt = null) {
