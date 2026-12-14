@@ -75,7 +75,7 @@ New art from Figma: put the PNG in its folder and run `python3 tools/media.py` (
 the PNG), then reference the `.webp`. A full-screen painting can also get an AVIF: list it in `AVIF_TOO` (a PNG)
 or `AVIF_FROM_WEBP` (a WebP already in place) and serve the AVIF only where the browser decodes it.
 
-Loading: the loader waits only for what the title shows (about 2.6 MB with the AVIF; it used to wait for the whole
+Loading: the loader waits only for what the title shows (about 3.0 MB with the AVIF, 4.0 MB without; it used to wait for the whole
 site, 9 MB). The site, the crew and the lesson's art then come in behind the title, in that order; if Play is tapped
 before the site is in, the same loader shows until it is. Narration clips get their own loading limit (5 s), so a
 slow clip is never cut short at its end. New narration: see "Voice-over" in docs/LEARNING.md.
@@ -98,5 +98,5 @@ The game imports the lesson from here. These paths are shared and must keep thei
 `assets/images/workshop/`, `tests/learning-model.test.js`, `tools/qa/learning.py`, `docs/LEARNING.md`,
 `tools/vo/vo_script.json`. They import only these engine modules, which the game also has:
 `core/motion.js`, `gameplay/feedback-controller.js`, `gameplay/bubble-shape.js`,
-`gameplay/placement-controller.js`, `data/vo-word-times.js`, `config.js`.
+`data/vo-word-times.js`, `config.js`.
 After copying them into the game, rebuild there (`python3 tools/build.py js/app.js js/game.bundle.js`).

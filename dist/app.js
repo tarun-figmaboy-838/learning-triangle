@@ -365,32 +365,6 @@ tone({ t0, type: 'sine', freq: 240, freqEnd: 520, duration: 0.09, gain: 0.08 });
 tone({ t0: t0 + 0.09, type: 'sine', freq: 520, freqEnd: 300, duration: 0.22, gain: 0.06, release: 0.18 });
 },
 },
-wahwah: {
-minInterval: 1,
-play: ({ tone, t0 }) => {
-[[0, 311, 294], [0.28, 294, 277], [0.56, 277, 220]].forEach(([at, f0, f1], i) => {
-tone({ t0: t0 + at, type: 'sawtooth', freq: f0, freqEnd: f1, duration: i === 2 ? 0.6 : 0.24, gain: 0.03, release: i === 2 ? 0.35 : 0.08 });
-tone({ t0: t0 + at, type: 'triangle', freq: f0 / 2, freqEnd: f1 / 2, duration: i === 2 ? 0.6 : 0.24, gain: 0.04, release: i === 2 ? 0.35 : 0.08 });
-});
-},
-},
-tada: {
-minInterval: 1,
-play: ({ tone, t0 }) => {
-tone({ t0, type: 'triangle', freq: 784, duration: 0.1, gain: 0.06 });
-tone({ t0: t0 + 0.11, type: 'triangle', freq: 1047, duration: 0.32, gain: 0.07, release: 0.25 });
-tone({ t0: t0 + 0.11, type: 'sine', freq: 1568, duration: 0.3, gain: 0.025, release: 0.25 });
-},
-},
-panelRise: {
-minInterval: 0.5,
-play: ({ tone, noise, t0 }) => {
-tone({ t0, type: 'sawtooth', freq: 70, freqEnd: 120, duration: 0.8, gain: 0.04, release: 0.3 });
-noise({ t0, duration: 0.8, gain: 0.03, filter: 'lowpass', freq: 500, release: 0.3 });
-noise({ t0: t0 + 0.82, duration: 0.04, gain: 0.16, filter: 'bandpass', freq: 1800, q: 2 });
-},
-},
-drawLine: { minInterval: 0.2, play: ({ noise, t0 }) => noise({ t0, duration: 0.42, gain: 0.07, filter: 'bandpass', freq: 1800, freqEnd: 2600, q: 1.2, attack: 0.03, release: 0.25 }) },
 measure: {
 minInterval: 0.15,
 play: ({ tone, noise, t0 }) => {
@@ -420,14 +394,6 @@ minInterval: 0.4,
 play: ({ tone, t0 }) => {
 tone({ t0, type: 'sine', freq: 392, freqEnd: 370, duration: 0.14, gain: 0.07 });
 tone({ t0: t0 + 0.16, type: 'sine', freq: 330, freqEnd: 311, duration: 0.2, gain: 0.07, release: 0.15 });
-},
-},
-badge: {
-minInterval: 0.3,
-play: ({ tone, t0 }) => {
-tone({ t0, type: 'sine', freq: 880, duration: 0.18, gain: 0.07 });
-tone({ t0: t0 + 0.12, type: 'sine', freq: 1319, duration: 0.42, gain: 0.07, release: 0.35 });
-tone({ t0: t0 + 0.12, type: 'triangle', freq: 1760, duration: 0.3, gain: 0.02, release: 0.25 });
 },
 },
 winchUp: {
@@ -624,13 +590,6 @@ play: ({ noise, tone, t0 }) => {
 for (let i = 0; i < 9; i += 1) noise({ t0: t0 + i * 0.1, duration: 0.12, gain: 0.05 + Math.random() * 0.04, filter: 'bandpass', freq: 1300 + Math.random() * 1600, q: 0.8, release: 0.08 });
 noise({ t0: t0 + 1, duration: 0.16, gain: 0.1, filter: 'lowpass', freq: 600, release: 0.12 });
 tone({ t0: t0 + 1, type: 'sine', freq: 110, freqEnd: 70, duration: 0.12, gain: 0.08 });
-},
-},
-paperRoll: {
-minInterval: 1,
-play: ({ noise, t0 }) => {
-noise({ t0, duration: 0.85, gain: 0.08, filter: 'bandpass', freq: 2600, freqEnd: 700, q: 0.7, attack: 0.05, release: 0.3 });
-noise({ t0: t0 + 0.86, duration: 0.1, gain: 0.1, filter: 'lowpass', freq: 500 });
 },
 },
 stamp: {
@@ -1041,47 +1000,29 @@ return { createAudioManager };
 });
 __define('js/data/vo-lines.js', function () {
 const VO_LINES = {
-"I have all these triangular frames, but I can't remember which ones go where!": { id: "vo001", file: "vo001.mp3", ogg: "vo001.ogg", seconds: 5.57, speaker: "builder" },
-"We must identify them! But to do that we need to learn about triangles first.": { id: "vo021", file: "vo021.m4a", ogg: "vo021.ogg", seconds: 6.08, speaker: "builder" },
 "This is a triangle.": { id: "vo022", file: "vo022.m4a", ogg: "vo022.ogg", seconds: 2.24, speaker: "builder" },
 "A closed shape with 3 straight sides is called a triangle.": { id: "vo023", file: "vo023.m4a", ogg: "vo023.ogg", seconds: 4.96, speaker: "builder" },
 "Triangles can be of different types. Let's explore them!": { id: "vo024", file: "vo024.m4a", ogg: "vo024.ogg", seconds: 3.92, speaker: "builder" },
 "Let's measure the sides of this triangle.": { id: "vo025", file: "vo025.m4a", ogg: "vo025.ogg", seconds: 3.08, speaker: "builder" },
 "What do you notice about the sides?": { id: "vo026", file: "vo026.m4a", ogg: "vo026.ogg", seconds: 2.56, speaker: "builder" },
-"A triangle with all three sides different is called a scalene triangle.": { id: "vo027", file: "vo027.m4a", ogg: "vo027.ogg", seconds: 5.12, speaker: "builder" },
-"What if two sides were equal?": { id: "vo028", file: "vo028.m4a", ogg: "vo028.ogg", seconds: 2.4, speaker: "builder" },
 "Drag any vertex to make two sides equal.": { id: "vo065", file: "vo065.m4a", ogg: "vo065.ogg", seconds: 3.76, speaker: "builder" },
-"A triangle with two equal sides is called an isosceles triangle.": { id: "vo029", file: "vo029.m4a", ogg: "vo029.ogg", seconds: 4.84, speaker: "builder" },
-"Can you make all three sides equal?": { id: "vo030", file: "vo030.m4a", ogg: "vo030.ogg", seconds: 2.88, speaker: "builder" },
-"Drag a vertex until the three lengths match.": { id: "vo066", file: "vo066.m4a", ogg: "vo066.ogg", seconds: 3.13, speaker: "builder" },
 "Sort the triangles.": { id: "vo032", file: "vo032.m4a", ogg: "vo032.ogg", seconds: 1.77, speaker: "builder" },
 "Great job! You sorted all the triangles.": { id: "vo033", file: "vo033.m4a", ogg: "vo033.ogg", seconds: 2.93, speaker: "builder" },
 "A triangle with all three sides equal is called an equilateral triangle.": { id: "vo031", file: "vo031.m4a", ogg: "vo031.ogg", seconds: 6.28, speaker: "builder" },
-"Make this triangle isosceles.": { id: "vo034", file: "vo034.m4a", ogg: "vo034.ogg", seconds: 2.75, speaker: "builder" },
 "Great! This triangle is isosceles.": { id: "vo035", file: "vo035.m4a", ogg: "vo035.ogg", seconds: 3.6, speaker: "builder" },
-"Now let's measure the angles.": { id: "vo036", file: "vo036.m4a", ogg: "vo036.ogg", seconds: 3.4, speaker: "builder" },
 "What do you notice about the angles?": { id: "vo037", file: "vo037.m4a", ogg: "vo037.ogg", seconds: 2.89, speaker: "builder" },
 "All three angles are less than 90°. So they are acute angles.": { id: "vo038", file: "vo038.m4a", ogg: "vo038.ogg", seconds: 7.07, speaker: "builder" },
-"A triangle which has 3 acute angles is called an acute angled triangle.": { id: "vo039", file: "vo039.m4a", ogg: "vo039.ogg", seconds: 6.89, speaker: "builder" },
 "Can you make one angle exactly 90°?": { id: "vo040", file: "vo040.m4a", ogg: "vo040.ogg", seconds: 4.47, speaker: "builder" },
 "Drag a vertex; angles change live.": { id: "vo067", file: "vo067.m4a", ogg: "vo067.ogg", seconds: 4.09, speaker: "builder" },
-"A triangle with one angle equal to 90° is called a right angled triangle.": { id: "vo041", file: "vo041.m4a", ogg: "vo041.ogg", seconds: 6.56, speaker: "builder" },
 "What if one of the angles was obtuse?": { id: "vo042", file: "vo042.m4a", ogg: "vo042.ogg", seconds: 3.27, speaker: "builder" },
 "Drag any vertex to make any angle obtuse.": { id: "vo068", file: "vo068.m4a", ogg: "vo068.ogg", seconds: 3.94, speaker: "builder" },
 "A triangle with one angle greater than 90° is called an obtuse-angled triangle.": { id: "vo043", file: "vo043.m4a", ogg: "vo043.ogg", seconds: 6.85, speaker: "builder" },
 "Which of these are acute-angled triangles?": { id: "vo044", file: "vo044.m4a", ogg: "vo044.ogg", seconds: 3.95, speaker: "builder" },
-"Correct! Both A and D have only acute angles.": { id: "vo045", file: "vo045.m4a", ogg: "vo045.ogg", seconds: 4.85, speaker: "builder" },
-"Make this triangle right-angled.": { id: "vo046", file: "vo046.m4a", ogg: "vo046.ogg", seconds: 3.0, speaker: "builder" },
-"Drag any vertex to create one 90° angle.": { id: "vo069", file: "vo069.m4a", ogg: "vo069.ogg", seconds: 4.91, speaker: "builder" },
-"A triangle with one 90° angle is right-angled.": { id: "vo047", file: "vo047.m4a", ogg: "vo047.ogg", seconds: 4.63, speaker: "builder" },
 "What type of triangle is this by its sides?": { id: "vo048", file: "vo048.m4a", ogg: "vo048.ogg", seconds: 4.14, speaker: "builder" },
 "What type is this triangle by its angles?": { id: "vo049", file: "vo049.m4a", ogg: "vo049.ogg", seconds: 3.78, speaker: "builder" },
-"This triangle is both isosceles and right angled.": { id: "vo050", file: "vo050.m4a", ogg: "vo050.ogg", seconds: 4.8, speaker: "builder" },
 "So a triangle can be classified by both its sides and its angles.": { id: "vo051", file: "vo051.m4a", ogg: "vo051.ogg", seconds: 6.41, speaker: "builder" },
 "Classify the triangle.": { id: "vo052", file: "vo052.m4a", ogg: "vo052.ogg", seconds: 2.02, speaker: "builder" },
 "Correct! This triangle is scalene and obtuse-angled.": { id: "vo053", file: "vo053.m4a", ogg: "vo053.ogg", seconds: 5.3, speaker: "builder" },
-"Make a right-angled isosceles triangle.": { id: "vo054", file: "vo054.m4a", ogg: "vo054.ogg", seconds: 3.2, speaker: "builder" },
-"Satisfy both conditions in one shape.": { id: "vo070", file: "vo070.m4a", ogg: "vo070.ogg", seconds: 3.31, speaker: "builder" },
 "You can classify triangles by sides and angles!": { id: "vo055", file: "vo055.m4a", ogg: "vo055.ogg", seconds: 3.99, speaker: "builder" },
 "Scalene. All sides are different.": { id: "vo057", file: "vo057.m4a", ogg: "vo057.ogg", seconds: 3.56, speaker: "builder" },
 "Isosceles. Two sides are equal.": { id: "vo058", file: "vo058.m4a", ogg: "vo058.ogg", seconds: 3.3, speaker: "builder" },
@@ -1091,8 +1032,6 @@ const VO_LINES = {
 "Obtuse-angled. One angle is greater than 90°.": { id: "vo062", file: "vo062.m4a", ogg: "vo062.ogg", seconds: 5.92, speaker: "builder" },
 "Let's summarise what we learned.": { id: "vo056", file: "vo056.m4a", ogg: "vo056.ogg", seconds: 2.49, speaker: "builder" },
 "A triangle can be classified by both its sides and its angles.": { id: "vo063", file: "vo063.m4a", ogg: "vo063.ogg", seconds: 5.25, speaker: "builder" },
-"Let's explore triangles!": { id: "vo071", file: "vo071.m4a", ogg: "vo071.ogg", seconds: 2.53, speaker: "builder" },
-"You're ready!": { id: "vo064", file: "vo064.m4a", ogg: "vo064.ogg", seconds: 1.38, speaker: "builder" },
 "That's correct! All three sides are different.": { id: "vo072", file: "vo072.m4a", ogg: "vo072.ogg", seconds: 3.75, speaker: "builder" },
 "Not quite. Look at the three lengths again.": { id: "vo073", file: "vo073.m4a", ogg: "vo073.ogg", seconds: 3.86, speaker: "builder" },
 "A triangle with three unequal sides is called a scalene triangle.": { id: "vo074", file: "vo074.m4a", ogg: "vo074.ogg", seconds: 5.08, speaker: "builder" },
@@ -1119,7 +1058,6 @@ const VO_LINES = {
 "Great job! That angle is greater than 90°.": { id: "vo093", file: "vo093.m4a", ogg: "vo093.ogg", seconds: 4.67, speaker: "builder" },
 "Now one angle is greater than 90°.": { id: "vo094", file: "vo094.m4a", ogg: "vo094.ogg", seconds: 3.89, speaker: "builder" },
 "Based on its angles, a triangle can be acute-angled, right-angled or obtuse-angled.": { id: "vo095", file: "vo095.m4a", ogg: "vo095.ogg", seconds: 8.15, speaker: "builder" },
-"Correct! These two have only acute angles.": { id: "vo096", file: "vo096.m4a", ogg: "vo096.ogg", seconds: 3.57, speaker: "builder" },
 "Not quite. An acute-angled triangle has all three angles less than 90°.": { id: "vo097", file: "vo097.m4a", ogg: "vo097.ogg", seconds: 7.09, speaker: "builder" },
 "Drag any vertex to make this a right-angled triangle.": { id: "vo098", file: "vo098.m4a", ogg: "vo098.ogg", seconds: 5.39, speaker: "builder" },
 "That's correct! A triangle with one 90° angle is a right-angled triangle.": { id: "vo099", file: "vo099.m4a", ogg: "vo099.ogg", seconds: 5.86, speaker: "builder" },
@@ -1133,7 +1071,6 @@ const VO_LINES = {
 "Not quite. Try again.": { id: "vo106", file: "vo106.m4a", ogg: "vo106.ogg", seconds: 2.31, speaker: "builder" },
 "Let me show you.": { id: "vo107", file: "vo107.m4a", ogg: "vo107.ogg", seconds: 1.26, speaker: "builder" },
 "That's correct! These two have only acute angles.": { id: "vo096", file: "vo096.m4a", ogg: "vo096.ogg", seconds: 4.43, speaker: "builder" },
-"The plan is ready. Now let's build the bridge!": { id: "vo108", file: "vo108.m4a", ogg: "vo108.ogg", seconds: 4.14, speaker: "builder" },
 "I moved this vertex until two sides had the same length.": { id: "vo109", file: "vo109.m4a", ogg: "vo109.ogg", seconds: 3.89, speaker: "builder" },
 "I moved this vertex until all three sides had the same length.": { id: "vo110", file: "vo110.m4a", ogg: "vo110.ogg", seconds: 5.66, speaker: "builder" },
 "Two equal sides make it isosceles.": { id: "vo111", file: "vo111.m4a", ogg: "vo111.ogg", seconds: 3.39, speaker: "builder" },
@@ -1180,6 +1117,8 @@ let unlocked = false;
 let muted = false;
 let prefetchStarted = false;
 let settleCurrent = null;
+let paused = false;
+const holding = new Set();
 const useOgg = Boolean(element) && element.canPlayType('audio/ogg; codecs="opus"') !== '';
 const fileFor = (clip) => (useOgg && clip.ogg ? clip.ogg : clip.file);
 const clipFor = (text) => VO_LINES[normalize(text)] ?? null;
@@ -1200,14 +1139,43 @@ if (match) return match;
 }
 return voices[0] ?? null;
 }
+function holdableWait(ms) {
+return new Promise((resolve) => {
+let left = ms;
+let since = 0;
+let timer = 0;
+const line = {
+hold() { if (!timer) return; clearTimeout(timer); timer = 0; left = Math.max(0, left - (performance.now() - since)); },
+release() { if (timer) return; since = performance.now(); timer = setTimeout(() => { holding.delete(line); resolve(); }, left); },
+};
+holding.add(line);
+if (!paused) line.release();
+});
+}
 function playClip(clip, myToken, onStart = () => {}) {
 return new Promise((resolve) => {
 let started = false;
 let settled = false;
+let held = false;
 let watchdog = 0;
+const line = {
+hold() {
+if (held || settled) return;
+held = true;
+clearTimeout(watchdog);
+try { element.pause(); } catch { }
+},
+release() {
+if (!held || settled) return;
+held = false;
+waitForSound();
+start();
+},
+};
 const finish = (spoke) => {
 if (settled) return;
 settled = true;
+holding.delete(line);
 clearTimeout(watchdog);
 onStart();
 if (myToken === token) {
@@ -1243,15 +1211,27 @@ untilEnd();
 element.onwaiting = () => myToken === token && waitForSound();
 element.onended = () => myToken === token && finish(true);
 element.onerror = () => myToken === token && finish(started);
-waitForSound();
+function start() {
+try {
+const playing = element.play();
+playing?.catch(() => myToken === token && !held && finish(false));
+} catch {
+finish(false);
+}
+}
+holding.add(line);
 try {
 element.src = sourceFor(clip);
 element.playbackRate = rate;
 element.muted = muted;
-const playing = element.play();
-playing?.catch(() => myToken === token && finish(false));
 } catch {
 finish(false);
+return;
+}
+if (paused) held = true;
+else {
+waitForSound();
+start();
 }
 });
 }
@@ -1274,16 +1254,24 @@ settleCurrent = null;
 }
 resolve(true);
 };
-settleCurrent = finish;
-utterance.onend = finish;
-utterance.onerror = finish;
-watchdog = setTimeout(finish, (estimateSeconds(text) / rate) * 1000 + 1500);
+const line = {
+hold() { clearTimeout(watchdog); try { speechSynthesis.pause(); } catch { } },
+release() { try { speechSynthesis.resume(); } catch { } arm(); },
+};
+const done = () => { holding.delete(line); finish(); };
+const arm = () => { clearTimeout(watchdog); watchdog = setTimeout(done, (estimateSeconds(text) / rate) * 1000 + 1500); };
+holding.add(line);
+settleCurrent = done;
+utterance.onend = done;
+utterance.onerror = done;
+arm();
 audio.duck(true);
 try {
 speechSynthesis.cancel();
 speechSynthesis.speak(utterance);
+if (paused) line.hold();
 } catch {
-finish();
+done();
 }
 });
 }
@@ -1318,7 +1306,11 @@ if (speechEnabled && !muted) {
 return { seconds: estimateSeconds(text) / rate, spoke: true, rate, started: Promise.resolve(), finished: speakWithDevice(text, speaker, myToken).then(() => undefined) };
 }
 const seconds = estimateSeconds(text) / rate;
-return { seconds, spoke: false, rate, started: Promise.resolve(), finished: new Promise((resolve) => setTimeout(resolve, seconds * 1000)) };
+return { seconds, spoke: false, rate, started: Promise.resolve(), finished: holdableWait(seconds * 1000) };
+},
+setPaused(value) {
+paused = Boolean(value);
+for (const line of [...holding]) paused ? line.hold() : line.release();
 },
 stop() {
 const interrupted = settleCurrent;
@@ -2027,39 +2019,6 @@ return { fitBubble };
 });
 __define('js/data/vo-word-times.js', function () {
 const VO_WORD_TIMES = Object.freeze({
-"vo001": [
-350,
-542,
-944,
-1136,
-1328,
-2044,
-2920,
-3070,
-3382,
-3574,
-4150,
-4342,
-4726,
-4918
-],
-"vo021": [
-300,
-516,
-733,
-1599,
-2260,
-2422,
-2738,
-2955,
-3402,
-3618,
-3944,
-4161,
-4378,
-4970,
-5494
-],
 "vo022": [
 320,
 544,
@@ -2108,28 +2067,6 @@ const VO_WORD_TIMES = Object.freeze({
 1640,
 1820
 ],
-"vo027": [
-300,
-610,
-990,
-1180,
-1540,
-1890,
-2270,
-3140,
-3330,
-3710,
-4020,
-4400
-],
-"vo028": [
-260,
-409,
-558,
-936,
-1334,
-1482
-],
 "vo065": [
 290,
 473,
@@ -2139,38 +2076,6 @@ const VO_WORD_TIMES = Object.freeze({
 1923,
 2107,
 2723
-],
-"vo029": [
-280,
-568,
-944,
-1132,
-1559,
-1935,
-2311,
-2499,
-3015,
-3293,
-4044
-],
-"vo030": [
-330,
-506,
-681,
-857,
-1162,
-1468,
-1819
-],
-"vo066": [
-330,
-534,
-738,
-1146,
-1644,
-2028,
-2232,
-2436
 ],
 "vo032": [
 250,
@@ -2200,25 +2105,12 @@ const VO_WORD_TIMES = Object.freeze({
 4010,
 5673
 ],
-"vo034": [
-320,
-515,
-710,
-1210
-],
 "vo035": [
 340,
 1200,
 1392,
 1934,
 2266
-],
-"vo036": [
-330,
-574,
-1279,
-1957,
-2331
 ],
 "vo037": [
 320,
@@ -2332,43 +2224,6 @@ const VO_WORD_TIMES = Object.freeze({
 1440,
 2860
 ],
-"vo045": [
-320,
-1910,
-2000,
-2260,
-2450,
-2640,
-2980,
-3360,
-3920
-],
-"vo046": [
-320,
-531,
-1263,
-1686
-],
-"vo069": [
-320,
-553,
-1189,
-2044,
-2277,
-2860,
-3093,
-4164
-],
-"vo047": [
-330,
-666,
-1098,
-1574,
-1790,
-2654,
-3216,
-3622
-],
 "vo048": [
 320,
 493,
@@ -2427,21 +2282,6 @@ const VO_WORD_TIMES = Object.freeze({
 2930,
 3136,
 3567
-],
-"vo054": [
-320,
-515,
-869,
-1453,
-2521
-],
-"vo070": [
-370,
-1015,
-1320,
-2255,
-2470,
-2685
 ],
 "vo055": [
 320,
@@ -2520,15 +2360,6 @@ const VO_WORD_TIMES = Object.freeze({
 4078,
 4271,
 4574
-],
-"vo071": [
-320,
-544,
-1592
-],
-"vo064": [
-360,
-600
 ],
 "vo072": [
 320,
@@ -2879,17 +2710,6 @@ const VO_WORD_TIMES = Object.freeze({
 592,
 765,
 938
-],
-"vo108": [
-370,
-683,
-886,
-1089,
-2560,
-2658,
-3131,
-3334,
-3537
 ],
 "vo109": [
 330,
@@ -9086,7 +8906,8 @@ loop.add(camera.update);
 loop.start();
 document.addEventListener('visibilitychange', () => {
 audio.setMusicPaused(document.hidden);
-if (document.hidden) { audio.stopAllLoops(); voice.stop(); }
+voice.setPaused(document.hidden);
+if (document.hidden) audio.stopAllLoops();
 });
 wireMuteButton(els.mute, audio, voice);
 els.stage.addEventListener('pointerdown', () => audio.unlock(), { passive: true });

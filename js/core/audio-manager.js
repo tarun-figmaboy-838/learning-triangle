@@ -69,36 +69,6 @@ const SOUNDS = {
       tone({ t0: t0 + 0.09, type: 'sine', freq: 520, freqEnd: 300, duration: 0.22, gain: 0.06, release: 0.18 });
     },
   },
-  /** Wrong frame: a comic sad trombone (wah-wah-waaah), soft. */
-  wahwah: {
-    minInterval: 1,
-    play: ({ tone, t0 }) => {
-      [[0, 311, 294], [0.28, 294, 277], [0.56, 277, 220]].forEach(([at, f0, f1], i) => {
-        tone({ t0: t0 + at, type: 'sawtooth', freq: f0, freqEnd: f1, duration: i === 2 ? 0.6 : 0.24, gain: 0.03, release: i === 2 ? 0.35 : 0.08 });
-        tone({ t0: t0 + at, type: 'triangle', freq: f0 / 2, freqEnd: f1 / 2, duration: i === 2 ? 0.6 : 0.24, gain: 0.04, release: i === 2 ? 0.35 : 0.08 });
-      });
-    },
-  },
-  /** A part of the bridge is finished: a tiny ta-da. */
-  tada: {
-    minInterval: 1,
-    play: ({ tone, t0 }) => {
-      tone({ t0, type: 'triangle', freq: 784, duration: 0.1, gain: 0.06 });
-      tone({ t0: t0 + 0.11, type: 'triangle', freq: 1047, duration: 0.32, gain: 0.07, release: 0.25 });
-      tone({ t0: t0 + 0.11, type: 'sine', freq: 1568, duration: 0.3, gain: 0.025, release: 0.25 });
-    },
-  },
-  /** The drafting board rising on its hydraulics: a low hum that settles with a click. */
-  panelRise: {
-    minInterval: 0.5,
-    play: ({ tone, noise, t0 }) => {
-      tone({ t0, type: 'sawtooth', freq: 70, freqEnd: 120, duration: 0.8, gain: 0.04, release: 0.3 });
-      noise({ t0, duration: 0.8, gain: 0.03, filter: 'lowpass', freq: 500, release: 0.3 });
-      noise({ t0: t0 + 0.82, duration: 0.04, gain: 0.16, filter: 'bandpass', freq: 1800, q: 2 });
-    },
-  },
-  /** A side being drawn or traced: a soft pencil sweep. */
-  drawLine: { minInterval: 0.2, play: ({ noise, t0 }) => noise({ t0, duration: 0.42, gain: 0.07, filter: 'bandpass', freq: 1800, freqEnd: 2600, q: 1.2, attack: 0.03, release: 0.25 }) },
   /** A measurement lands on its tag: a tape click and a small bright tone. */
   measure: {
     minInterval: 0.15,
@@ -133,15 +103,6 @@ const SOUNDS = {
     play: ({ tone, t0 }) => {
       tone({ t0, type: 'sine', freq: 392, freqEnd: 370, duration: 0.14, gain: 0.07 });
       tone({ t0: t0 + 0.16, type: 'sine', freq: 330, freqEnd: 311, duration: 0.2, gain: 0.07, release: 0.15 });
-    },
-  },
-  /** A category is named: a two-note chime. */
-  badge: {
-    minInterval: 0.3,
-    play: ({ tone, t0 }) => {
-      tone({ t0, type: 'sine', freq: 880, duration: 0.18, gain: 0.07 });
-      tone({ t0: t0 + 0.12, type: 'sine', freq: 1319, duration: 0.42, gain: 0.07, release: 0.35 });
-      tone({ t0: t0 + 0.12, type: 'triangle', freq: 1760, duration: 0.3, gain: 0.02, release: 0.25 });
     },
   },
   /** The winch taking the cable in (rising) or paying it out (falling), with a ratchet tick. */
@@ -355,14 +316,6 @@ const SOUNDS = {
       for (let i = 0; i < 9; i += 1) noise({ t0: t0 + i * 0.1, duration: 0.12, gain: 0.05 + Math.random() * 0.04, filter: 'bandpass', freq: 1300 + Math.random() * 1600, q: 0.8, release: 0.08 });
       noise({ t0: t0 + 1, duration: 0.16, gain: 0.1, filter: 'lowpass', freq: 600, release: 0.12 });
       tone({ t0: t0 + 1, type: 'sine', freq: 110, freqEnd: 70, duration: 0.12, gain: 0.08 });
-    },
-  },
-  /** The blueprint rolled up: a crisp sweep, closing low. */
-  paperRoll: {
-    minInterval: 1,
-    play: ({ noise, t0 }) => {
-      noise({ t0, duration: 0.85, gain: 0.08, filter: 'bandpass', freq: 2600, freqEnd: 700, q: 0.7, attack: 0.05, release: 0.3 });
-      noise({ t0: t0 + 0.86, duration: 0.1, gain: 0.1, filter: 'lowpass', freq: 500 });
     },
   },
   /** A name tag stamped onto the paper. */

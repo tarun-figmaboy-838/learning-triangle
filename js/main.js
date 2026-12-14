@@ -250,7 +250,8 @@ async function boot() {
   loop.start();
   document.addEventListener('visibilitychange', () => {
     audio.setMusicPaused(document.hidden);
-    if (document.hidden) { audio.stopAllLoops(); voice.stop(); }
+    voice.setPaused(document.hidden);          // the line holds and the lesson waits until the page is back (A-04)
+    if (document.hidden) audio.stopAllLoops();
   });
   wireMuteButton(els.mute, audio, voice);
   els.stage.addEventListener('pointerdown', () => audio.unlock(), { passive: true });

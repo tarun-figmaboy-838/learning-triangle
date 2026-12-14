@@ -51,6 +51,10 @@ export function createVoiceManager({ audio }) {
   let muted = false;
   let prefetchStarted = false;
   let settleCurrent = null; // resolves the line that is playing, so stop() never leaves a promise hanging
+  // The page is hidden (bug sheet A-04): every line holds where it is and nothing moves on until the page is back;
+  // a line asked for meanwhile waits to start. Each line in progress registers how to hold and release itself.
+  let paused = false;
+  const holding = new Set();
 
   // Browsers that play Opus (Chrome, Firefox, Edge, newer Safari) take the small Ogg; the rest the AAC / MP3 twin.
   const useOgg = Boolean(element) && element.canPlayType('audio/ogg; codecs="opus"') !== '';
@@ -76,14 +80,45 @@ export function createVoiceManager({ audio }) {
     return voices[0] ?? null;
   }
 
+  /** A reading-pace line (no clip): a countdown that stops while the page is hidden. */
+  function holdableWait(ms) {
+    return new Promise((resolve) => {
+      let left = ms;
+      let since = 0;
+      let timer = 0;
+      const line = {
+        hold() { if (!timer) return; clearTimeout(timer); timer = 0; left = Math.max(0, left - (performance.now() - since)); },
+        release() { if (timer) return; since = performance.now(); timer = setTimeout(() => { holding.delete(line); resolve(); }, left); },
+      };
+      holding.add(line);
+      if (!paused) line.release();
+    });
+  }
+
   function playClip(clip, myToken, onStart = () => {}) {
     return new Promise((resolve) => {
       let started = false;
       let settled = false;
+      let held = false;
       let watchdog = 0;
+      const line = {
+        hold() {
+          if (held || settled) return;
+          held = true;
+          clearTimeout(watchdog);
+          try { element.pause(); } catch { /* nothing to pause */ }
+        },
+        release() {
+          if (!held || settled) return;
+          held = false;
+          waitForSound();
+          start();
+        },
+      };
       const finish = (spoke) => {
         if (settled) return;
         settled = true;
+        holding.delete(line);
         clearTimeout(watchdog);
         onStart();                 // never leave a caption waiting for a voice that did not come
         if (myToken === token) {
@@ -123,15 +158,27 @@ export function createVoiceManager({ audio }) {
       element.onwaiting = () => myToken === token && waitForSound();
       element.onended = () => myToken === token && finish(true);
       element.onerror = () => myToken === token && finish(started);
-      waitForSound();
+      function start() {
+        try {
+          const playing = element.play();
+          playing?.catch(() => myToken === token && !held && finish(false));   // (a hold interrupts play(): not a failure)
+        } catch {
+          finish(false);
+        }
+      }
+      holding.add(line);
       try {
         element.src = sourceFor(clip);
         element.playbackRate = rate;
         element.muted = muted;
-        const playing = element.play();
-        playing?.catch(() => myToken === token && finish(false));
       } catch {
         finish(false);
+        return;
+      }
+      if (paused) held = true;        // asked for while the page is hidden: it starts when the page is back
+      else {
+        waitForSound();
+        start();
       }
     });
   }
@@ -155,16 +202,24 @@ export function createVoiceManager({ audio }) {
         }
         resolve(true);
       };
-      settleCurrent = finish;
-      utterance.onend = finish;
-      utterance.onerror = finish;
-      watchdog = setTimeout(finish, (estimateSeconds(text) / rate) * 1000 + 1500);
+      const line = {
+        hold() { clearTimeout(watchdog); try { speechSynthesis.pause(); } catch { /* not speaking */ } },
+        release() { try { speechSynthesis.resume(); } catch { /* not speaking */ } arm(); },
+      };
+      const done = () => { holding.delete(line); finish(); };
+      const arm = () => { clearTimeout(watchdog); watchdog = setTimeout(done, (estimateSeconds(text) / rate) * 1000 + 1500); };
+      holding.add(line);
+      settleCurrent = done;
+      utterance.onend = done;
+      utterance.onerror = done;
+      arm();
       audio.duck(true);
       try {
         speechSynthesis.cancel();
         speechSynthesis.speak(utterance);
+        if (paused) line.hold();     // asked for while the page is hidden: it waits, like a clip, until the page is back
       } catch {
-        finish();
+        done();
       }
     });
   }
@@ -203,7 +258,12 @@ export function createVoiceManager({ audio }) {
         return { seconds: estimateSeconds(text) / rate, spoke: true, rate, started: Promise.resolve(), finished: speakWithDevice(text, speaker, myToken).then(() => undefined) };
       }
       const seconds = estimateSeconds(text) / rate;
-      return { seconds, spoke: false, rate, started: Promise.resolve(), finished: new Promise((resolve) => setTimeout(resolve, seconds * 1000)) };
+      return { seconds, spoke: false, rate, started: Promise.resolve(), finished: holdableWait(seconds * 1000) };
+    },
+    /** The page went out of sight (true) or came back (false): the line in progress holds, then goes on. */
+    setPaused(value) {
+      paused = Boolean(value);
+      for (const line of [...holding]) paused ? line.hold() : line.release();
     },
     stop() {
       const interrupted = settleCurrent;
