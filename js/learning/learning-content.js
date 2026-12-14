@@ -15,15 +15,23 @@
  */
 export const LEARNING_COPY = Object.freeze({
   workshopTitle: 'Triangles',
-  /** The opening (bug sheet L-01), before the lesson: the operator in his cab on the site (js/screens/intro-screen.js),
-   *  then the blueprint unrolls on the worktable with the last line; the lesson's own L01 follows. */
+  /** The opening (bug sheet L-01), before the lesson: the operator in his cab on the site, two lines only
+   *  (js/screens/intro-screen.js); the crew's huddle asks the question and ends on "Let's study them on the blueprint."
+   *  (so the sheet adds no line of its own); the blueprint unrolls and the lesson's own L01 follows. */
   intro: Object.freeze([
     "We've got a bridge to build!",
     "We'll use these triangular frames to build it.",
-    'Wait! These triangles look different!',
-    'How can we tell them apart?',
-    "Let's take a closer look!",
   ]),
+  /** The crew's huddle at the plan table, between the opening and the blueprint (js/learning/crew-huddle.js): who
+   *  speaks (builder = yellow hat, centre; left = blue hat; right = red hat) and what, one bubble at a time. Not in
+   *  SPOKEN_LINES: the crew are not the lesson's studio voice, so the lines are shown at a reading pace (no clip). */
+  huddle: Object.freeze([
+    Object.freeze({ speaker: 'builder', text: "Here's the plan for our bridge, team." }),
+    Object.freeze({ speaker: 'left', text: "Wow, it's full of triangles!" }),
+    Object.freeze({ speaker: 'right', text: 'Are all the triangles the same?' }),
+    Object.freeze({ speaker: 'builder', text: "No! Let's study them on the blueprint." }),
+  ]),
+  skip: 'Skip',
   /** The standalone lesson's last word, back on the site (the game goes straight on to the crane instead). */
   done: 'Great work! Now you can tell every triangle apart.',
   check: 'Check',
@@ -263,7 +271,7 @@ export const LEARNING_SCREENS = Object.freeze([
       { id: 'obtuse', text: SHAPE_TAGS.obtuse, by: 'angles' },
     ],
     wrong: LEARNING_COPY.feedback.both,
-    success: { narration: 'You can classify triangles by sides and angles!', praise: 'Great job!' } },
+    success: { narration: "That's correct!", praise: 'Great job!' } },        // not the sides-and-angles line: L22 and the recap say it
 
   /* ---- To the bridge ---- */
   // The lesson hands over to the game: the bridge on the blueprint is built from the triangles just learned.

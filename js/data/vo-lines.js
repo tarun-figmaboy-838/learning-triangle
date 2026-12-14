@@ -24,7 +24,6 @@ export const VO_LINES = {
   "So a triangle can be classified by both its sides and its angles.": { id: "vo051", file: "vo051.m4a", ogg: "vo051.ogg", seconds: 6.41, speaker: "builder" },
   "Classify the triangle.": { id: "vo052", file: "vo052.m4a", ogg: "vo052.ogg", seconds: 2.02, speaker: "builder" },
   "Correct! This triangle is scalene and obtuse-angled.": { id: "vo053", file: "vo053.m4a", ogg: "vo053.ogg", seconds: 5.3, speaker: "builder" },
-  "You can classify triangles by sides and angles!": { id: "vo055", file: "vo055.m4a", ogg: "vo055.ogg", seconds: 3.99, speaker: "builder" },
   "Scalene. All sides are different.": { id: "vo057", file: "vo057.m4a", ogg: "vo057.ogg", seconds: 3.56, speaker: "builder" },
   "Isosceles. Two sides are equal.": { id: "vo058", file: "vo058.m4a", ogg: "vo058.ogg", seconds: 3.3, speaker: "builder" },
   "Equilateral. All three sides are equal.": { id: "vo059", file: "vo059.m4a", ogg: "vo059.ogg", seconds: 4.23, speaker: "builder" },

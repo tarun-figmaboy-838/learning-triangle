@@ -6,10 +6,12 @@ import { createTriangleCanvas } from '../learning/triangle-canvas.js';
 import { createLearningFlow } from '../learning/learning-flow.js';
 import { createDebugPanel } from '../learning/debug-panel.js';
 import { LEARNING_COPY } from '../learning/learning-content.js';
+import { playCrewHuddle } from '../learning/crew-huddle.js';
 
 /**
- * The Triangle Workshop: after the opening on the site (js/screens/intro-screen.js) the site gives way to the
- * worktable, the blueprint unrolls with "Let's take a closer look!" and the lesson runs on it (js/learning/). When
+ * The Triangle Workshop: after the opening on the site (js/screens/intro-screen.js) the crew huddle over the plan
+ * at the worktable (js/learning/crew-huddle.js, a fresh start only), the camera pushes in on the plan and the site
+ * gives way to the worktable, the blueprint unrolls and the lesson runs on it (js/learning/). When
  * "Build the bridge" is pressed the sheet and the table fade and the site comes straight back, the camera pulling
  * out over it; the scene carries on (`learningNext`: the crane's how-to-play in the game). One lesson, the same in
  * the game and on its own (bug sheet L-02).
@@ -75,6 +77,18 @@ export function createLearningScreen({ els, audio, voice, camera, triangles, fee
       await triangles.clearIntroPile();                         // the yard empties as the scene changes
       builder.hide();                                           // he climbs down from the cab...
       audio.setMusicMode?.('workshop');                         // softer music under the narration
+      // ...and joins the crew at the plan table: they talk it through, then the camera pushes in on the plan and the
+      // worktable comes under it (a resumed or review jump goes straight to the table).
+      if (!lessonStart) {
+        await playCrewHuddle({
+          // On the world's shake layer, so the scene covers the crane and the yard.
+          hostEl: els.workshop.parentElement, audio, signal, lines: LEARNING_COPY.huddle, skipLabel: LEARNING_COPY.skip,
+          say: (text, { anchor, tail }) => feedback.showBubble(text, { anchor, tail, speaker: 'crew', minTop: 24 }).finished
+            .then(() => wait(300, signal)).then(() => feedback.hideBubble()),
+          hush: () => feedback.hideBubble({ instant: true }),
+          onTable: () => enterWorkshop({ settle: true }),
+        });
+      }
       board = createWorkshopBoard({ hostEl: els.workshop, voice, audio });
       board.root.classList.add('is-lowered');
       canvas = createTriangleCanvas({ host: board.stageEl, width: BOARD.canvas.width, height: BOARD.canvas.height, audio });
@@ -82,11 +96,6 @@ export function createLearningScreen({ els, audio, voice, camera, triangles, fee
       await enterWorkshop({ settle: !lessonStart });
       board.ready();
       await board.rise({ signal });
-      // I05: the last line of the opening, on the sheet (a resumed or review jump goes straight to its screen).
-      if (!lessonStart) {
-        await board.narrate(LEARNING_COPY.intro[LEARNING_COPY.intro.length - 1]).finished;
-        await wait(200, signal);
-      }
       flow = createLearningFlow({ board, canvas, audio, fx, gameState, qa, manual: debug });
       flow.onChange(() => { if (flow?.current) progress?.save({ stage: 'lesson', lesson: flow.current.id }); });
       if (debug) {

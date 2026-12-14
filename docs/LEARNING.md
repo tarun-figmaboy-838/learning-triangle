@@ -143,9 +143,11 @@ js/learning/workshop-widgets.js   buttons, name tags, praise, options → tags, 
 js/learning/learning-flow.js      the state machine that runs the screens on one cancellable timeline
 js/learning/debug-panel.js        the review aid (?debug=1)
 js/screens/title-screen.js        the title (bridge site, architect, sign, Play, push-in)
-js/screens/intro-screen.js        the opening, I01-I04 in the game scene (I05 is on the sheet)
+js/screens/intro-screen.js        the opening, the operator's two lines (I01, I02) on the site
+js/learning/crew-huddle.js        the crew's huddle at the plan table: one painted scene, animated (camera turns to
+                                   each speaker, the speaker's head nods, push in on the plan), Skip; fresh start only
 js/learning/progress-store.js     the saved place (lesson screen or crane task), so a reload continues
-js/screens/learning-screen.js     worktable in / I05 / lesson / back to the site
+js/screens/learning-screen.js     huddle / worktable in / lesson / back to the site
 styles/learning.css               the blueprint, tools and widgets; styles/components.css the title
 ```
 
@@ -157,6 +159,8 @@ styles/learning.css               the blueprint, tools and widgets; styles/compo
 | `assets/images/ui/title-logo-v3.webp` | 1479 × 655, transparent, lossless | Figma AI on green, keyed (Pillow) | the title sign: "BRIDGE BUILDER" in steel-plate slab letters on a riveted navy girder with a hazard band, under a camelback truss; dropped onto the deck by js/screens/title-sign.js |
 | `assets/images/ui/play-button-v3.webp` | 572 × 586, transparent, lossless | Figma AI on green, keyed (Pillow) | Play: a simple safety-yellow disc with a navy play triangle, a thin navy edge and a pressable lip; icon only, no text, no ring, no bolts |
 | `assets/images/crew/title/{wrench,radio,builder}.webp` | ~430-500 × ~910, transparent, lossless | one Figma AI sheet of the trio on magenta, keyed and cut | the title crew on the terrace, facing the viewer, with soft contact shadows (CSS) |
+| `assets/images/huddle/crew-table-v2.webp` | 1536 × 864, opaque, lossless | Figma AI (`generate_image`) | the crew's huddle: the title trio behind a long worktable on the quay, all over a camelback-truss blueprint; the canal behind them still open (no bridge yet) |
+| `assets/images/huddle/head-{left,builder,right}-v2.webp` | ~300 × 330, transparent, lossless | cut from the same scene with a feathered oval (`tools/huddle_art.py`) | each speaker's head, lifted a few px while they talk (it only moves up, over its own copy, so no seam shows) |
 | `assets/images/workshop/worktable.webp` | 1376 × 768, opaque, lossless | Gemini via Figma AI | the worktable under the blueprint (props at the edges, centre clear) |
 
 No words, numbers, buttons or diagrams are baked into any image. Everything else in the lesson is SVG and CSS:

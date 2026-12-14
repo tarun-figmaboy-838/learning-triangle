@@ -521,16 +521,6 @@
   "seconds": 3.2
  },
  {
-  "id": "vo055",
-  "speaker": "builder",
-  "line": "You can classify triangles by sides and angles!",
-  "spoken": "You can classify triangles by sides and angles!",
-  "where": [
-   "Triangle Workshop CFU06"
-  ],
-  "seconds": 3.99
- },
- {
   "id": "vo056",
   "speaker": "builder",
   "line": "Let's summarise what we learned.",

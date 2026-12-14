@@ -1,7 +1,7 @@
 """Automated play-through of the Triangle Workshop (the learning section) with real mouse input.
 
 Run:  python3 tools/qa/learning.py [output-dir] [STOP_AT=screen-id]
-Opens the game, presses Play, watches the opening (I01-I05), then plays every lesson screen with real mouse input:
+Opens the game, presses Play, watches the opening (I01, I02) and the crew's huddle, then plays every lesson screen with real mouse input:
   questions and classifiers: a wrong answer first (spoken feedback, the option stays out), then the right one;
   drags: L07 and CFU04 fail three times on purpose (the worked answer: the help moves a corner and explains; marked
          helped); on L07 a gesture the device cancels first (not counted, the corner goes back),
@@ -724,18 +724,29 @@ def run():
         page.click_selector(".start-button")
         page.pump(0.6)
         lesson.shot("00-title-push-in")
-        # The opening (L-01): four lines from the cab, each over its moment, moving on by itself; no frame is tried.
+        # The opening (L-01): two lines from the cab, each over its moment, moving on by itself; no frame is tried.
         said = "(document.querySelector('.speech-bubble__text .visually-hidden')?.textContent || '')"
-        for key, words in (("I01", "bridge to build"), ("I02", "triangular frames"), ("I03", "look different"), ("I04", "tell them apart")):
+        for key, words in (("I01", "bridge to build"), ("I02", "triangular frames")):
             page.wait_for(f"{said}.includes({json.dumps(words)})", timeout=40, label=f"the opening, {key}")
             page.pump(0.9)
             lesson.shot(f"00-{key}")
             check(page.evaluate("!document.querySelector('.triangle.is-rejected, .triangle.is-falling, .claw-cargo .triangle')", await_promise=False), f"{key}: no frame is tried or dropped")
-        # I05 on the blueprint, then L01.
+        # The crew's huddle at the plan table (one painted scene, animated): four lines, a bubble over each speaker,
+        # the speaker's head nodding; then the camera pushes in on the plan and the worktable takes over.
+        page.wait_for("!!document.querySelector('.ws-huddle')", timeout=40, label="the crew's huddle")
+        for who, words in (("builder", "plan for our bridge"), ("left", "full of triangles"), ("right", "all the triangles the same"), ("builder", "study them on the blueprint")):
+            page.wait_for(f"{said}.includes({json.dumps(words)})", timeout=40, label=f"the huddle: {words}")
+            # measured the moment the line shows: at the test's reading speed a short line is up for under a second
+            bubble = page.evaluate("(() => { const b = document.querySelector('.speech-bubble')?.getBoundingClientRect(); const s = document.getElementById('stage').getBoundingClientRect(); const k = s.width / 1920; return b && [Math.round((b.left - s.left) / k), Math.round((b.top - s.top) / k), Math.round((b.right - s.left) / k), Math.round((b.bottom - s.top) / k)]; })()", await_promise=False)
+            check(bool(bubble) and bubble[0] >= 0 and bubble[1] >= 0 and bubble[2] <= 1920 and bubble[3] <= 1080, f"huddle: the {who}'s bubble is on the stage {bubble}")
+            check(page.evaluate(f"document.querySelector('.ws-huddle__head[data-who=\"{who}\"]')?.getAnimations().length > 0", await_promise=False), f"huddle: the {who}'s head nods while the line shows")
+            page.pump(0.8)
+            lesson.shot(f"00-huddle-{who}-{words.split()[0]}")
+        page.wait_for("!document.querySelector('.ws-huddle')", timeout=30, label="the huddle hands over to the table")
+        # The blueprint unrolls with no line of its own (the huddle's last line leads into it), then L01.
         page.wait_for("!!document.querySelector('.workshop.is-up')", timeout=40, label="the board is up")
-        page.wait_for("(document.querySelector('.ws-narration__text')?.textContent || '').includes('closer look')", timeout=30, label="the opening, I05 on the sheet")
         page.pump(0.6)
-        lesson.shot("00-I05")
+        lesson.shot("00-board-up")
         check(page.evaluate("!!document.querySelector('#crane .builder[hidden]') && !!document.querySelector('.learning-backdrop.is-on')", await_promise=False), "the scene settles on the worktable: cab empty, worktable on")
         play(lesson)
     except Exception as error:

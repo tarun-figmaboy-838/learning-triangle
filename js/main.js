@@ -32,6 +32,7 @@ import { createLearningScreen } from './screens/learning-screen.js';
 import { createLearningEndScreen } from './screens/learning-end-screen.js';
 import { BOARD } from './learning/workshop-board.js';
 import { WIDGET_IMAGES } from './learning/workshop-widgets.js';
+import { HUDDLE_IMAGES } from './learning/crew-huddle.js';
 import { LEARNING_SCREENS } from './learning/learning-content.js';
 
 /**
@@ -102,7 +103,7 @@ const SITE_IMAGES = [
 
 /** The worktable the blueprint lies on (lossless): fetched while the title and the opening play, and only
  *  waited for, if it is still coming, when the lesson opens. Everything else in the lesson is SVG and CSS. */
-const LESSON_IMAGES = [BOARD.backdrop, ...WIDGET_IMAGES].map((src) => ({ key: src, src }));
+const LESSON_IMAGES = [...HUDDLE_IMAGES, BOARD.backdrop, ...WIDGET_IMAGES].map((src) => ({ key: src, src }));
 
 function queryElements() {
   const byId = (id) => document.getElementById(id);

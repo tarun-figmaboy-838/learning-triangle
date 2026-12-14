@@ -642,3 +642,11 @@
 }
 .ws-sort-card.is-sorted { box-shadow: inset 0 0 0 2px #8a5600, inset 0 0 0 5px #e9b23a; }
 .ws-focus__piece { stroke: #f4f8ff; }            /* the piece flying out onto the plan keeps the plan's white line */
+
+/* ----- The crew's huddle at the plan table (js/learning/crew-huddle.js): one painted scene, animated -----
+   Over the whole site, crane included (z 7, above .fx-layer); under the bubbles and the HUD. The rig is the 1536 x 864 scene; the camera moves it (transform). */
+.ws-huddle { position: absolute; inset: 0; z-index: 7; overflow: hidden; opacity: 0; pointer-events: auto; background: #8fc6ea; }
+.ws-huddle__rig { position: absolute; left: 0; top: 0; width: 1536px; height: 864px; transform-origin: 0 0; will-change: transform; }
+.ws-huddle__scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ws-huddle__head { position: absolute; transform-origin: 50% 80%; will-change: transform; }
+.ws-huddle__skip { right: 96px; bottom: 40px; font-size: 28px; }

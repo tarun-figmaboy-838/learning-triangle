@@ -1066,7 +1066,9 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
           if (!reduced()) burstOn(board.overlayEl, tag, { count: 14, spread: 120 });
         } else if (tag) { await dock.adopt(tag); audio.play('stamp'); }
         options.element.remove();
-        await say(question.right ?? LEARNING_COPY.feedback.correct, 'correct');
+        // The last answer of a screen with its own success line (CFU05) is not praised twice ("That's correct!" then
+        // "Correct! This triangle is ...").
+        if (!(screen.success && q === questions.length - 1)) await say(question.right ?? LEARNING_COPY.feedback.correct, 'correct');
         await reinforce(question.reinforce);
       }
       if (screen.success) {

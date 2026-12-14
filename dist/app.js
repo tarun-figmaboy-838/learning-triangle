@@ -1023,7 +1023,6 @@ const VO_LINES = {
 "So a triangle can be classified by both its sides and its angles.": { id: "vo051", file: "vo051.m4a", ogg: "vo051.ogg", seconds: 6.41, speaker: "builder" },
 "Classify the triangle.": { id: "vo052", file: "vo052.m4a", ogg: "vo052.ogg", seconds: 2.02, speaker: "builder" },
 "Correct! This triangle is scalene and obtuse-angled.": { id: "vo053", file: "vo053.m4a", ogg: "vo053.ogg", seconds: 5.3, speaker: "builder" },
-"You can classify triangles by sides and angles!": { id: "vo055", file: "vo055.m4a", ogg: "vo055.ogg", seconds: 3.99, speaker: "builder" },
 "Scalene. All sides are different.": { id: "vo057", file: "vo057.m4a", ogg: "vo057.ogg", seconds: 3.56, speaker: "builder" },
 "Isosceles. Two sides are equal.": { id: "vo058", file: "vo058.m4a", ogg: "vo058.ogg", seconds: 3.3, speaker: "builder" },
 "Equilateral. All three sides are equal.": { id: "vo059", file: "vo059.m4a", ogg: "vo059.ogg", seconds: 4.23, speaker: "builder" },
@@ -2244,16 +2243,6 @@ const VO_WORD_TIMES = Object.freeze({
 2331,
 3026,
 3269
-],
-"vo055": [
-320,
-510,
-790,
-1360,
-1980,
-2310,
-2690,
-3120
 ],
 "vo057": [
 490,
@@ -4118,10 +4107,14 @@ workshopTitle: 'Triangles',
 intro: Object.freeze([
 "We've got a bridge to build!",
 "We'll use these triangular frames to build it.",
-'Wait! These triangles look different!',
-'How can we tell them apart?',
-"Let's take a closer look!",
 ]),
+huddle: Object.freeze([
+Object.freeze({ speaker: 'builder', text: "Here's the plan for our bridge, team." }),
+Object.freeze({ speaker: 'left', text: "Wow, it's full of triangles!" }),
+Object.freeze({ speaker: 'right', text: 'Are all the triangles the same?' }),
+Object.freeze({ speaker: 'builder', text: "No! Let's study them on the blueprint." }),
+]),
+skip: 'Skip',
 done: 'Great work! Now you can tell every triangle apart.',
 check: 'Check',
 continue: 'Continue',
@@ -4331,7 +4324,7 @@ tags: [
 { id: 'obtuse', text: SHAPE_TAGS.obtuse, by: 'angles' },
 ],
 wrong: LEARNING_COPY.feedback.both,
-success: { narration: 'You can classify triangles by sides and angles!', praise: 'Great job!' } },
+success: { narration: "That's correct!", praise: 'Great job!' } },
 { id: 'RECAP', kind: 'recap',
 narration: "Let's summarise what we learned.",
 items: [
@@ -4383,7 +4376,7 @@ await wait(200, signal);
 async function run() {
 const { signal } = scope;
 try {
-const [bridgeLine, framesLine, differentLine, apartLine] = LEARNING_COPY.intro;
+const [bridgeLine, framesLine] = LEARNING_COPY.intro;
 await camera.reset(600, signal).catch(() => {});
 builder.show();
 crew?.show();
@@ -4398,12 +4391,6 @@ builder.point();
 const frames = triangles.focusPulseSequence(signal).catch(() => {});
 await say(framesLine, signal);
 await frames;
-builder.worry();
-const again = triangles.focusPulseSequence(signal).catch(() => {});
-await say(differentLine, signal);
-await again;
-builder.worry();
-await say(apartLine, signal);
 if (screenManager.currentName === 'intro') screenManager.go(nextScreen);
 } catch (error) {
 if (!isAbortError(error)) console.error('[intro]', error);
@@ -8339,7 +8326,7 @@ audio.play('stamp');
 if (!reduced()) burstOn(board.overlayEl, tag, { count: 14, spread: 120 });
 } else if (tag) { await dock.adopt(tag); audio.play('stamp'); }
 options.element.remove();
-await say(question.right ?? LEARNING_COPY.feedback.correct, 'correct');
+if (!(screen.success && q === questions.length - 1)) await say(question.right ?? LEARNING_COPY.feedback.correct, 'correct');
 await reinforce(question.reinforce);
 }
 if (screen.success) {
@@ -8742,6 +8729,141 @@ return { element: panel, destroy() { clearInterval(timer); off(); panel.remove()
 }
 return { createDebugPanel };
 });
+__define('js/learning/crew-huddle.js', function () {
+const { wait, prefersReducedMotion } = __require('js/core/motion.js');
+const HUDDLE = Object.freeze({
+scene: 'assets/images/huddle/crew-table-v2.webp',
+heads: Object.freeze({
+left: Object.freeze({ src: 'assets/images/huddle/head-left-v2.webp', left: 240, top: 125, width: 300, height: 330 }),
+builder: Object.freeze({ src: 'assets/images/huddle/head-builder-v2.webp', left: 580, top: 60, width: 330, height: 360 }),
+right: Object.freeze({ src: 'assets/images/huddle/head-right-v2.webp', left: 1030, top: 130, width: 300, height: 320 }),
+}),
+});
+const HUDDLE_IMAGES = [HUDDLE.scene, ...Object.values(HUDDLE.heads).map((head) => head.src)];
+const SCENE = { width: 1536, height: 864 };
+const STAGE = { width: 1920, height: 1080 };
+const BASE = STAGE.width / SCENE.width;
+const SPEAKERS = Object.freeze({
+builder: { tip: { x: 878, y: 186 }, tail: { at: 0.12, lean: -1, dx: -40 } },
+left: { tip: { x: 382, y: 150 }, tail: { at: 0.5, lean: -1 } },
+right: { tip: { x: 1196, y: 160 }, tail: { at: 0.5, lean: -1 } },
+});
+const LOOK = Object.freeze({
+start: { x: 768, y: 432, zoom: 1.04 },
+builder: { x: 760, y: 380, zoom: 1.05 },
+left: { x: 610, y: 400, zoom: 1.06 },
+right: { x: 920, y: 400, zoom: 1.06 },
+plan: { x: 766, y: 690, zoom: 2.6 },
+});
+const EASE_IN_OUT = 'cubic-bezier(0.45, 0, 0.2, 1)';
+const EASE_OUT = 'cubic-bezier(0.2, 0.8, 0.25, 1)';
+function framing({ x, y, zoom }) {
+const k = BASE * zoom;
+const clamp = (v, min) => Math.min(0, Math.max(min, v));
+const tx = clamp(STAGE.width / 2 - k * x, STAGE.width - k * SCENE.width);
+const ty = clamp(STAGE.height / 2 - k * y, STAGE.height - k * SCENE.height);
+return { k, tx, ty, transform: `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${k.toFixed(4)})` };
+}
+const onStage = (f, p) => ({ x: Math.round(f.tx + f.k * p.x), y: Math.round(f.ty + f.k * p.y) });
+async function playCrewHuddle({ hostEl, audio, signal, lines = [], say, hush, onTable, skipLabel = 'Skip' }) {
+const reduced = prefersReducedMotion();
+const layer = document.createElement('div');
+layer.className = 'ws-huddle';
+layer.innerHTML = `
+    <div class="ws-huddle__rig">
+      <img class="ws-huddle__scene" src="${HUDDLE.scene}" alt="" draggable="false">
+      ${Object.entries(HUDDLE.heads).map(([who, h]) => `<img class="ws-huddle__head" data-who="${who}" src="${h.src}" alt="" draggable="false"
+        style="left:${h.left}px;top:${h.top}px;width:${h.width}px;height:${h.height}px">`).join('')}
+    </div>
+    <button type="button" class="ws-btn ws-btn--continue ws-huddle__skip"></button>`;
+const rig = layer.querySelector('.ws-huddle__rig');
+const skipBtn = layer.querySelector('.ws-huddle__skip');
+skipBtn.textContent = skipLabel;
+const heads = Object.fromEntries([...layer.querySelectorAll('.ws-huddle__head')].map((el) => [el.dataset.who, el]));
+hostEl.appendChild(layer);
+const skip = new AbortController();
+const both = AbortSignal.any ? AbortSignal.any([skip.signal, signal].filter(Boolean)) : skip.signal;
+if (!AbortSignal.any) signal?.addEventListener('abort', () => skip.abort(), { once: true });
+skipBtn.addEventListener('click', () => { audio?.play?.('uiTap'); skip.abort(); }, { once: true });
+const running = new Set();
+const animate = (el, frames, options) => {
+const a = el.animate(frames, { fill: 'forwards', ...options });
+running.add(a);
+a.finished.catch(() => {}).then(() => running.delete(a));
+return a;
+};
+let look = framing(LOOK.start);
+const moveTo = (target, ms, easing = EASE_IN_OUT) => {
+const next = framing(target);
+const a = animate(rig, [{ transform: look.transform }, { transform: next.transform }], { duration: reduced ? 0 : ms, easing });
+look = next;
+return a.finished.catch(() => {});
+};
+const nod = (who, done) => {
+const el = heads[who];
+if (!el || reduced) return;
+const a = animate(el, [
+{ transform: 'translateY(0) scale(1)' },
+{ transform: 'translateY(-5px) scale(1.012)', offset: 0.35 },
+{ transform: 'translateY(-1px) scale(1.003)', offset: 0.7 },
+{ transform: 'translateY(0) scale(1)' },
+], { duration: 340, iterations: Infinity, easing: 'ease-in-out', fill: 'none' });
+done.finally(() => {
+const t = (a.currentTime ?? 0) % 340;
+a.cancel();
+if (t > 40) animate(el, [{ transform: 'translateY(-3px) scale(1.006)' }, { transform: 'none' }], { duration: 160, easing: 'ease-out', fill: 'none' });
+});
+};
+let table = null;
+try {
+rig.style.transform = framing({ ...LOOK.start, zoom: 1.1 }).transform;
+layer.getBoundingClientRect();
+audio?.play?.('whoosh');
+animate(layer, [{ opacity: 0 }, { opacity: 1 }], { duration: reduced ? 300 : 700, easing: 'ease-out' });
+await Promise.race([moveTo(LOOK.start, reduced ? 0 : 1300, EASE_OUT), aborted(both)]);
+await wait(reduced ? 200 : 300, both);
+for (const { speaker, text } of lines) {
+const who = SPEAKERS[speaker] ? speaker : 'builder';
+await Promise.race([moveTo(LOOK[who], 650), aborted(both)]);
+const line = say(text, { anchor: onStage(look, SPEAKERS[who].tip), tail: SPEAKERS[who].tail });
+nod(who, line);
+await Promise.race([line, aborted(both)]);
+await wait(180, both);
+}
+audio?.play?.('whoosh');
+const push = moveTo(LOOK.plan, reduced ? 0 : 1500, EASE_IN_OUT);
+await Promise.race([wait(reduced ? 0 : 800, both), aborted(both)]);
+table = onTable?.();
+animate(layer, [{ opacity: 1 }, { opacity: 0 }], { duration: reduced ? 400 : 700, easing: 'ease-in' });
+await Promise.race([push, aborted(both)]);
+await Promise.race([wait(reduced ? 400 : 0, both), aborted(both)]);
+} catch (error) {
+hush?.();
+if (signal?.aborted) {
+cleanup();
+throw error;
+}
+}
+if (!table) {
+table = onTable?.();
+await animate(layer, [{ opacity: getComputedStyle(layer).opacity }, { opacity: 0 }], { duration: 350, easing: 'ease-in' }).finished.catch(() => {});
+}
+await table;
+cleanup();
+function cleanup() {
+running.forEach((a) => a.cancel());
+running.clear();
+layer.remove();
+}
+}
+function aborted(signal) {
+return new Promise((_, reject) => {
+if (signal.aborted) reject(new DOMException('skip', 'AbortError'));
+else signal.addEventListener('abort', () => reject(new DOMException('skip', 'AbortError')), { once: true });
+});
+}
+return { HUDDLE, HUDDLE_IMAGES, playCrewHuddle };
+});
 __define('js/screens/learning-screen.js', function () {
 const { DEBUG_MODE } = __require('js/config.js');
 const { createSequenceScope, wait, isAbortError } = __require('js/core/motion.js');
@@ -8751,6 +8873,7 @@ const { createTriangleCanvas } = __require('js/learning/triangle-canvas.js');
 const { createLearningFlow } = __require('js/learning/learning-flow.js');
 const { createDebugPanel } = __require('js/learning/debug-panel.js');
 const { LEARNING_COPY } = __require('js/learning/learning-content.js');
+const { playCrewHuddle } = __require('js/learning/crew-huddle.js');
 function createLearningScreen({ els, audio, voice, camera, triangles, feedback, builder, fx, gameState, screenManager, progress = null, learningNext = 'how-to-play' }) {
 const scope = createSequenceScope();
 const params = new URLSearchParams(location.search);
@@ -8802,16 +8925,21 @@ builder.show();
 await triangles.clearIntroPile();
 builder.hide();
 audio.setMusicMode?.('workshop');
+if (!lessonStart) {
+await playCrewHuddle({
+hostEl: els.workshop.parentElement, audio, signal, lines: LEARNING_COPY.huddle, skipLabel: LEARNING_COPY.skip,
+say: (text, { anchor, tail }) => feedback.showBubble(text, { anchor, tail, speaker: 'crew', minTop: 24 }).finished
+.then(() => wait(300, signal)).then(() => feedback.hideBubble()),
+hush: () => feedback.hideBubble({ instant: true }),
+onTable: () => enterWorkshop({ settle: true }),
+});
+}
 board = createWorkshopBoard({ hostEl: els.workshop, voice, audio });
 board.root.classList.add('is-lowered');
 canvas = createTriangleCanvas({ host: board.stageEl, width: BOARD.canvas.width, height: BOARD.canvas.height, audio });
 await enterWorkshop({ settle: !lessonStart });
 board.ready();
 await board.rise({ signal });
-if (!lessonStart) {
-await board.narrate(LEARNING_COPY.intro[LEARNING_COPY.intro.length - 1]).finished;
-await wait(200, signal);
-}
 flow = createLearningFlow({ board, canvas, audio, fx, gameState, qa, manual: debug });
 flow.onChange(() => { if (flow?.current) progress?.save({ stage: 'lesson', lesson: flow.current.id }); });
 if (debug) {
@@ -8928,6 +9056,7 @@ const { createLearningScreen } = __require('js/screens/learning-screen.js');
 const { createLearningEndScreen } = __require('js/screens/learning-end-screen.js');
 const { BOARD } = __require('js/learning/workshop-board.js');
 const { WIDGET_IMAGES } = __require('js/learning/workshop-widgets.js');
+const { HUDDLE_IMAGES } = __require('js/learning/crew-huddle.js');
 const { LEARNING_SCREENS } = __require('js/learning/learning-content.js');
 const PARAMS = new URLSearchParams(location.search);
 const DEV_MODE = PARAMS.get('dev') === '1';
@@ -8982,7 +9111,7 @@ CRANE_RIG.trolley.src,
 'assets/images/fx/ripple-1.webp',
 'assets/images/fx/ripple-2.webp',
 ].map((src) => ({ key: src, src }));
-const LESSON_IMAGES = [BOARD.backdrop, ...WIDGET_IMAGES].map((src) => ({ key: src, src }));
+const LESSON_IMAGES = [...HUDDLE_IMAGES, BOARD.backdrop, ...WIDGET_IMAGES].map((src) => ({ key: src, src }));
 function queryElements() {
 const byId = (id) => document.getElementById(id);
 return {

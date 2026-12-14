@@ -13,7 +13,7 @@ Lesson design, geometry and art: [docs/LEARNING.md](docs/LEARNING.md).
 Double-click `index.html` (it loads one built script, so it runs from disk), or run `Play Game.command` to
 serve the folder on http://localhost:8787.
 
-Play → the opening (I01-I04 at the site, I05 on the blueprint) → the lesson (33 screens; it moves on by itself) →
+Play → the opening (I01, I02 at the site) → the crew's huddle at the plan table → the blueprint unrolls → the lesson (33 screens; it moves on by itself) →
 "Great work!". The place is saved: after a reload, Play continues from the screen you were on.
 
 URL options: `?lesson=L07` starts at that screen · `?debug=1` shows the screen list (the D key toggles it, only then) with
