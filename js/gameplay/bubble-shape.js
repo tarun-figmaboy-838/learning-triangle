@@ -33,7 +33,7 @@ function bubblePath(w, h, tail = { at: 0.15, lean: -1 }) {
   const y0 = s / 2;
   const x1 = w - s / 2;
   const y1 = h - s / 2;
-  // tail.len: a long pointer down to a speaker further off (the huddle); narrower, so it reads as a pointer.
+  // tail.len: a long pointer down to a speaker further off (a crew member on the site); narrower, so it reads as a pointer.
   const L = tail.len ? Math.max(BUBBLE.tailLenMin, tail.len) : lim(h * BUBBLE.tailLen, BUBBLE.tailLenMin, BUBBLE.tailLenMax);
   const bw = Math.min(BUBBLE.tailBaseMax, w * BUBBLE.tailBase, L * 0.8, tail.len ? 54 : Infinity);
   const lean = (tail.dx ?? tail.lean) < 0 ? -1 : 1;

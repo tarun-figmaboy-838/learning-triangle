@@ -76,9 +76,7 @@ def lesson_lines():
         lines = json.loads(subprocess.run([JSC, "-m", path], capture_output=True, text=True, check=True).stdout)
     finally:
         os.remove(path)
-    hook = open(os.path.join(ROOT, "js/screens/hook-screen.js"), encoding="utf-8").read()
-    intro = re.findall(r'framesLine: "([^"]+)"', hook) + re.findall(r"learnFirst: '([^']+)'", hook)
-    return intro + [line for line in lines if line not in intro]
+    return lines                 # the opening (I01-I05) and the closing line are in SPOKEN_LINES too
 
 
 class Unavailable(Exception):

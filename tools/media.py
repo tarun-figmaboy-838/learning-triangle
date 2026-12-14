@@ -34,6 +34,9 @@ OPUS_BITRATE = 64000
 LOSSLESS = {"bridge/deck-tile.png", "crane/cable-tile.png", "crane/jib-tile.png", "crane/tower-mast.png", "frame/beam-m.png"}
 # Large opaque paintings: an AVIF is offered first (much smaller), the WebP is the fallback.
 AVIF_TOO = {"background/canal.png"}
+# The same for paintings already kept as lossless WebP (the WebP holds every pixel of the original PNG):
+# the title backdrop is the biggest picture the first screen waits for.
+AVIF_FROM_WEBP = {"background/title-site-v2.webp"}
 
 
 def kb(path):
@@ -77,6 +80,21 @@ def to_webp(png):
         if rel in AVIF_TOO:
             to_avif(image, os.path.splitext(png)[0] + ".avif")
     return target
+
+
+def add_avif_twins():
+    """An AVIF next to each lossless WebP in AVIF_FROM_WEBP that has none yet (same rule: visually identical)."""
+    from PIL import Image
+
+    for rel in sorted(AVIF_FROM_WEBP):
+        webp = os.path.join(IMAGES, rel)
+        avif = os.path.splitext(webp)[0] + ".avif"
+        if not os.path.exists(webp) or os.path.exists(avif):
+            continue
+        with Image.open(webp) as image:
+            image.load()
+            score = to_avif(image.convert("RGB"), avif)
+        print(f"  {os.path.relpath(webp, ROOT)}: {kb(webp):.0f} KB -> AVIF {kb(avif):.0f} KB ({score:.1f} dB)")
 
 
 def convert_images():
@@ -216,4 +234,5 @@ if __name__ == "__main__":
     if sys.platform != "darwin":
         print("note: the Ogg step needs macOS afconvert")
     convert_images()
+    add_avif_twins()
     convert_clips()

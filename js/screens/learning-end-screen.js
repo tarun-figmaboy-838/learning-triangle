@@ -1,46 +1,40 @@
-import { createSequenceScope, wait, playClassAnimation } from '../core/motion.js';
+import { createSequenceScope, wait, isAbortError } from '../core/motion.js';
+import { LEARNING_COPY } from '../learning/learning-content.js';
 
-const REPLAY_ICON = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5a11 11 0 1 1-10.4 7.4" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/><path d="M3.2 5.6 5.6 13l7.2-2.6" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-
-/** After the workshop: the operator celebrates in his cab and the learner can run the lesson again. */
-export function createLearningEndScreen({ els, audio, camera, builder, fx, screenManager }) {
+/**
+ * The standalone lesson's end, back on the site: the operator celebrates in his cab and says so. No way round
+ * again (bug sheet L-02: one lesson, no "Learn again" loop); the saved place is cleared, so a later Play starts
+ * fresh, and a page that embeds the lesson is told it is done (a `lessoncomplete` event, and a message to the
+ * embedding page; nothing leaves the device).
+ */
+export function createLearningEndScreen({ audio, camera, builder, feedback, fx, progress = null }) {
   const scope = createSequenceScope();
-  let button = null;
 
-  function createReplayButton() {
-    const element = document.createElement('button');
-    element.type = 'button';
-    element.className = 'learning-replay';
-    element.innerHTML = `${REPLAY_ICON}<span>Learn again</span>`;
-    let pressed = false;
-    element.addEventListener('click', () => {
-      if (pressed) return;
-      pressed = true;
-      audio.unlock();
-      audio.play('uiTap');
-      screenManager.go('learning');
-    });
-    els.overlays.appendChild(element);
-    playClassAnimation(element, 'is-entering', 600);
-    element.focus({ preventScroll: true });
-    return element;
-  }
-
-  return {
-    async enter() {
+  async function run() {
+    const { signal } = scope;
+    try {
+      progress?.clear();
       builder.show();
       builder.cheer();
       fx.confetti(90);
       audio.play('celebration');
-      camera.reset(900, scope.signal).catch(() => {});
-      await wait(600, scope.signal).catch(() => {});
-      button = createReplayButton();
-    },
+      await camera.reset(900, signal).catch(() => {});
+      await wait(500, signal);
+      const at = camera.project(builder.bubbleAnchor.x, builder.bubbleAnchor.y);
+      await feedback.showBubble(LEARNING_COPY.done, { anchor: { x: at.x + 16, y: at.y } }).finished;
+      window.dispatchEvent(new CustomEvent('lessoncomplete'));
+      if (window.parent !== window) window.parent.postMessage({ type: 'lessoncomplete' }, '*');
+    } catch (error) {
+      if (!isAbortError(error)) console.error('[end]', error);
+    }
+  }
+
+  return {
+    async enter() { run(); },
     async exit() {
       scope.cancel();
       fx.clear();
-      button?.remove();
-      button = null;
+      await feedback.hideBubble();
     },
   };
 }

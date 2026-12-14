@@ -135,7 +135,16 @@ return () => subscribers.delete(update);
 return { createGameLoop };
 });
 __define('js/core/asset-loader.js', function () {
-function preloadImages(entries, onProgress, { timeoutMs = 9000 } = {}) {
+function canDecode(src, timeoutMs = 1500) {
+return new Promise((resolve) => {
+const image = new Image();
+const timer = setTimeout(() => resolve(false), timeoutMs);
+image.onload = () => { clearTimeout(timer); resolve(image.naturalWidth > 0); };
+image.onerror = () => { clearTimeout(timer); resolve(false); };
+image.src = src;
+});
+}
+function preloadImages(entries, onProgress, { waitMs = 18000 } = {}) {
 const loaded = new Set();
 const missing = new Set();
 const late = new Set();
@@ -161,16 +170,140 @@ const image = new Image();
 image.decoding = 'async';
 image.onload = () => done('ok');
 image.onerror = () => (tries < 2 ? attempt() : done('missing'));
-clearTimeout(timer);
-timer = setTimeout(() => (tries < 2 ? attempt() : done('late')), timeoutMs);
 image.src = tries > 1 ? `${src}${src.includes('?') ? '&' : '?'}retry=1` : src;
 };
+timer = setTimeout(() => done('late'), waitMs);
 attempt();
 })
 );
 return Promise.all(tasks).then(() => ({ loaded, missing, late }));
 }
-return { preloadImages };
+return { canDecode, preloadImages };
+});
+__define('js/core/motion.js', function () {
+function cubicBezier(x1, y1, x2, y2) {
+const bez = (t, a, b) => 3 * a * t * (1 - t) * (1 - t) + 3 * b * t * t * (1 - t) + t * t * t;
+const slope = (t, a, b) => 3 * a * (1 - t) * (1 - t) + 6 * (b - a) * t * (1 - t) + 3 * (1 - b) * t * t;
+return (x) => {
+if (x <= 0 || x >= 1) return Math.min(1, Math.max(0, x));
+let t = x;
+for (let i = 0; i < 6; i += 1) {
+const d = slope(t, x1, x2);
+if (Math.abs(d) < 1e-6) break;
+t -= (bez(t, x1, x2) - x) / d;
+}
+return bez(Math.min(1, Math.max(0, t)), y1, y2);
+};
+}
+const easings = Object.freeze({
+linear: (t) => t,
+outCubic: (t) => 1 - Math.pow(1 - t, 3),
+inOutCubic: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+mechanical: (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2),
+travel: cubicBezier(0.45, 0, 0.18, 1),
+});
+let reducedMotionQuery = null;
+function prefersReducedMotion() {
+if (typeof window === 'undefined' || !window.matchMedia) return false;
+reducedMotionQuery ??= window.matchMedia('(prefers-reduced-motion: reduce)');
+return reducedMotionQuery.matches;
+}
+function abortError() {
+const error = new Error('Sequence cancelled');
+error.name = 'AbortError';
+return error;
+}
+function isAbortError(error) {
+return error?.name === 'AbortError';
+}
+function wait(ms, signal) {
+return new Promise((resolve, reject) => {
+if (signal?.aborted) {
+reject(abortError());
+return;
+}
+const onAbort = () => {
+clearTimeout(timer);
+reject(abortError());
+};
+const timer = setTimeout(() => {
+signal?.removeEventListener('abort', onAbort);
+resolve();
+}, Math.max(0, ms));
+signal?.addEventListener('abort', onAbort, { once: true });
+});
+}
+function tween({ from = 0, to = 1, duration = 300, ease = easings.outCubic, onUpdate, signal }) {
+return new Promise((resolve, reject) => {
+if (signal?.aborted) {
+reject(abortError());
+return;
+}
+const start = performance.now();
+let frame = 0;
+const onAbort = () => {
+cancelAnimationFrame(frame);
+reject(abortError());
+};
+signal?.addEventListener('abort', onAbort, { once: true });
+const step = (now) => {
+const progress = duration <= 0 ? 1 : Math.min(1, (now - start) / duration);
+onUpdate?.(from + (to - from) * ease(progress), progress);
+if (progress < 1) {
+frame = requestAnimationFrame(step);
+} else {
+signal?.removeEventListener('abort', onAbort);
+resolve();
+}
+};
+frame = requestAnimationFrame(step);
+});
+}
+function createSequenceScope() {
+let controller = new AbortController();
+return {
+get signal() {
+return controller.signal;
+},
+cancel() {
+controller.abort();
+controller = new AbortController();
+},
+};
+}
+function playClassAnimation(element, className, fallbackMs = 1200) {
+return new Promise((resolve) => {
+let done = false;
+const finish = () => {
+if (done) return;
+done = true;
+element.removeEventListener('animationend', onEnd);
+element.classList.remove(className);
+resolve();
+};
+const onEnd = (event) => {
+if (event.target === element) finish();
+};
+element.addEventListener('animationend', onEnd);
+element.classList.remove(className);
+void element.offsetWidth;
+element.classList.add(className);
+setTimeout(finish, fallbackMs);
+});
+}
+return { easings, prefersReducedMotion, isAbortError, wait, tween, createSequenceScope, playClassAnimation };
+});
+__define('js/data/water-texture.js', function () {
+const WATER_TEXTURE = Object.freeze({
+top: 475.00,
+height: 605.00,
+scripts: Object.freeze({
+avif: 'assets/images/background/water-texture.avif.js',
+webp: 'assets/images/background/water-texture.webp.js',
+}),
+avifProbe: 'data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADrbWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAAB5pbG9jAAAAAEQAAAEAAQAAAAEAAAETAAAAHAAAAChpaW5mAAAAAAABAAAAGmluZmUCAAAAAAEAAGF2MDFDb2xvcgAAAABqaXBycAAAAEtpcGNvAAAAFGlzcGUAAAAAAAAAAQAAAAEAAAAQcGl4aQAAAAADCAgIAAAADGF2MUOBAAwAAAAAE2NvbHJuY2x4AAEADQAGgAAAABdpcG1hAAAAAAAAAAEAAQQBAoMEAAAAJG1kYXQSAAoFGAAGBCAyERgACiiihAAAsAxh/Dpbow+A',
+});
+return { WATER_TEXTURE };
 });
 __define('js/core/audio-manager.js', function () {
 const LOUD_GAP_SECONDS = 0.085;
@@ -369,6 +502,36 @@ noise({ t0, duration: 0.04, gain: 0.32, filter: 'bandpass', freq: 2600, q: 1.4 }
 tone({ t0, type: 'square', freq: pitch, freqEnd: pitch * 0.94, duration: 0.18, gain: 0.07, release: 0.16 });
 tone({ t0, type: 'sine', freq: pitch * 2.7, duration: 0.22, gain: 0.04, release: 0.2 });
 tone({ t0, type: 'sine', freq: 140, freqEnd: 80, duration: 0.09, gain: 0.22 });
+},
+},
+signFall: {
+minInterval: 0.3,
+play: ({ tone, t0, options }) => {
+const seconds = options?.seconds ?? 0.48;
+tone({ t0, type: 'sine', freq: 1750, freqEnd: 400, duration: seconds, gain: 0.075, attack: 0.03, release: 0.07 });
+tone({ t0, type: 'triangle', freq: 3500, freqEnd: 800, duration: seconds, gain: 0.012, attack: 0.03, release: 0.07 });
+},
+},
+signClang: {
+loud: true,
+minInterval: 0.08,
+play: ({ tone, noise, t0, options }) => {
+const size = options?.size ?? 1;
+tone({ t0, type: 'sine', freq: 120, freqEnd: 50, duration: 0.24, gain: 0.32 * size, release: 0.2 });
+noise({ t0, duration: 0.07, gain: 0.24 * size, filter: 'lowpass', freq: 900 });
+[[300, 0.95], [518, 0.75], [842, 0.55], [1287, 0.38], [1861, 0.24]].forEach(([freq, seconds]) => {
+tone({ t0, type: 'sine', freq: freq * (1.08 - 0.08 * size), duration: seconds * (0.55 + 0.45 * size), gain: 0.05 * size, release: seconds * 0.85 });
+});
+noise({ t0: t0 + 0.02, duration: 0.12 + 0.2 * size, gain: 0.05 * size, filter: 'bandpass', freq: 3200, q: 0.8, release: 0.18 });
+},
+},
+signRattle: {
+minInterval: 0.3,
+play: ({ tone, noise, t0 }) => {
+[0, 0.1, 0.21, 0.3, 0.38].forEach((dt, i) => {
+noise({ t0: t0 + dt, duration: 0.025, gain: 0.06 - i * 0.009, filter: 'bandpass', freq: 3800 + (i % 2) * 900, q: 2 });
+tone({ t0: t0 + dt, type: 'square', freq: 2100 + (i % 2) * 380, duration: 0.03, gain: 0.014 - i * 0.002 });
+});
 },
 },
 ding: {
@@ -985,6 +1148,8 @@ const { VO_LINES } = __require('js/data/vo-lines.js');
 const VO_DIR = 'assets/audio/vo/';
 const SILENT_CLIP = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
 const WORDS_PER_SECOND = 2.6;
+const CLIP_LOAD_LIMIT_MS = 5000;
+const CLIP_END_SLACK_MS = 1200;
 const PREFERRED_SPEECH_LANGS = ['en-IN', 'en-GB', 'en-US', 'en'];
 function normalize(text) {
 return String(text ?? '').replace(/\s+/g, ' ').trim();
@@ -1046,22 +1211,39 @@ settled = true;
 clearTimeout(watchdog);
 onStart();
 if (myToken === token) {
-element.onplaying = element.onended = element.onerror = null;
+element.onplaying = element.onended = element.onerror = element.onwaiting = null;
+try {
+element.pause();
+} catch {
+}
 audio.duck(false);
 settleCurrent = null;
 }
 resolve(spoke);
 };
+const waitForSound = () => {
+clearTimeout(watchdog);
+watchdog = setTimeout(() => finish(started), CLIP_LOAD_LIMIT_MS);
+};
+const untilEnd = () => {
+clearTimeout(watchdog);
+const left = Math.max(0, clip.seconds - (element.currentTime || 0)) / rate;
+watchdog = setTimeout(() => finish(true), left * 1000 + CLIP_END_SLACK_MS);
+};
 settleCurrent = () => finish(started);
 element.onplaying = () => {
 if (myToken !== token) return;
+if (!started) {
 started = true;
 onStart();
 audio.duck(true);
+}
+untilEnd();
 };
+element.onwaiting = () => myToken === token && waitForSound();
 element.onended = () => myToken === token && finish(true);
 element.onerror = () => myToken === token && finish(started);
-watchdog = setTimeout(() => finish(started), (clip.seconds / rate) * 1000 + 900);
+waitForSound();
 try {
 element.src = sourceFor(clip);
 element.playbackRate = rate;
@@ -1143,7 +1325,7 @@ const interrupted = settleCurrent;
 settleCurrent = null;
 token += 1;
 if (element) {
-element.onplaying = element.onended = element.onerror = null;
+element.onplaying = element.onended = element.onerror = element.onwaiting = null;
 try {
 element.pause();
 } catch {
@@ -1180,119 +1362,6 @@ if (response.ok) blobUrls.set(file, URL.createObjectURL(await response.blob()));
 };
 }
 return { createVoiceManager };
-});
-__define('js/core/motion.js', function () {
-function cubicBezier(x1, y1, x2, y2) {
-const bez = (t, a, b) => 3 * a * t * (1 - t) * (1 - t) + 3 * b * t * t * (1 - t) + t * t * t;
-const slope = (t, a, b) => 3 * a * (1 - t) * (1 - t) + 6 * (b - a) * t * (1 - t) + 3 * (1 - b) * t * t;
-return (x) => {
-if (x <= 0 || x >= 1) return Math.min(1, Math.max(0, x));
-let t = x;
-for (let i = 0; i < 6; i += 1) {
-const d = slope(t, x1, x2);
-if (Math.abs(d) < 1e-6) break;
-t -= (bez(t, x1, x2) - x) / d;
-}
-return bez(Math.min(1, Math.max(0, t)), y1, y2);
-};
-}
-const easings = Object.freeze({
-linear: (t) => t,
-outCubic: (t) => 1 - Math.pow(1 - t, 3),
-inOutCubic: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
-mechanical: (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2),
-travel: cubicBezier(0.45, 0, 0.18, 1),
-});
-let reducedMotionQuery = null;
-function prefersReducedMotion() {
-if (typeof window === 'undefined' || !window.matchMedia) return false;
-reducedMotionQuery ??= window.matchMedia('(prefers-reduced-motion: reduce)');
-return reducedMotionQuery.matches;
-}
-function abortError() {
-const error = new Error('Sequence cancelled');
-error.name = 'AbortError';
-return error;
-}
-function isAbortError(error) {
-return error?.name === 'AbortError';
-}
-function wait(ms, signal) {
-return new Promise((resolve, reject) => {
-if (signal?.aborted) {
-reject(abortError());
-return;
-}
-const onAbort = () => {
-clearTimeout(timer);
-reject(abortError());
-};
-const timer = setTimeout(() => {
-signal?.removeEventListener('abort', onAbort);
-resolve();
-}, Math.max(0, ms));
-signal?.addEventListener('abort', onAbort, { once: true });
-});
-}
-function tween({ from = 0, to = 1, duration = 300, ease = easings.outCubic, onUpdate, signal }) {
-return new Promise((resolve, reject) => {
-if (signal?.aborted) {
-reject(abortError());
-return;
-}
-const start = performance.now();
-let frame = 0;
-const onAbort = () => {
-cancelAnimationFrame(frame);
-reject(abortError());
-};
-signal?.addEventListener('abort', onAbort, { once: true });
-const step = (now) => {
-const progress = duration <= 0 ? 1 : Math.min(1, (now - start) / duration);
-onUpdate?.(from + (to - from) * ease(progress), progress);
-if (progress < 1) {
-frame = requestAnimationFrame(step);
-} else {
-signal?.removeEventListener('abort', onAbort);
-resolve();
-}
-};
-frame = requestAnimationFrame(step);
-});
-}
-function createSequenceScope() {
-let controller = new AbortController();
-return {
-get signal() {
-return controller.signal;
-},
-cancel() {
-controller.abort();
-controller = new AbortController();
-},
-};
-}
-function playClassAnimation(element, className, fallbackMs = 1200) {
-return new Promise((resolve) => {
-let done = false;
-const finish = () => {
-if (done) return;
-done = true;
-element.removeEventListener('animationend', onEnd);
-element.classList.remove(className);
-resolve();
-};
-const onEnd = (event) => {
-if (event.target === element) finish();
-};
-element.addEventListener('animationend', onEnd);
-element.classList.remove(className);
-void element.offsetWidth;
-element.classList.add(className);
-setTimeout(finish, fallbackMs);
-});
-}
-return { easings, prefersReducedMotion, isAbortError, wait, tween, createSequenceScope, playClassAnimation };
 });
 __define('js/core/camera-controller.js', function () {
 const { STAGE } = __require('js/data/layout.js');
@@ -3327,18 +3396,6 @@ spots.forEach((spot) => spot.classList.remove('is-visible'));
 }
 return { createBridgeScenery };
 });
-__define('js/data/water-texture.js', function () {
-const WATER_TEXTURE = Object.freeze({
-top: 475.00,
-height: 605.00,
-scripts: Object.freeze({
-avif: 'assets/images/background/water-texture.avif.js',
-webp: 'assets/images/background/water-texture.webp.js',
-}),
-avifProbe: 'data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADrbWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAAB5pbG9jAAAAAEQAAAEAAQAAAAEAAAETAAAAHAAAAChpaW5mAAAAAAABAAAAGmluZmUCAAAAAAEAAGF2MDFDb2xvcgAAAABqaXBycAAAAEtpcGNvAAAAFGlzcGUAAAAAAAAAAQAAAAEAAAAQcGl4aQAAAAADCAgIAAAADGF2MUOBAAwAAAAAE2NvbHJuY2x4AAEADQAGgAAAABdpcG1hAAAAAAAAAAEAAQQBAoMEAAAAJG1kYXQSAAoFGAAGBCAyERgACiiihAAAsAxh/Dpbow+A',
-});
-return { WATER_TEXTURE };
-});
 __define('js/gameplay/water.js', function () {
 const { prefersReducedMotion } = __require('js/core/motion.js');
 const { STAGE } = __require('js/data/layout.js');
@@ -3770,30 +3827,168 @@ get run() { return run; },
 }
 return { burst, burstOn, rain, squash, createStreak };
 });
+__define('js/screens/title-sign.js', function () {
+const { prefersReducedMotion } = __require('js/core/motion.js');
+const { burst } = __require('js/learning/workshop-juice.js');
+const FALL_MS = 480;
+const TIP_MS = 220;
+const LANDED_MS = FALL_MS + TIP_MS;
+const SETTLE_MS = 1500;
+const DROP_PX = 640;
+const TILT_DEG = -5;
+const SPARKS = ['#ffd34d', '#ffe9a6', '#ffffff', '#ffb000'];
+const pose = (y = 0, turn = 0, sx = 1, sy = 1) => `translateY(${y}px) rotate(${turn}deg) scale(${sx}, ${sy})`;
+function createTitleSign({ markEl, sceneEl, audio }) {
+const body = markEl.querySelector('.title-mark__body');
+const running = new Set();
+const timers = new Set();
+let busy = false;
+const track = (animation) => {
+running.add(animation);
+const forget = () => running.delete(animation);
+animation.finished.then(forget, forget);
+return animation;
+};
+const later = (ms, run) => {
+const id = setTimeout(() => { timers.delete(id); run(); }, ms);
+timers.add(id);
+};
+const sound = (name, options) => audio?.play?.(name, options);
+function feet() {
+const x = markEl.offsetLeft;
+const y = markEl.offsetTop + markEl.offsetHeight - 4;
+const w = markEl.offsetWidth;
+return { left: [x + w * 0.05, y], right: [x + w * 0.95, y], middle: [x + w * 0.5, y] };
+}
+function dust([x, y], { count = 6, reach = 120, size = 1 } = {}) {
+for (let i = 0; i < count; i += 1) {
+const puff = document.createElement('span');
+puff.className = 'title-dust';
+puff.style.left = `${x}px`;
+puff.style.top = `${y}px`;
+sceneEl.appendChild(puff);
+const side = i % 2 ? 1 : -1;
+const dx = side * reach * (0.35 + Math.random() * 0.75);
+const dy = -reach * (0.12 + Math.random() * 0.35);
+const grow = size * (1.3 + Math.random() * 1.1);
+const ms = 620 + Math.random() * 380;
+track(puff.animate([
+{ transform: 'translate(0, 0) scale(0.35)', opacity: 0.95 },
+{ transform: `translate(${dx * 0.7}px, ${dy * 0.6}px) scale(${grow * 0.8})`, opacity: 0.75, offset: 0.4 },
+{ transform: `translate(${dx}px, ${dy}px) scale(${grow})`, opacity: 0 },
+], { duration: ms, easing: 'cubic-bezier(0.15, 0.7, 0.3, 1)', fill: 'forwards' })).finished.then(() => puff.remove(), () => puff.remove());
+}
+}
+function shake(px) {
+track(sceneEl.animate([
+{ transform: 'translate(0, 0) scale(1.012)' },
+{ transform: `translate(${-px * 0.6}px, ${px}px) scale(1.012)` },
+{ transform: `translate(${px * 0.5}px, ${-px * 0.55}px) scale(1.012)` },
+{ transform: `translate(${-px * 0.3}px, ${px * 0.3}px) scale(1.012)` },
+{ transform: 'translate(0, 0) scale(1.012)' },
+{ transform: 'none' },
+], { duration: 300, easing: 'ease-out' }));
+}
+function slam(strength = 1) {
+const at = feet();
+sound('signClang', { size: strength });
+dust(at.right, { count: 7, reach: 150 * strength, size: strength });
+dust(at.middle, { count: 4, reach: 110 * strength, size: 0.8 * strength });
+burst(sceneEl, at.right, { count: Math.round(9 * strength), spread: 110, up: 0.85, size: 0.55, duration: 650, colors: SPARKS });
+shake(9 * strength);
+}
+return {
+drop({ delay = 300 } = {}) {
+if (prefersReducedMotion()) {
+track(markEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay, fill: 'backwards' }));
+return;
+}
+busy = true;
+track(markEl.animate([
+{ transform: `translateY(${-DROP_PX}px) rotate(${TILT_DEG}deg)`, easing: 'cubic-bezier(0.55, 0, 0.9, 0.45)' },
+{ transform: `translateY(0) rotate(${TILT_DEG}deg)`, offset: FALL_MS / LANDED_MS, easing: 'cubic-bezier(0.6, 0, 1, 0.6)' },
+{ transform: 'translateY(0) rotate(0deg)' },
+], { duration: LANDED_MS, delay, fill: 'backwards' }));
+const k = (ms) => ms / SETTLE_MS;
+track(body.animate([
+{ transform: pose(0, 0, 0.97, 1.05) },
+{ transform: pose(0, 0, 0.97, 1.05), offset: k(FALL_MS) },
+{ transform: pose(0, 0, 1.01, 0.97), offset: k(FALL_MS + 50) },
+{ transform: pose(0, 0, 1, 1), offset: k(LANDED_MS) },
+{ transform: pose(0, 0, 1.06, 0.86), offset: k(LANDED_MS + 60), easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' },
+{ transform: pose(-30, 0, 0.98, 1.04), offset: k(LANDED_MS + 200), easing: 'cubic-bezier(0.5, 0, 0.9, 0.5)' },
+{ transform: pose(0, 0, 1.03, 0.95), offset: k(LANDED_MS + 320), easing: 'ease-out' },
+{ transform: pose(0, 1.4, 1, 1), offset: k(LANDED_MS + 420), easing: 'ease-in-out' },
+{ transform: pose(0, -1, 1, 1), offset: k(LANDED_MS + 530), easing: 'ease-in-out' },
+{ transform: pose(0, 0.5, 1, 1), offset: k(LANDED_MS + 630), easing: 'ease-in-out' },
+{ transform: pose(0, -0.2, 1, 1), offset: k(LANDED_MS + 720), easing: 'ease-in-out' },
+{ transform: pose(0, 0, 1, 1) },
+], { duration: SETTLE_MS, delay, fill: 'backwards' }));
+later(delay, () => sound('signFall', { seconds: FALL_MS / 1000 }));
+later(delay + FALL_MS, () => {
+sound('signClang', { size: 0.55 });
+dust(feet().left, { count: 5, reach: 95, size: 0.8 });
+shake(3);
+});
+later(delay + LANDED_MS, () => slam(1));
+later(delay + LANDED_MS + 320, () => sound('signRattle'));
+later(delay + SETTLE_MS, () => { busy = false; });
+},
+hop() {
+if (busy || prefersReducedMotion()) return;
+busy = true;
+audio?.unlock?.();
+track(body.animate([
+{ transform: pose(0, 0, 1, 1) },
+{ transform: pose(0, 0, 1.05, 0.9), offset: 0.14, easing: 'cubic-bezier(0.2, 0.8, 0.3, 1)' },
+{ transform: pose(-70, -2, 0.97, 1.05), offset: 0.46, easing: 'cubic-bezier(0.5, 0, 0.9, 0.5)' },
+{ transform: pose(0, 0, 1.06, 0.88), offset: 0.7, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)' },
+{ transform: pose(-10, 0.6, 0.99, 1.02), offset: 0.84, easing: 'ease-in-out' },
+{ transform: pose(0, 0, 1, 1) },
+], { duration: 720 }));
+later(504, () => slam(0.7));
+later(720, () => { busy = false; });
+},
+stop() {
+for (const id of timers) clearTimeout(id);
+timers.clear();
+for (const animation of [...running]) animation.cancel();
+running.clear();
+for (const puff of sceneEl.querySelectorAll('.title-dust')) puff.remove();
+busy = true;
+},
+};
+}
+return { createTitleSign };
+});
 __define('js/screens/title-screen.js', function () {
 const { wait, prefersReducedMotion } = __require('js/core/motion.js');
 const { burst } = __require('js/learning/workshop-juice.js');
+const { createTitleSign } = __require('js/screens/title-sign.js');
 const TITLE = 'Bridge Builder';
-const LOGO = 'assets/images/ui/title-logo-v2.webp';
-const TITLE_IMAGES = ['assets/images/background/title-site.webp', LOGO, 'assets/images/ui/play-button-v2.webp', ...['wrench', 'radio', 'builder'].map((who) => `assets/images/crew/title/${who}.webp`)];
+const LOGO = 'assets/images/ui/title-logo-v3.webp';
+const ART = 'assets/images/background/title-site-v2';
+const titleArt = (avif) => `${ART}.${avif ? 'avif' : 'webp'}`;
+const titleImages = (avif) => [titleArt(avif), LOGO, 'assets/images/ui/play-button-v3.webp', ...['wrench', 'radio', 'builder'].map((who) => `assets/images/crew/title/${who}.webp`)];
 const CREW_DIR = 'assets/images/crew/title/';
 const CAST = [
 { who: 'wrench', feet: [95, 880], width: 118, aspect: 2.124, foot: 0.479 },
 { who: 'radio', feet: [400, 885], width: 128, aspect: 1.909, foot: 0.44 },
 { who: 'builder', feet: [215, 1062], width: 217, aspect: 1.835, foot: 0.447 },
 ];
-function createTitleScreen({ els, audio, voice, camera, builder, screenManager, startScreen }) {
+function createTitleScreen({ els, audio, voice, camera, builder, screenManager, startScreen, titleArtSrc = titleArt(false), whenSiteReady = async () => {} }) {
 let root = null;
+let sign = null;
 function buildTitle() {
 const element = document.createElement('div');
 element.className = 'title-scene';
 element.innerHTML = `
       <div class="title-scene__view">
-        <img class="title-scene__art" src="${TITLE_IMAGES[0]}" alt="" draggable="false">
+        <img class="title-scene__art" src="${titleArtSrc}" alt="" draggable="false">
         <div class="title-scene__cast"></div>
       </div>
       <h1 class="title-mark" aria-label="${TITLE}">
-        <img class="title-mark__logo" src="${LOGO}" alt="" draggable="false">
+        <span class="title-mark__body"><img class="title-mark__logo" src="${LOGO}" alt="" draggable="false"></span>
       </h1>
       <button type="button" class="start-button" aria-label="Play"></button>`;
 const cast = element.querySelector('.title-scene__cast');
@@ -3813,11 +4008,16 @@ await camera.focus({ duration: 0 });
 root = buildTitle();
 root.classList.add('is-entering');
 els.overlays.appendChild(root);
+const mark = root.querySelector('.title-mark');
+sign = createTitleSign({ markEl: mark, sceneEl: root, audio });
+sign.drop({ delay: 300 });
+mark.addEventListener('click', () => sign?.hop());
 const button = root.querySelector('.start-button');
 let pressed = false;
 button.addEventListener('click', async () => {
 if (pressed) return;
 pressed = true;
+sign?.stop();
 audio.unlock();
 audio.play('playStart');
 audio.startMusic();
@@ -3832,17 +4032,21 @@ root.classList.remove('is-entering');
 void root.offsetWidth;
 root.classList.add('is-pushing');
 await wait(1100);
+await whenSiteReady();
 root.classList.add('is-leaving');
 await wait(560);
 stopCast();
 root?.remove();
 root = null;
-screenManager.go(startScreen);
+const next = typeof startScreen === 'function' ? startScreen() : { name: startScreen };
+screenManager.go(next.name, next.payload);
 });
-setTimeout(() => root?.classList.remove('is-entering'), 1400);
+setTimeout(() => root?.classList.remove('is-entering'), 2000);
 button.focus({ preventScroll: true });
 },
 async exit() {
+sign?.stop();
+sign = null;
 if (!root) return;
 root.classList.add('is-leaving');
 await wait(400);
@@ -3852,193 +4056,7 @@ root = null;
 },
 };
 }
-return { TITLE_IMAGES, createTitleScreen };
-});
-__define('js/learning/workshop-intro.js', function () {
-const { wait, prefersReducedMotion } = __require('js/core/motion.js');
-const INTRO_IMAGES = ['assets/images/huddle/scene.webp'];
-const HUDDLE_MS = 5200;
-const ARC_MS = 2600;
-const BACK_MS = 2400;
-const ON_TO_SITE_MS = 1900;
-const pose = (y, tilt, roll, zoom, x = 0) => `perspective(1800px) translate(${x}px, ${y}px) rotateX(${tilt}deg) rotateZ(${roll}deg) scale(${zoom})`;
-const EYE_LEVEL = pose(0, 0, 0, 1.05);
-const RISING = pose(-150, 0, 0, 1.4, 2);
-const OVERHEAD = pose(-257, 0, 0, 1.9, 4);
-const BRIDGE = { x: 933, y: 168, zoom: 2.2 };
-const ORIGIN = { x: 960, y: 0.72 * 1080 };
-const AT_BRIDGE = pose(540 - ORIGIN.y - BRIDGE.zoom * (BRIDGE.y - ORIGIN.y), 0, 0, BRIDGE.zoom, 960 - ORIGIN.x - BRIDGE.zoom * (BRIDGE.x - ORIGIN.x));
-const SPEAKERS = Object.freeze({
-builder: { tip: { x: 1032, y: 196 }, tail: { at: 0.12, lean: -1, dx: -45 } },
-left: { tip: { x: 360, y: 207 }, tail: { at: 0.5, lean: -1 } },
-right: { tip: { x: 1455, y: 197 }, tail: { at: 0.5, lean: -1 } },
-});
-const bubbleAt = (who, zoom) => ({ anchor: atZoom(who.tip, zoom), tail: who.tail, className: 'speech-bubble--huddle', minTop: 8 });
-const TALK_PUSH = { zoom: 1.06, ms: 14000 };
-const atZoom = (p, zoom) => ({ x: Math.round(ORIGIN.x + zoom * (p.x - ORIGIN.x)), y: Math.round(ORIGIN.y + zoom * (p.y - ORIGIN.y)) });
-function mountHuddle({ hostEl, beforeEl = null, audio, signal, className = '' }) {
-const layer = document.createElement('div');
-layer.className = `ws-intro ${className}`.trim();
-layer.innerHTML = `
-    <div class="ws-intro__rig">
-      <img class="ws-intro__site" src="assets/images/huddle/scene.webp" alt="" draggable="false">
-    </div>
-    <button type="button" class="ws-intro__skip">Skip <span aria-hidden="true">›</span></button>`;
-hostEl.insertBefore(layer, beforeEl);
-const rig = layer.querySelector('.ws-intro__rig');
-const skip = new AbortController();
-const huddle = {
-layer, rig, skipped: false,
-signal: anySignal([signal, skip.signal]),
-animations: [],
-run(el, frames, options) {
-const a = el.animate(frames, { fill: 'forwards', ...options });
-huddle.animations.push(a);
-return a.finished;
-},
-aborted: null,
-cleanup() {
-huddle.animations.forEach((a) => a.cancel());
-layer.remove();
-},
-};
-huddle.aborted = new Promise((_, reject) => huddle.signal.addEventListener('abort', () => reject(new DOMException('skip', 'AbortError')), { once: true }));
-huddle.aborted.catch(() => {});
-layer.querySelector('.ws-intro__skip').addEventListener('click', () => {
-huddle.skipped = true;
-audio?.play?.('uiTap');
-skip.abort();
-}, { once: true });
-return huddle;
-}
-async function playWorkshopIntro({ hostEl, audio, signal, lines = [], say, hush, onOverhead }) {
-const huddle = mountHuddle({ hostEl, audio, signal });
-const { layer, rig, run } = huddle;
-const both = huddle.signal;
-const reduced = prefersReducedMotion();
-let overhead = null;
-try {
-await wait(30, both);
-layer.classList.add('is-on');
-audio?.play?.('whoosh');
-const talking = lines.length && say;
-const push = reduced || talking ? null : rig.animate([{ transform: pose(0, 0, 0, 1) }, { transform: pose(0, 0, 0, TALK_PUSH.zoom) }],
-{ duration: HUDDLE_MS, easing: 'ease-in-out', fill: 'forwards' });
-if (push) huddle.animations.push(push);
-const zoomNow = () => (push ? 1 + (TALK_PUSH.zoom - 1) * Math.min(1, (push.currentTime ?? 0) / push.effect.getTiming().duration) : 1);
-if (talking) {
-await Promise.race([wait(reduced ? 300 : 700, both), huddle.aborted]);
-for (const { speaker, text } of lines) {
-const who = SPEAKERS[speaker] ?? SPEAKERS.builder;
-await Promise.race([say(text, { ...bubbleAt(who, zoomNow()), speaker: speaker === 'builder' ? 'builder' : 'crew' }), huddle.aborted]);
-await Promise.race([wait(220, both), huddle.aborted]);
-}
-} else {
-await wait(reduced ? 1600 : HUDDLE_MS, both);
-}
-if (!reduced) {
-const from = pose(0, 0, 0, zoomNow());
-push?.pause();
-audio?.play?.('whoosh');
-layer.classList.add('is-flying');
-const arc = run(rig, [
-{ transform: from, filter: 'blur(0px)' },
-{ transform: RISING, filter: 'blur(0px)', offset: 0.45 },
-{ transform: OVERHEAD, filter: 'blur(3px)' },
-], { duration: ARC_MS, easing: 'cubic-bezier(0.45, 0.05, 0.3, 1)' });
-await Promise.race([wait(ARC_MS * 0.42, both), huddle.aborted]);
-overhead = onOverhead?.({ settle: true });
-layer.classList.add('is-leaving');
-await Promise.race([arc, huddle.aborted]);
-}
-} catch (error) {
-hush?.();
-if (!huddle.skipped && signal?.aborted) {
-huddle.cleanup();
-throw error;
-}
-}
-if (!overhead) {
-layer.classList.add('is-leaving');
-overhead = onOverhead?.({ settle: false });
-}
-await overhead;
-huddle.cleanup();
-}
-async function playWorkshopOutro({ hostEl, beforeEl, tableEl, audio, signal, line, say, hush, onCovered, onSite }) {
-const huddle = mountHuddle({ hostEl, beforeEl, audio, signal, className: 'ws-intro--outro' });
-const { layer, rig, run } = huddle;
-const both = huddle.signal;
-const reduced = prefersReducedMotion();
-let covered = null;
-let sited = false;
-const toSite = () => {
-if (sited) return;
-sited = true;
-layer.classList.add('is-leaving');
-onSite?.();
-};
-try {
-rig.style.transform = reduced ? EYE_LEVEL : OVERHEAD;
-await wait(30, both);
-layer.classList.add('is-on');
-if (!reduced) {
-audio?.play?.('whoosh');
-tableEl?.animate([{ transform: 'none', filter: 'none' }, { transform: 'scale(0.86)', filter: 'blur(4px)' }],
-{ duration: 1200, easing: 'cubic-bezier(0.6, 0, 0.8, 0.4)', fill: 'forwards' });
-const back = run(rig, [
-{ transform: OVERHEAD, filter: 'blur(3px)' },
-{ transform: RISING, filter: 'blur(0px)', offset: 0.55 },
-{ transform: EYE_LEVEL, filter: 'blur(0px)' },
-], { duration: BACK_MS, easing: 'cubic-bezier(0.25, 0.6, 0.3, 1)' });
-await Promise.race([wait(1100, both), huddle.aborted]);
-covered = onCovered?.();
-await Promise.race([back, huddle.aborted]);
-} else {
-await wait(800, both);
-covered = onCovered?.();
-}
-await covered;
-const zoomNow = () => (reduced ? 1 : 1.05);
-await Promise.race([wait(500, both), huddle.aborted]);
-await Promise.race([say?.(line, { ...bubbleAt(SPEAKERS.builder, zoomNow()), speaker: 'builder' }), huddle.aborted]);
-await Promise.race([wait(400, both), huddle.aborted]);
-if (!reduced) {
-audio?.play?.('whoosh');
-layer.classList.add('is-flying');
-const from = pose(0, 0, 0, zoomNow());
-const push = run(rig, [
-{ transform: from, filter: 'blur(0px)' },
-{ transform: AT_BRIDGE, filter: 'blur(2px)' },
-], { duration: ON_TO_SITE_MS, easing: 'cubic-bezier(0.55, 0, 0.7, 0.45)' });
-await Promise.race([wait(ON_TO_SITE_MS * 0.4, both), huddle.aborted]);
-toSite();
-await Promise.race([push, huddle.aborted]);
-}
-} catch (error) {
-if (!huddle.skipped && signal?.aborted) {
-hush?.();
-huddle.cleanup();
-throw error;
-}
-hush?.();
-}
-if (!covered) covered = onCovered?.();
-await covered;
-toSite();
-await wait(1100);
-huddle.cleanup();
-}
-function anySignal(signals) {
-const controller = new AbortController();
-for (const s of signals) {
-if (!s) continue;
-if (s.aborted) { controller.abort(); break; }
-s.addEventListener('abort', () => controller.abort(), { once: true });
-}
-return controller.signal;
-}
-return { INTRO_IMAGES, playWorkshopIntro, playWorkshopOutro };
+return { titleArt, titleImages, createTitleScreen };
 });
 __define('js/core/sprite-actor.js', function () {
 const { prefersReducedMotion } = __require('js/core/motion.js');
@@ -4274,39 +4292,17 @@ pose(worker, 'stand', { left: worker.who === 'wrench' });
 }
 return { CREW_IMAGES, createSiteCrew };
 });
-__define('js/gameplay/placement-controller.js', function () {
-const { CRANE_LAYOUT, BRIDGE_LAYOUT } = __require('js/data/layout.js');
-function bridgeSeatTarget(carried, spotX, scale) {
-const centroidFromGrab = (carried.centroid[0] - carried.grabX * carried.width) * scale;
-const baseBelowClawTop = (CRANE_LAYOUT.gripOffsetY - carried.grabY + 2 + carried.baseOffset) * scale;
-return { x: spotX - centroidFromGrab, y: BRIDGE_LAYOUT.deckY - baseBelowClawTop };
-}
-return { bridgeSeatTarget };
-});
-__define('js/screens/story-screens.js', function () {
-const CAB_ZOOM = 2.1;
-async function zoomToCab({ camera, builder, signal, duration = 1300 }) {
-const { x, y } = builder.cabCenter;
-await camera.focus({ x, y, scale: CAB_ZOOM, duration, signal });
-const anchor = camera.project(builder.bubbleAnchor.x, builder.bubbleAnchor.y);
-return { x: anchor.x + 16, y: anchor.y };
-}
-return { zoomToCab };
-});
 __define('js/learning/learning-content.js', function () {
 const LEARNING_COPY = Object.freeze({
 workshopTitle: 'Triangles',
-beaver: {
-enter: "Let's explore triangles!",
-leave: "You're ready!",
-wrapUp: "The plan is ready. Now let's build the bridge!",
-},
-huddle: Object.freeze([
-Object.freeze({ speaker: 'builder', text: "Here's the plan for our bridge, team." }),
-Object.freeze({ speaker: 'left', text: "Wow, it's full of triangles!" }),
-Object.freeze({ speaker: 'right', text: 'Are all the triangles the same?' }),
-Object.freeze({ speaker: 'builder', text: "No! Let's study them on the blueprint." }),
+intro: Object.freeze([
+"We've got a bridge to build!",
+"We'll use these triangular frames to build it.",
+'Wait! These triangles look different!',
+'How can we tell them apart?',
+"Let's take a closer look!",
 ]),
+done: 'Great work! Now you can tell every triangle apart.',
 check: 'Check',
 continue: 'Continue',
 praise: Object.freeze(['Great job!', 'Amazing work!']),
@@ -4387,6 +4383,8 @@ cards: [
 { id: 'A', spec: { sides: [5, 7, 5] }, answer: 'isosceles' },
 { id: 'B', spec: { sides: [3, 5, 6] }, answer: 'scalene' },
 { id: 'C', spec: { sides: [6, 6, 6] }, answer: 'equilateral' },
+{ id: 'E', spec: { sides: [4, 7, 5] }, answer: 'scalene' },
+{ id: 'F', spec: { sides: [4, 4, 4] }, answer: 'equilateral' },
 { id: 'D', spec: { sides: [6, 4, 6] }, answer: 'isosceles' },
 ],
 bins: [{ id: 'scalene', label: SHAPE_TAGS.scalene }, { id: 'isosceles', label: SHAPE_TAGS.isosceles }, { id: 'equilateral', label: SHAPE_TAGS.equilateral }],
@@ -4543,85 +4541,52 @@ add(s.assisted?.explain); add(s.assisted?.narration); add(s.wrong);
 add((s.items ?? []).map((item) => `${item.name}. ${item.text}`)); add(s.closing);
 }
 add(Object.values(LEARNING_COPY.feedback));
-add(LEARNING_COPY.beaver.enter); add(LEARNING_COPY.beaver.leave); add(LEARNING_COPY.beaver.wrapUp);
+add(LEARNING_COPY.intro); add(LEARNING_COPY.done);
 return [...new Set(out)];
 })());
 return { LEARNING_COPY, SHAPE_NAMES, SHAPE_TAGS, LEARNING_SCREENS, SPOKEN_LINES };
 });
-__define('js/screens/hook-screen.js', function () {
+__define('js/screens/intro-screen.js', function () {
 const { createSequenceScope, wait, isAbortError } = __require('js/core/motion.js');
-const { bridgeSeatTarget } = __require('js/gameplay/placement-controller.js');
-const { zoomToCab } = __require('js/screens/story-screens.js');
 const { LEARNING_COPY } = __require('js/learning/learning-content.js');
-const HOOK_COPY = Object.freeze({
-framesLine: "I have all these triangular frames, but I can't remember which ones go where!",
-learnFirst: 'We must identify them! But to do that we need to learn about triangles first.',
-});
-const TRY_PILE_INDEX = 1;
-const TRY_TARGET_X = 960;
-function createHookScreen({ audio, camera, crane, claw, triangles, bridge, feedback, builder, crew, fx, screenManager, nextScreen = 'learning', sayFramesLine = false }) {
+function createIntroScreen({ camera, triangles, bridge, feedback, builder, crew, screenManager, nextScreen = 'learning' }) {
 const scope = createSequenceScope();
-async function say(text) {
-const anchor = await zoomToCab({ camera, builder, signal: scope.signal, duration: 1000 }).catch(() => null);
-const line = feedback.showBubble(text, { anchor });
+async function say(text, signal) {
+const at = camera.project(builder.bubbleAnchor.x, builder.bubbleAnchor.y);
+const line = feedback.showBubble(text, { anchor: { x: at.x + 16, y: at.y } });
 await line.finished;
+if (signal.aborted) throw new DOMException('left', 'AbortError');
+await wait(300, signal);
 await feedback.hideBubble();
-}
-async function tryAFrame() {
-const item = triangles.pileItems()[TRY_PILE_INDEX];
-if (!item) return;
-const grab = { x: item.homeCenterX - item.width / 2 + item.grabX * item.width, y: item.baseY - item.baseOffset + item.grabY };
-bridge.showDemoSpots?.();
-await crane.glideTo(grab.x, { signal: scope.signal });
-await crane.pickUp({ ...item, id: 'hook', grabStageX: grab.x, grabStageY: grab.y }, { signal: scope.signal });
-builder.nod();
-await wait(300, scope.signal);
-const released = await crane.transportToBridge((scale) => bridgeSeatTarget(item, TRY_TARGET_X, scale), { signal: scope.signal });
-if (!released) return;
-triangles.placeInWorld(item, released.left, released.top, released.scale);
-await triangles.seat(item);
-bridge.hideDemoSpots?.();
-const corners = item.localVertices.map(([x, y]) => [released.left + x * released.scale, released.top + y * released.scale]);
-await crew?.fit(corners, { hits: 1, signal: scope.signal });
-crew?.clearDeck({ signal: scope.signal }).catch(() => {});
-audio.play('incorrect');
-setTimeout(() => audio.play('wahwah'), 350);
-builder.worry();
-crane.alarm(true);
-await triangles.rejectShake(item);
-camera.shake(7, 340);
-await claw.react();
-await crane.liftAway({ signal: scope.signal });
-const homeTrip = crane.returnHome({ signal: scope.signal }).catch(() => {});
-await wait(300, scope.signal);
-const falling = triangles.dropIntoWater(item);
-setTimeout(() => fx.splash(TRY_TARGET_X, 760), 760);
-await falling;
-crane.alarm(false);
-crew?.toPosts({ signal: scope.signal }).catch(() => {});
-await homeTrip;
+await wait(200, signal);
 }
 async function run() {
+const { signal } = scope;
 try {
-camera.reset(600).catch(() => {});
+const [bridgeLine, framesLine, differentLine, apartLine] = LEARNING_COPY.intro;
+await camera.reset(600, signal).catch(() => {});
 builder.show();
 crew?.show();
 triangles.showIntroPile();
 triangles.enterPlatform?.();
-await wait(700, scope.signal);
-await tryAFrame();
-if (sayFramesLine) await say(HOOK_COPY.framesLine);
-await camera.focus({ x: 960, y: 880, scale: 1.12, pull: 0.5, duration: 1100, signal: scope.signal }).catch(() => {});
+await wait(700, signal);
+bridge.showDemoSpots?.();
+builder.cheer();
+await say(bridgeLine, signal);
+bridge.hideDemoSpots?.();
 builder.point();
-await triangles.focusPulseSequence(scope.signal).catch(() => {});
-await wait(300, scope.signal);
-await say(HOOK_COPY.learnFirst);
-await wait(250, scope.signal);
-await say(LEARNING_COPY.beaver.enter);
-await camera.reset(800, scope.signal).catch(() => {});
-if (screenManager.currentName === 'hook') screenManager.go(nextScreen);
+const frames = triangles.focusPulseSequence(signal).catch(() => {});
+await say(framesLine, signal);
+await frames;
+builder.worry();
+const again = triangles.focusPulseSequence(signal).catch(() => {});
+await say(differentLine, signal);
+await again;
+builder.worry();
+await say(apartLine, signal);
+if (screenManager.currentName === 'intro') screenManager.go(nextScreen);
 } catch (error) {
-if (!isAbortError(error)) console.error('[hook]', error);
+if (!isAbortError(error)) console.error('[intro]', error);
 }
 }
 return {
@@ -4629,21 +4594,147 @@ async enter() { run(); },
 async exit() {
 scope.cancel();
 bridge.hideDemoSpots?.();
-crane.alarm(false);
-crane.discardCargo();
-crew?.hide();
-crew?.show();
 await feedback.hideBubble();
 },
 };
 }
-return { createHookScreen };
+return { createIntroScreen };
+});
+__define('js/learning/progress-store.js', function () {
+const KEY = 'bridge-builder.progress.v1';
+function safeStorage() {
+try {
+const storage = globalThis.localStorage;
+const probe = `${KEY}.probe`;
+storage.setItem(probe, '1');
+storage.removeItem(probe);
+return storage;
+} catch {
+return null;
+}
+}
+function readProgress(value, { lessonIds = [], taskCount = Infinity } = {}) {
+if (!value || typeof value !== 'object') return null;
+if (value.stage === 'lesson' && lessonIds.includes(value.lesson)) return { stage: 'lesson', lesson: value.lesson };
+if (value.stage === 'crane' && Number.isInteger(value.task) && value.task >= 0 && value.task < taskCount) return { stage: 'crane', task: value.task };
+return null;
+}
+function createProgressStore({ lessonIds = [], taskCount = Infinity, storage = safeStorage() } = {}) {
+let last = null;
+return {
+load() {
+if (!storage) return null;
+try {
+return readProgress(JSON.parse(storage.getItem(KEY) ?? 'null'), { lessonIds, taskCount });
+} catch {
+return null;
+}
+},
+save(place) {
+const checked = readProgress(place, { lessonIds, taskCount });
+if (!storage || !checked) return;
+const text = JSON.stringify(checked);
+if (text === last) return;
+last = text;
+try { storage.setItem(KEY, text); } catch { }
+},
+clear() {
+last = null;
+try { storage?.removeItem(KEY); } catch { }
+},
+};
+}
+return { readProgress, createProgressStore };
+});
+__define('js/learning/blueprint-sheet.js', function () {
+const ZONE_COLUMNS = 8;
+const ZONE_ROWS = ['A', 'B', 'C', 'D'];
+const OUTER = 14;
+const INNER = 26;
+const round = (n) => Math.round(n * 10) / 10;
+function zoneMarks(width, height) {
+const marks = [];
+const names = [];
+const innerW = width - 2 * INNER;
+const innerH = height - 2 * INNER;
+const middle = (OUTER + INNER) / 2;
+for (let c = 0; c <= ZONE_COLUMNS; c += 1) {
+const x = round(INNER + (innerW * c) / ZONE_COLUMNS);
+if (c > 0 && c < ZONE_COLUMNS) marks.push(`M${x} ${OUTER}V${INNER}M${x} ${height - INNER}V${height - OUTER}`);
+if (c < ZONE_COLUMNS) {
+const cx = round(INNER + (innerW * (c + 0.5)) / ZONE_COLUMNS);
+for (const y of [middle, height - middle]) names.push(`<text class="ws-sheet__zone-name" x="${cx}" y="${y}">${c + 1}</text>`);
+}
+}
+ZONE_ROWS.forEach((row, r) => {
+const y = round(INNER + (innerH * (r + 1)) / ZONE_ROWS.length);
+if (r < ZONE_ROWS.length - 1) marks.push(`M${OUTER} ${y}H${INNER}M${width - INNER} ${y}H${width - OUTER}`);
+const cy = round(INNER + (innerH * (r + 0.5)) / ZONE_ROWS.length);
+for (const x of [middle, width - middle]) names.push(`<text class="ws-sheet__zone-name" x="${x}" y="${cy}">${row}</text>`);
+});
+return `<path class="ws-sheet__zone" d="${marks.join('')}"/>${names.join('')}`;
+}
+function trussSketch() {
+const bottom = [44, 99, 154, 209, 264];
+const top = [71.5, 126.5, 181.5, 236.5];
+let zig = `M${bottom[0]} 118`;
+top.forEach((x, i) => { zig += `L${x} 72L${bottom[i + 1]} 118`; });
+const nodes = [...bottom.map((x) => [x, 118]), ...top.map((x) => [x, 72])]
+.map(([x, y]) => `<circle class="is-fine" cx="${x}" cy="${y}" r="2.6"/>`).join('');
+return `<g class="ws-sheet__sketch">
+    <path d="M44 118H264M71.5 72H236.5${zig}"/>${nodes}
+    <path class="is-fine" d="M44 118l-7 10h14zM264 118l-7 10h14z"/>
+    <path class="is-fine" d="M44 134H264M44 129v10M264 129v10M50 131l-6 3 6 3M258 131l6 3-6 3"/>
+  </g>`;
+}
+function gussetSketch() {
+const cx = 1404;
+const cy = 86;
+const bolts = [0, 1, 2, 3, 4, 5].map((k) => {
+const a = (Math.PI / 3) * k + Math.PI / 6;
+return `<circle class="is-fine" cx="${round(cx + 20 * Math.cos(a))}" cy="${round(cy + 20 * Math.sin(a))}" r="4.5"/>`;
+}).join('');
+return `<g class="ws-sheet__sketch">
+    <circle cx="${cx}" cy="${cy}" r="34"/><circle class="is-fine" cx="${cx}" cy="${cy}" r="20"/>${bolts}
+    <path class="is-fine is-dash" d="M${cx - 46} ${cy}H${cx + 46}M${cx} ${cy - 46}V${cy + 46}"/>
+    <path class="is-fine" d="M${cx + 24} ${cy - 24}L${cx + 58} ${cy - 50}H${cx + 92}"/>
+    <circle class="is-fine" cx="1534" cy="92" r="17"/>
+    <path class="is-solid" d="M1534 70l6.5 27-6.5-5-6.5 5z"/>
+  </g>`;
+}
+function beamSketch() {
+return `<g class="ws-sheet__sketch">
+    <path d="M58 708H118V716H92V768H118V776H58V768H84V716H58Z"/>
+    <path class="is-fine" d="M132 708V776M127 708h10M127 776h10M58 790H118M58 785v10M118 785v10"/>
+    <path class="is-fine is-dash" d="M88 698V786"/>
+  </g>`;
+}
+function titleBlockSketch(width, height) {
+const x = width - INNER - 180;
+const y = height - INNER - 56;
+return `<g class="ws-sheet__sketch">
+    <path d="M${x} ${y}h180v56h-180z"/>
+    <path class="is-fine" d="M${x} ${y + 20}h180M${x} ${y + 38}h180M${x + 64} ${y}v56M${x + 128} ${y + 20}v36"/>
+    <path class="is-fine" d="M${x} ${y - 16}h120M${x} ${y - 21}v10M${x + 120} ${y - 21}v10"/>
+    <path class="is-solid" d="M${x} ${y - 19}h20v6h-20zM${x + 40} ${y - 19}h20v6h-20zM${x + 80} ${y - 19}h20v6h-20z"/>
+  </g>`;
+}
+function blueprintSheetSvg(width, height) {
+return `<svg class="workshop__sheet" viewBox="0 0 ${width} ${height}" aria-hidden="true" focusable="false">
+    <rect class="ws-sheet__frame" x="${OUTER}" y="${OUTER}" width="${width - 2 * OUTER}" height="${height - 2 * OUTER}"/>
+    <rect class="ws-sheet__frame ws-sheet__frame--inner" x="${INNER}" y="${INNER}" width="${width - 2 * INNER}" height="${height - 2 * INNER}"/>
+    ${zoneMarks(width, height)}
+    ${trussSketch()}${gussetSketch()}${beamSketch()}${titleBlockSketch(width, height)}
+  </svg>`;
+}
+return { blueprintSheetSvg };
 });
 __define('js/learning/workshop-board.js', function () {
 const { LEARNING_COPY } = __require('js/learning/learning-content.js');
 const { revealWords } = __require('js/gameplay/feedback-controller.js');
 const { playClassAnimation, wait, prefersReducedMotion } = __require('js/core/motion.js');
 const { VO_WORD_TIMES } = __require('js/data/vo-word-times.js');
+const { blueprintSheetSvg } = __require('js/learning/blueprint-sheet.js');
 const BOARD = Object.freeze({
 left: 112, top: 104, width: 1600, height: 820,
 backdrop: 'assets/images/workshop/worktable.webp',
@@ -4676,7 +4767,7 @@ root.dataset.state = 'ENTERING';
 root.setAttribute('aria-label', LEARNING_COPY.workshopTitle);
 root.innerHTML = `
     <div class="workshop__card">
-      <div class="workshop__paper" aria-hidden="true"><span class="workshop__tape workshop__tape--tl"></span><span class="workshop__tape workshop__tape--tr"></span><span class="workshop__tape workshop__tape--bl"></span><span class="workshop__tape workshop__tape--br"></span></div>
+      <div class="workshop__paper" aria-hidden="true">${blueprintSheetSvg(BOARD.width, BOARD.height)}<span class="workshop__tape workshop__tape--tl"></span><span class="workshop__tape workshop__tape--tr"></span><span class="workshop__tape workshop__tape--bl"></span><span class="workshop__tape workshop__tape--br"></span></div>
       <div class="ws-narration" role="status" aria-live="polite" hidden>
         <p class="ws-narration__text"></p>
       </div>
@@ -4734,9 +4825,6 @@ audio?.play('stamp');
 await wait(reduced() ? 0 : TAPE_MS, signal).catch(() => {});
 root.classList.remove('is-taping');
 root.classList.add('is-up');
-},
-async lower({ signal } = {}) {
-await wait(reduced() ? 0 : 200, signal).catch(() => {});
 },
 setState(name) {
 root.dataset.state = name;
@@ -4815,11 +4903,21 @@ const cosine = dot(u, v) / ((length(u) * length(v)) || 1);
 return (Math.acos(Math.min(1, Math.max(-1, cosine))) * 180) / Math.PI;
 });
 }
-const nearlyEqualCm = (a, b) => Math.abs(a - b) <= EQUAL_CM_TOLERANCE;
+const shownTenths = (cm) => Math.round(cm * 10);
+const nearlyEqualCm = (a, b) => Math.abs(a - b) <= EQUAL_CM_TOLERANCE || shownTenths(a) === shownTenths(b);
+function sideGroups(cm) {
+const group = [0, 1, 2];
+for (const [i, j] of [[0, 1], [1, 2], [0, 2]]) {
+if (!nearlyEqualCm(cm[i], cm[j]) || group[i] === group[j]) continue;
+const from = group[j];
+for (let k = 0; k < 3; k += 1) if (group[k] === from) group[k] = group[i];
+}
+return group;
+}
 function classifyBySides(cm) {
-const pairs = [nearlyEqualCm(cm[0], cm[1]), nearlyEqualCm(cm[1], cm[2]), nearlyEqualCm(cm[2], cm[0])].filter(Boolean).length;
-if (pairs >= 2) return 'equilateral';
-if (pairs === 1) return 'isosceles';
+const lengths = new Set(sideGroups(cm)).size;
+if (lengths === 1) return 'equilateral';
+if (lengths === 2) return 'isosceles';
 return 'scalene';
 }
 function classifyByAngles(deg) {
@@ -4829,10 +4927,11 @@ if (largest > 90) return 'obtuse';
 return 'acute';
 }
 const EQUAL_DEG_TOLERANCE = 0.05;
-function displayDegrees(deg) {
+const SAME_CORNER_DEG = 1.2;
+function displayDegrees(deg, same = []) {
 const near = (d) => [Math.floor(d) - 1, Math.floor(d), Math.ceil(d), Math.ceil(d) + 1];
 const options = deg.map((d) => (Math.abs(d - 90) <= RIGHT_DEG_TOLERANCE ? [90] : [...new Set(near(d))].filter((v) => v > 0 && v !== 90)));
-const pairs = [[0, 1], [1, 2], [0, 2]].filter(([i, j]) => Math.abs(deg[i] - deg[j]) < EQUAL_DEG_TOLERANCE);
+const pairs = [...[[0, 1], [1, 2], [0, 2]].filter(([i, j]) => Math.abs(deg[i] - deg[j]) < EQUAL_DEG_TOLERANCE), ...same];
 let best = null;
 for (const a of options[0]) for (const b of options[1]) for (const c of options[2]) {
 const shown = [a, b, c];
@@ -4847,22 +4946,23 @@ function measure(vertices, pxPerCm = PX_PER_CM) {
 const px = sideLengthsPx(vertices);
 const cm = px.map((value) => value / pxPerCm);
 const deg = anglesDeg(vertices);
-const equalSides = cm.map((value, i) => others(i).some((j) => nearlyEqualCm(value, cm[j])));
+const group = sideGroups(cm);
+const sameAs = (i) => [0, 1, 2].filter((k) => group[k] === group[i]);
+const equalSides = cm.map((value, i) => sameAs(i).length > 1);
+const sameCorners = [[0, 1], [1, 2], [0, 2]].filter(([i, j]) => group[i] === group[j])
+.map(([i, j]) => [(i + 2) % 3, (j + 2) % 3]).filter(([i, j]) => Math.abs(deg[i] - deg[j]) < SAME_CORNER_DEG);
 const rightAt = deg.findIndex((value) => Math.abs(value - 90) <= RIGHT_DEG_TOLERANCE);
 const obtuseAt = deg.findIndex((value) => value > 90 + RIGHT_DEG_TOLERANCE);
 return {
 px, cm, deg, equalSides, rightAt, obtuseAt,
-shownCm: cm.map((value, i) => {
-const group = [i, ...others(i).filter((j) => nearlyEqualCm(value, cm[j]))];
-return formatCm(group.reduce((sum, k) => sum + cm[k], 0) / group.length);
-}),
-shownDeg: displayDegrees(deg),
+shownCm: cm.map((value, i) => formatCm(sameAs(i).reduce((sum, k) => sum + cm[k], 0) / sameAs(i).length)),
+shownDeg: displayDegrees(deg, sameCorners),
 bySides: classifyBySides(cm),
 byAngles: classifyByAngles(deg),
 };
 }
 function formatCm(cm) {
-const rounded = Math.round(cm * 10) / 10;
+const rounded = shownTenths(cm) / 10;
 return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)} cm`;
 }
 function formatDeg(deg) {
@@ -5364,6 +5464,8 @@ const TRACE_SIDE_MS = 1000;
 const TRACE_CORNER_MS = 800;
 const SQUARE = CORNER_RADIUS * 0.72;
 const ANGLE_FONT = 30;
+const OVERSHOOT = 26;
+const DIM = Object.freeze({ gap: 8, halfHeight: 17, head: 13, headHalf: 4.5, extFrom: 9, extPast: 9 });
 const normaliseSet = (value) => (value === true ? [0, 1, 2] : Array.isArray(value) ? value : []);
 let clipCount = 0;
 function createTriangleCanvas({ host, width, height, audio }) {
@@ -5384,28 +5486,30 @@ const tri = svgEl('g', { class: 'ws-tri' });
 const haloLayer = svgEl('g', { class: 'ws-halos' });
 const markLayer = svgEl('g', { class: 'ws-marks' });
 const sideLayer = svgEl('g', { class: 'ws-sides' });
+const dimLayer = svgEl('g', { class: 'ws-dims' });
 const labelLayer = svgEl('g', { class: 'ws-labels' });
 const toolLayer = svgEl('g', { class: 'ws-tools' });
 const fxLayer = svgEl('g', { class: 'ws-fx' });
-tri.append(haloLayer, markLayer, sideLayer, labelLayer);
+tri.append(haloLayer, markLayer, sideLayer, dimLayer, labelLayer);
 cam.append(figLayer, tri, toolLayer, fxLayer);
 svg.appendChild(cam);
 const sides = [0, 1, 2].map((i) => {
 const group = svgEl('g', { class: 'ws-side', 'data-index': i });
 const edge = svgEl('line', { class: 'ws-side__edge' });
+const over = svgEl('line', { class: 'ws-side__over' });
 const body = svgEl('line', { class: 'ws-side__body' });
 const tick = svgEl('line', { class: 'ws-tick' });
 group.append(body, tick);
 sideLayer.appendChild(group);
 const halo = svgEl('g', { class: 'ws-side', 'data-index': i });
-halo.appendChild(edge);
+halo.append(edge, over);
 haloLayer.appendChild(halo);
 const mirror = () => {
 halo.setAttribute('class', group.getAttribute('class'));
 if (group.dataset.tone) halo.dataset.tone = group.dataset.tone; else delete halo.dataset.tone;
 };
 new MutationObserver(mirror).observe(group, { attributes: true, attributeFilter: ['class', 'data-tone'] });
-return { group, edge, body, tick };
+return { group, edge, over, body, tick };
 });
 const angles = [0, 1, 2].map((i) => {
 const mark = svgEl('g', { class: 'ws-angle ws-angle--mark', 'data-index': i });
@@ -5426,7 +5530,15 @@ const group = svgEl('g', { class: 'ws-side-label', 'data-index': i });
 const text = svgEl('text', { class: 'ws-side-label__text' });
 group.append(text);
 labelLayer.appendChild(group);
-return { group, text };
+const dim = svgEl('g', { class: 'ws-dim', 'data-index': i });
+const ext = svgEl('path', { class: 'ws-dim__ext' });
+const line = svgEl('path', { class: 'ws-dim__line' });
+const heads = svgEl('path', { class: 'ws-dim__head' });
+dim.append(ext, line, heads);
+dimLayer.appendChild(dim);
+const mirror = () => dim.setAttribute('class', group.getAttribute('class').replace('ws-side-label', 'ws-dim'));
+new MutationObserver(mirror).observe(group, { attributes: true, attributeFilter: ['class'] });
+return { group, text, dim, ext, line, heads };
 });
 const vertices = [0, 1, 2].map((i) => {
 const group = svgEl('g', { class: 'ws-vertex', 'data-index': i });
@@ -5471,6 +5583,32 @@ function wedgePath(pts, i, radius = CORNER_RADIUS, fraction = 1) {
 const v = pts[i];
 return `M ${fmt(v[0])} ${fmt(v[1])} L ${arcPath(pts, i, radius, fraction).slice(2)} Z`;
 }
+function drawDimension(label, a, b, normal, centre, halfWidth) {
+const along = vec.unit(vec.sub(b, a));
+const length = vec.length(vec.sub(b, a));
+const offset = vec.dot(vec.sub(centre, a), normal);
+const start = vec.add(a, vec.mul(normal, offset));
+const at = (t) => vec.add(start, vec.mul(along, t));
+const mid = vec.dot(vec.sub(centre, start), along);
+const reach = Math.min(halfWidth / Math.max(1e-3, Math.abs(along[0])), DIM.halfHeight / Math.max(1e-3, Math.abs(along[1]))) + DIM.gap;
+const pieces = [];
+if (mid - reach > DIM.head + 4) pieces.push([at(0), at(mid - reach)]);
+if (mid + reach < length - DIM.head - 4) pieces.push([at(mid + reach), at(length)]);
+label.line.setAttribute('d', pieces.map(([p, q]) => `M ${fmt(p[0])} ${fmt(p[1])} L ${fmt(q[0])} ${fmt(q[1])}`).join(' '));
+const ext = (p) => {
+const from = vec.add(p, vec.mul(normal, DIM.extFrom));
+const to = vec.add(p, vec.mul(normal, offset + Math.sign(offset) * DIM.extPast));
+return `M ${fmt(from[0])} ${fmt(from[1])} L ${fmt(to[0])} ${fmt(to[1])}`;
+};
+label.ext.setAttribute('d', `${ext(a)} ${ext(b)}`);
+const head = (tip, dir) => {
+const base = vec.add(tip, vec.mul(dir, DIM.head));
+const p = vec.add(base, vec.mul(normal, DIM.headHalf));
+const q = vec.sub(base, vec.mul(normal, DIM.headHalf));
+return `M ${fmt(tip[0])} ${fmt(tip[1])} L ${fmt(p[0])} ${fmt(p[1])} L ${fmt(q[0])} ${fmt(q[1])} Z`;
+};
+label.heads.setAttribute('d', pieces.length ? `${head(at(0), along)} ${head(at(length), vec.mul(along, -1))}` : '');
+}
 function render() {
 measured = measure(points, pxPerCm);
 const angleHue = valueHues(measured.shownDeg);
@@ -5483,6 +5621,9 @@ for (const line of [s.edge, s.body]) {
 line.setAttribute('x1', fmt(x1)); line.setAttribute('y1', fmt(y1));
 line.setAttribute('x2', fmt(x2)); line.setAttribute('y2', fmt(y2));
 }
+const along = vec.unit([x2 - x1, y2 - y1]);
+s.over.setAttribute('x1', fmt(x1 - along[0] * OVERSHOOT)); s.over.setAttribute('y1', fmt(y1 - along[1] * OVERSHOOT));
+s.over.setAttribute('x2', fmt(x2 + along[0] * OVERSHOOT)); s.over.setAttribute('y2', fmt(y2 + along[1] * OVERSHOOT));
 const tick = tickSegment(points, i, 13);
 for (const [key, value] of Object.entries(tick)) s.tick.setAttribute(key, value);
 setHidden(s.group, !visible.sides);
@@ -5526,6 +5667,7 @@ const sy = py;
 l.group.style.setProperty('--ox', `${fmt(-normal[0] * gap * 0.75)}px`);
 l.group.style.setProperty('--oy', `${fmt(-normal[1] * gap * 0.75)}px`);
 l.text.setAttribute('x', fmt(sx)); l.text.setAttribute('y', fmt(sy));
+drawDimension(l, points[i], points[(i + 1) % 3], normal, [sx, sy], half);
 setHidden(l.group, !inSet(visible.sideLabels, i));
 }
 tri.dataset.bySides = measured.bySides;
@@ -5616,13 +5758,18 @@ drag.onChange?.(measured, { snapped, goalMet: goalMet(drag.goal, measured) });
 }
 function endDrag(event) {
 if (!active || (event && event.pointerId !== active.pointerId)) return;
-const { index, moved } = active;
+const { index, moved, from } = active;
 vertices[index].group.classList.remove('is-dragging');
 svg.classList.remove('is-dragging');
 tri.classList.remove('is-snapped');
 active = null;
 lastSnap = null;
-if (event) drag.onRelease?.(measured, { moved, goalMet: goalMet(drag.goal, measured), index });
+const cancelled = Boolean(event) && event.type !== 'pointerup';
+if (cancelled && moved) {
+points = points.map((p, i) => (i === index ? from : p));
+render();
+}
+if (event) drag.onRelease?.(measured, { moved, cancelled, goalMet: !cancelled && goalMet(drag.goal, measured), index });
 }
 vertices.forEach((v, index) => {
 v.group.addEventListener('pointerdown', (event) => onPointerDown(index, event));
@@ -6191,10 +6338,10 @@ return { x: Math.min(...xs) - margin, y: Math.min(...ys) - margin, w: Math.max(.
 return { createTriangleCanvas };
 });
 __define('js/learning/workshop-widgets.js', function () {
-const { buildTriangleFigure, drawTriangleGroup, CARD_ARC_RADIUS } = __require('js/learning/triangle-figure.js');
+const { buildTriangleFigure, CARD_ARC_RADIUS } = __require('js/learning/triangle-figure.js');
 const { svgEl } = __require('js/learning/triangle-draw.js');
 const { playClassAnimation, prefersReducedMotion } = __require('js/core/motion.js');
-const WIDGET_IMAGES = ['btn-uiPrimary', 'btn-uiNav', 'btn-uiSuccess', 'btn-uiDanger', 'card-frame-v2', 'sort-bin', 'tape-case']
+const WIDGET_IMAGES = ['btn-uiPrimary', 'btn-uiNav', 'btn-uiSuccess', 'btn-uiDanger', 'card-frame-navy', 'sort-bin-orange', 'tape-case']
 .map((name) => `assets/images/workshop/${name}.webp`);
 const escapeHtml = (value) => String(value).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const reduced = () => prefersReducedMotion();
@@ -6439,19 +6586,98 @@ b.classList.remove('is-selected');
 remove: () => leave(root),
 };
 }
+const DECK = Object.freeze({
+width: 380, height: 432, top: 8, shown: 3,
+under: Object.freeze([
+Object.freeze({ y: 0, scale: 1, turn: 0 }),
+Object.freeze({ y: 6, scale: 0.97, turn: -5 }),
+Object.freeze({ y: 10, scale: 0.94, turn: 6 }),
+]),
+});
+function deckPose(depth) {
+const i = Math.max(0, Math.min(DECK.under.length - 1, Math.floor(depth)));
+const j = Math.min(DECK.under.length - 1, i + 1);
+const t = Math.max(0, Math.min(1, depth - i));
+const mix = (k) => DECK.under[i][k] + (DECK.under[j][k] - DECK.under[i][k]) * t;
+return { y: mix('y'), scale: mix('scale'), turn: mix('turn') };
+}
+const deckTransform = (pose) => `translateY(${pose.y.toFixed(1)}px) rotate(${pose.turn.toFixed(2)}deg) scale(${pose.scale.toFixed(4)})`;
+function deckBox(depth, width = 1560) {
+const pose = deckPose(depth);
+const a = (Math.abs(pose.turn) * Math.PI) / 180;
+const hw = (DECK.width / 2) * pose.scale;
+const hh = (DECK.height / 2) * pose.scale;
+const cx = width / 2;
+const cy = DECK.top + DECK.height / 2 + pose.y;
+const rx = hw * Math.cos(a) + hh * Math.sin(a);
+const ry = hh * Math.cos(a) + hw * Math.sin(a);
+return { left: cx - rx, right: cx + rx, top: cy - ry, bottom: cy + ry };
+}
 function sortLayout(cardCount, binCount, width = 1560) {
-const CARD = 318;
-const GAP = 40;
-const TRAY = 440;
-const TRAY_GAP = 56;
-const rowLeft = Math.round((width - (cardCount * CARD + (cardCount - 1) * GAP)) / 2);
-const traysLeft = Math.round((width - (binCount * TRAY + (binCount - 1) * TRAY_GAP)) / 2);
+const TRAY = 400;
+const TRAY_H = Math.round((TRAY * 189) / 440);
+const deck = { left: Math.round((width - DECK.width) / 2), top: DECK.top };
+const side = { top: 240, inset: 100 };
+const spots = binCount === 3
+? [{ left: side.inset, top: side.top }, { left: Math.round((width - TRAY) / 2), top: 466 }, { left: width - side.inset - TRAY, top: side.top }]
+: Array.from({ length: binCount }, (_, i) => ({ left: Math.round((width - (binCount * TRAY + (binCount - 1) * 40)) / 2) + i * (TRAY + 40), top: 466 }));
 return {
-card: CARD,
-tray: TRAY,
-cards: Array.from({ length: cardCount }, (_, i) => ({ left: rowLeft + i * (CARD + GAP), top: 28 })),
-trays: Array.from({ length: binCount }, (_, i) => ({ left: traysLeft + i * (TRAY + TRAY_GAP), top: 436 })),
+card: { width: DECK.width, height: DECK.height },
+tray: { width: TRAY, height: TRAY_H },
+slot: { width: 80, height: Math.round((80 * DECK.height) / DECK.width), top: 34, tilt: 56, perspective: 520 },
+deck,
+deckCentre: { x: deck.left + DECK.width / 2, y: deck.top + DECK.height / 2 },
+cards: Array.from({ length: cardCount }, () => ({ ...deck })),
+trays: spots,
+trayCentres: spots.map((t) => ({ x: t.left + TRAY / 2, y: t.top + TRAY_H / 2 })),
 };
+}
+const AIM_TOLERANCE = (70 * Math.PI) / 180;
+function aimTray(dx, dy, from, centres, tolerance = AIM_TOLERANCE) {
+if (Math.hypot(dx, dy) < 24) return -1;
+const angle = Math.atan2(dy, dx);
+let best = -1;
+let bestDiff = tolerance;
+centres.forEach((c, i) => {
+let diff = Math.abs(angle - Math.atan2(c.y - from.y, c.x - from.x));
+if (diff > Math.PI) diff = 2 * Math.PI - diff;
+if (diff < bestDiff) { best = i; bestDiff = diff; }
+});
+return best;
+}
+const THROW_DISTANCE = 120;
+const THROW_SPEED = 0.55;
+const THROW_NUDGE = 30;
+function makeSwipeable(node, { hostEl, enabled, onStart, onMove, onEnd }) {
+let drag = null;
+const offset = (event) => ({ dx: (event.clientX - drag.x) / drag.k, dy: (event.clientY - drag.y) / drag.k });
+node.addEventListener('pointerdown', (event) => {
+if (!enabled() || drag) return;
+event.preventDefault();
+try { node.setPointerCapture(event.pointerId); } catch { }
+const k = hostEl.getBoundingClientRect().width / (hostEl.offsetWidth || 1) || 1;
+drag = { id: event.pointerId, x: event.clientX, y: event.clientY, k, moved: false, trail: [{ t: event.timeStamp, dx: 0, dy: 0 }] };
+onStart?.();
+});
+node.addEventListener('pointermove', (event) => {
+if (!drag || event.pointerId !== drag.id) return;
+const { dx, dy } = offset(event);
+if (Math.hypot(dx, dy) > 6) drag.moved = true;
+drag.trail.push({ t: event.timeStamp, dx, dy });
+while (drag.trail.length > 2 && event.timeStamp - drag.trail[0].t > 100) drag.trail.shift();
+onMove?.(dx, dy, event);
+});
+const end = (event) => {
+if (!drag || event.pointerId !== drag.id) return;
+const { dx, dy } = offset(event);
+const first = drag.trail[0];
+const dt = Math.max(16, event.timeStamp - first.t);
+const swipe = { dx, dy, moved: drag.moved, cancelled: event.type === 'pointercancel', velocity: { x: (dx - first.dx) / dt, y: (dy - first.dy) / dt } };
+drag = null;
+onEnd?.(swipe, event);
+};
+node.addEventListener('pointerup', end);
+node.addEventListener('pointercancel', end);
 }
 function makeDraggable(node, { hostEl, onStart, onMove, onEnd, enabled }) {
 let drag = null;
@@ -6486,66 +6712,114 @@ let selected = null;
 const sorted = new Set();
 const layout = sortLayout(cards.length, bins.length);
 const CARD = layout.card;
+const SLOT = layout.slot;
 const trays = bins.map((bin, index) => {
 const tray = element('button', 'ws-tray ws-interactive', `<span class="ws-tray__slots"></span><span class="ws-tray__label">${escapeHtml(bin.label)}</span>`);
 tray.type = 'button';
 tray.dataset.bin = bin.id;
 tray.style.setProperty('--i', String(index));
 tray.setAttribute('aria-label', `${bin.label} tray`);
-place(tray, { ...layout.trays[index], width: layout.tray });
-tray.addEventListener('click', () => { if (enabled && selected) drop(selected, bin.id); });
+place(tray, { ...layout.trays[index], ...layout.tray });
+tray.addEventListener('click', () => {
+const id = selected ?? topId();
+if (enabled && id) drop(id, bin.id);
+});
 root.appendChild(tray);
 return tray;
 });
 const trayOf = (id) => trays.find((t) => t.dataset.bin === id);
+const aimed = (dx, dy) => trays[aimTray(dx, dy, layout.deckCentre, layout.trayCentres)] ?? null;
+const trayAtPointer = (event) => trays.find((t) => {
+const b = t.getBoundingClientRect();
+return event.clientX > b.left && event.clientX < b.right && event.clientY > b.top - 30 && event.clientY < b.bottom;
+}) ?? null;
 const cardEls = cards.map((card, index) => {
-const node = element('button', 'ws-sort-card ws-interactive');
+const node = element('button', 'ws-sort-card ws-interactive', '<span class="ws-sort-card__stamp" aria-hidden="true"></span>');
 node.type = 'button';
 node.dataset.card = card.id;
-node.style.setProperty('--i', String(index));
+node.style.setProperty('--i', String(cards.length - 1 - index));
 node.setAttribute('aria-label', `Triangle ${card.id}`);
-const figure = buildTriangleFigure(card.spec, { width: CARD - 52, height: CARD - 48, pad: 6, labels: 'sides', ticks: true, stroke: 5, labelSize: 23 });
+const figure = buildTriangleFigure(card.spec, { width: CARD.width - 52, height: CARD.height - 48, pad: 6, labels: 'sides', ticks: true, stroke: 5.5, labelSize: 27 });
 node.append(figure.svg);
-place(node, { ...layout.cards[index], width: CARD, height: CARD });
-makeDraggable(node, {
+place(node, { ...layout.cards[index], ...CARD });
+const stamp = node.querySelector('.ws-sort-card__stamp');
+const lean = (dx) => `${Math.max(-14, Math.min(14, dx * 0.06)).toFixed(2)}deg`;
+makeSwipeable(node, {
 hostEl: overlayEl,
-enabled: () => enabled && !sorted.has(card.id),
+enabled: () => enabled && card.id === topId(),
 onStart: () => { node.classList.add('is-dragging'); audio?.play('vertexPick'); },
 onMove: (dx, dy, event) => {
 node.style.translate = `${dx}px ${dy}px`;
-const over = trayUnder(node, event);
+node.style.rotate = lean(dx);
+const distance = Math.hypot(dx, dy);
+const over = trayAtPointer(event) ?? (distance > 40 ? aimed(dx, dy) : null);
 trays.forEach((t) => t.classList.toggle('is-over', t === over));
+if (over) {
+stamp.textContent = bins.find((x) => x.id === over.dataset.bin)?.label ?? '';
+stamp.dataset.side = dx < -40 ? 'right' : dx > 40 ? 'left' : 'top';
+}
+stamp.style.opacity = over ? Math.min(1, Math.max(0, (distance - 40) / 90)).toFixed(2) : '0';
+rise(Math.min(1, distance / THROW_DISTANCE));
 },
-onEnd: (moved, event) => {
+onEnd: (swipe, event) => {
 node.classList.remove('is-dragging');
-const over = moved ? trayUnder(node, event) : null;
 trays.forEach((t) => t.classList.remove('is-over'));
-if (over) { drop(card.id, over.dataset.bin); return; }
-node.style.translate = '';
-if (!moved) select(card.id);
+stamp.style.opacity = '0';
+rise(null);
+if (!swipe.cancelled && swipe.moved) {
+const distance = Math.hypot(swipe.dx, swipe.dy);
+const speed = Math.hypot(swipe.velocity.x, swipe.velocity.y);
+const thrown = distance > THROW_DISTANCE || (speed > THROW_SPEED && distance > THROW_NUDGE);
+const target = trayAtPointer(event) ?? (thrown ? aimed(swipe.dx + swipe.velocity.x * 150, swipe.dy + swipe.velocity.y * 150) : null);
+if (target) { drop(card.id, target.dataset.bin); return; }
+}
+backToDeck(node);
+if (!swipe.moved && !swipe.cancelled) select(card.id);
 },
+});
+node.addEventListener('click', (event) => { if (event.detail === 0) select(card.id); });
+node.addEventListener('keydown', (event) => {
+const way = { ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowRight: [1, 0] }[event.key];
+if (!way || !enabled || card.id !== topId()) return;
+event.preventDefault();
+const tray = aimed(way[0] * 100, way[1] * 100);
+if (tray) drop(card.id, tray.dataset.bin);
 });
 root.appendChild(node);
 return node;
 });
 const cardEl = (id) => cardEls.find((c) => c.dataset.card === id);
-function trayUnder(node, event = null) {
-if (event) {
-const hit = trays.find((t) => { const b = t.getBoundingClientRect(); return event.clientX > b.left && event.clientX < b.right && event.clientY > b.top - 30 && event.clientY < b.bottom; });
-if (hit) return hit;
+const waiting = () => cards.filter((c) => !sorted.has(c.id));
+function topId() { return waiting()[0]?.id ?? null; }
+function rise(p) {
+const next = cardEl(waiting()[1]?.id);
+if (!next) return;
+if (p === null) { next.classList.remove('is-following'); next.style.setProperty('--deck', deckTransform(deckPose(1))); return; }
+next.classList.add('is-following');
+next.style.setProperty('--deck', deckTransform(deckPose(1 - p)));
 }
-const r = node.getBoundingClientRect();
-let best = null;
-let bestArea = r.width * r.height * 0.2;
-for (const t of trays) {
-const b = t.getBoundingClientRect();
-const area = Math.max(0, Math.min(r.right, b.right) - Math.max(r.left, b.left)) * Math.max(0, Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top));
-if (area > bestArea) { best = t; bestArea = area; }
+function restack() {
+waiting().forEach((card, depth) => {
+const node = cardEl(card.id);
+const shown = depth < DECK.shown;
+node.classList.remove('is-following');
+node.style.setProperty('--deck', depth ? deckTransform(deckPose(Math.min(depth, DECK.under.length - 1))) : 'none');
+node.style.setProperty('--deck-o', shown ? '1' : '0');
+node.style.zIndex = String(20 - depth);
+node.classList.toggle('is-top', depth === 0);
+node.classList.toggle('is-under', depth > 0);
+node.tabIndex = depth === 0 ? 0 : -1;
+if (depth === 0) node.removeAttribute('aria-hidden'); else node.setAttribute('aria-hidden', 'true');
+});
 }
-return best;
+function backToDeck(node) {
+node.classList.add('is-returning');
+node.style.translate = '';
+node.style.rotate = '';
+setTimeout(() => node.classList.remove('is-returning'), 460);
 }
 function select(id) {
-if (!enabled || sorted.has(id)) return;
+if (!enabled || sorted.has(id) || id !== topId()) return;
 audio?.play('uiTap');
 selected = selected === id ? null : id;
 cardEls.forEach((c) => c.classList.toggle('is-selected', c.dataset.card === selected));
@@ -6554,22 +6828,35 @@ root.classList.toggle('is-choosing', Boolean(selected));
 function settle(id, binId) {
 const node = cardEl(id);
 const tray = trayOf(binId);
+const hadFocus = document.activeElement === node;
 sorted.add(id);
-node.classList.remove('is-selected', 'is-dragging');
+node.classList.remove('is-selected', 'is-dragging', 'is-top', 'is-returning');
 const inBin = [...sorted].filter((c) => cards.find((x) => x.id === c)?.answer === binId);
-const inTray = inBin.length - 1;
 const total = cards.filter((x) => x.answer === binId).length;
 const t = boxIn(overlayEl, tray);
-const rowLeft = t.left + (t.width - (inBin.length * 104 + (inBin.length - 1) * 14)) / 2;
-node.style.translate = '';
+const gap = 16;
+const rowLeft = t.left + (t.width - (inBin.length * SLOT.width + (inBin.length - 1) * gap)) / 2;
 node.classList.add('is-sorted');
-inBin.forEach((c, n) => place(cardEl(c), { left: Math.round(rowLeft + n * 118), top: Math.round(t.top + 14), width: 104, height: 104 }));
+node.style.translate = '';
+node.style.rotate = '';
+node.style.zIndex = '';
+node.style.setProperty('--deck', 'none');
+node.style.setProperty('--deck-o', '1');
+node.removeAttribute('aria-hidden');
+inBin.forEach((c, n) => {
+const laid = cardEl(c);
+place(laid, { left: Math.round(rowLeft + n * (SLOT.width + gap)), top: Math.round(t.top + SLOT.top), width: SLOT.width, height: SLOT.height });
+laid.style.setProperty('--lay', `perspective(${SLOT.perspective}px) rotateX(${SLOT.tilt}deg)`);
+});
 node.disabled = true;
+restack();
+if (hadFocus) cardEl(topId())?.focus({ preventScroll: true });
 tray.classList.add('is-receiving');
 setTimeout(() => tray.classList.remove('is-receiving'), 520);
-if (inTray + 1 === total) setTimeout(() => { tray.classList.add('is-complete'); audio?.play('sparkle'); }, reduced() ? 0 : 420);
+if (inBin.length === total) setTimeout(() => { tray.classList.add('is-complete'); audio?.play('sparkle'); }, reduced() ? 0 : 420);
 }
 function drop(id, binId) {
+if (id !== topId()) return false;
 selected = null;
 cardEls.forEach((c) => c.classList.remove('is-selected'));
 root.classList.remove('is-choosing');
@@ -6586,13 +6873,12 @@ const tray = trayOf(binId);
 tray.classList.add('is-wrong');
 node.classList.add('is-wrong');
 setTimeout(() => { tray.classList.remove('is-wrong'); node.classList.remove('is-wrong'); }, reduced() ? 0 : 700);
-node.classList.add('is-returning');
-node.style.translate = '';
-setTimeout(() => node.classList.remove('is-returning'), 460);
+backToDeck(node);
 return false;
 }
+restack();
 overlayEl.appendChild(root);
-const dealMs = Math.max(620 + (cards.length - 1) * 120, 300 + (bins.length - 1) * 90 + 460) + 60;
+const dealMs = Math.max(620 + (cards.length - 1) * 110, 300 + (bins.length - 1) * 90 + 460) + 60;
 const entered = enter(root, 'is-entering', reduced() ? 0 : dealMs);
 return {
 element: root,
@@ -6609,7 +6895,7 @@ settle(id, binId);
 if (sorted.size === cards.length) onAllSorted?.();
 },
 ghostPath() {
-const card = cards.find((c) => !sorted.has(c.id));
+const card = cards.find((c) => c.id === topId());
 if (!card) return null;
 const a = boxIn(overlayEl, cardEl(card.id));
 const b = boxIn(overlayEl, trayOf(bins.find((x) => x.id !== card.answer).id));
@@ -6617,8 +6903,9 @@ return { figure: cardEl(card.id).querySelector('svg'), from: [a.cx, a.cy], to: [
 },
 targets() {
 const centre = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+const top = cards.find((c) => c.id === topId());
 return {
-cards: cards.filter((c) => !sorted.has(c.id)).map((c) => ({ id: c.id, answer: c.answer, ...centre(cardEl(c.id)) })),
+cards: top ? [{ id: top.id, answer: top.answer, ...centre(cardEl(top.id)) }] : [],
 bins: Object.fromEntries(trays.map((t) => [t.dataset.bin, centre(t)])),
 };
 },
@@ -6762,7 +7049,7 @@ shapes: shapes.map((s) => ({ id: s.id, answers: s.answers, ...centre(boardOf(s.i
 remove: () => leave(root),
 };
 }
-const BRIDGE_PLAN = Object.freeze({ top: 4, scale: 0.96, bottom: 383, cardsTop: 398, roomy: { scale: 0.74, cardsTop: 304 } });
+const BRIDGE_PLAN = Object.freeze({ top: 240, scale: 1, cardsTop: 8, roomy: Object.freeze({ scale: 0.76, top: 222 }) });
 function createBridgeDrawing({ overlayEl }) {
 const G = { deckY: 672, left: 224, right: 1696, end: 216, equal: 412 };
 const topY = G.deckY - (G.equal * Math.sqrt(3)) / 2;
@@ -6860,15 +7147,14 @@ const [x, y] = V(name);
 nodeEls[name] = svgEl('circle', { class: 'ws-bridge__node', cx: x.toFixed(1), cy: y.toFixed(1), r: 6 });
 nodes.appendChild(nodeEls[name]);
 }
-const notes = svgEl('g', { class: 'ws-bridge__notes' });
-svg.append(ground, fills, members, nodes, notes);
-const view = { s: 1, tx: 0, ty: 0 };
-function setView(k) {
-Object.assign(view, { s: k, tx: 780 * (1 - k), ty: BRIDGE_PLAN.top - 31 * k });
+svg.append(ground, fills, members, nodes);
+const view = { s: 1, tx: 0, ty: 0, top: BRIDGE_PLAN.top };
+function setView(k, top = view.top) {
+Object.assign(view, { s: k, top, tx: 780 * (1 - k), ty: top - 31 * k });
 svg.style.transformOrigin = '0 0';
 svg.style.transform = `translate(${view.tx.toFixed(1)}px, ${view.ty.toFixed(1)}px) scale(${k})`;
 }
-setView(BRIDGE_PLAN.scale);
+setView(BRIDGE_PLAN.scale, BRIDGE_PLAN.top);
 overlayEl.appendChild(svg);
 const toOverlay = ([x, y]) => [view.tx + x * view.s, view.ty + y * view.s];
 const wait = (ms) => new Promise((r) => setTimeout(r, reduced() ? 0 : ms));
@@ -6904,51 +7190,67 @@ async draw({ audio, perMemberMs = 120 } = {}) {
 for (const id of memberIds) await pencil(piecesOf(...id.split('-')), { audio, ms: perMemberMs });
 },
 drawKind: (kind, { audio, ms = 190 } = {}) => pencil(panelPieces(groupOf(kind)), { audio, ms }),
+landKind(kind, { audio, ms = 150 } = {}) {
+const g = groupOf(kind);
+const [a, b, c] = g.panels[g.explain];
+for (const p of [...piecesOf(a, b), ...piecesOf(b, c), ...piecesOf(c, a)]) {
+if (p.drawn) continue;
+p.drawn = true;
+Object.assign(p.line.style, { opacity: '', strokeDasharray: '', strokeDashoffset: '' });
+p.ends.forEach(setNode);
+}
+return pencil(panelPieces(g), { audio, ms });
+},
 drawRest: ({ audio, ms = 130 } = {}) => pencil([...pieces.values()], { audio, ms }),
 focus,
-async setScale(k, { ms = 700 } = {}) {
+async setScale(k, { top = view.top, ms = 700 } = {}) {
 svg.style.transition = reduced() || !ms ? 'none' : `transform ${ms}ms cubic-bezier(0.3, 0.9, 0.3, 1)`;
-setView(k);
+setView(k, top);
 await wait(ms);
 svg.style.transition = '';
 },
 pointOf: (kind) => toOverlay(centroidOf(explained(groupOf(kind)))),
-explain(kind) {
-notes.replaceChildren();
-const byAngles = ANGLE_KINDS.includes(kind);
-const drawn = drawTriangleGroup(explained(groupOf(kind)), {
-labels: byAngles ? 'angles' : 'sides', ticks: !byAngles, arcs: byAngles, square: true,
-stroke: 7, labelSize: 30, radius: 46, pxPerCm: PX_PER_M, unit: 'm', className: `ws-bridge__note ws-bridge__note--${kind}`,
-});
-notes.appendChild(drawn.group);
-const marks = [...drawn.group.querySelectorAll('.ws-figure__marks > *, .ws-figure__tick')];
-const values = [...drawn.group.querySelectorAll('.ws-figure__label')];
-[...marks, ...values].forEach((el) => el.classList.add('ws-note-part'));
-return {
-async reveal({ audio, gapMs = 240 } = {}) {
-marks.forEach((el) => el.classList.add('is-shown'));
-for (const el of values) {
-if (!drawn.group.isConnected) return;
-el.classList.add('is-shown');
-audio?.play('bloop');
-await wait(gapMs);
-}
-},
-fade() {
-if (!drawn.group.isConnected) return;
-drawn.group.classList.add('is-fading');
-setTimeout(() => drawn.group.remove(), reduced() ? 0 : 360);
-},
-};
+panel(kind) {
+const g = groupOf(kind);
+return { kind, points: explained(g).map(toOverlay), pxPerMetre: PX_PER_M * view.s, byAngles: ANGLE_KINDS.includes(kind) };
 },
 remove: () => leave(svg, 400),
 };
 }
+const RECAP_ROW = Object.freeze({ width: 220, height: 196, gap: 16 });
+const FOCUS = Object.freeze({
+card: Object.freeze({ left: 400, top: 14, width: 760, height: 612 }),
+figure: Object.freeze({ left: 430, top: 40, width: 700, height: 470 }),
+nameTop: 520,
+});
+function kindPlateHtml(item, className) {
+return `<span class="ws-kind-plate ${className}">${escapeHtml(item.name)}</span>`;
+}
+function itemFigure(item, box, options) {
+const bySides = item.labels === 'sides';
+return buildTriangleFigure(item.spec, { ...box, labels: item.labels, ticks: bySides, arcs: !bySides, square: true, ...options });
+}
+function pairCorners(from, to) {
+const norm = (pts) => {
+const c = [0, 1].map((k) => pts.reduce((sum, p) => sum + p[k], 0) / 3);
+const r = Math.sqrt(pts.reduce((sum, p) => sum + (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2, 0) / 3) || 1;
+return pts.map((p) => [(p[0] - c[0]) / r, (p[1] - c[1]) / r]);
+};
+const a = norm(from);
+const b = norm(to);
+const orders = [[0, 1, 2], [1, 2, 0], [2, 0, 1], [0, 2, 1], [2, 1, 0], [1, 0, 2]];
+const cost = (o) => o.reduce((sum, j, i) => sum + (a[i][0] - b[j][0]) ** 2 + (a[i][1] - b[j][1]) ** 2, 0);
+const best = orders.reduce((x, y) => (cost(y) < cost(x) ? y : x));
+return best.map((j) => to[j]);
+}
+const boxToBox = (from, to) => {
+const sx = from.width / to.width;
+const sy = from.height / to.height;
+return `translate(${(from.left - to.left * sx).toFixed(1)}px, ${(from.top - to.top * sy).toFixed(1)}px) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+};
 function createRecapBoard({ overlayEl, items, top = BRIDGE_PLAN.cardsTop, onTap = null }) {
 const root = element('div', 'ws-recap');
-const W = 232;
-const H = 224;
-const GAP = 16;
+const { width: W, height: H, gap: GAP } = RECAP_ROW;
 const left0 = Math.round((1560 - (items.length * W + (items.length - 1) * GAP)) / 2);
 const box = (index) => ({ left: left0 + index * (W + GAP), top, width: W, height: H });
 const cards = items.map((item, index) => {
@@ -6957,13 +7259,10 @@ card.type = 'button';
 card.disabled = true;
 card.dataset.kind = item.tone;
 card.setAttribute('aria-label', `${item.name}. ${item.text}`);
-const figure = buildTriangleFigure(item.spec, {
-width: W - 44, height: 144, pad: 2, labels: item.labels, ticks: item.labels === 'sides', arcs: item.labels === 'angles',
-square: true, stroke: 4, labelSize: 19, radius: 24,
-});
+const figure = itemFigure(item, { width: W - 40, height: 128, pad: 2 }, { stroke: 4, labelSize: 18, radius: 22 });
 figure.svg.classList.add('ws-recap-card__figure');
-const name = element('span', 'ws-tag ws-recap-card__name', `<i class="ws-recap-card__swatch"></i>${escapeHtml(item.name)}`);
-card.append(figure.svg, name);
+card.append(figure.svg);
+card.insertAdjacentHTML('beforeend', kindPlateHtml(item, 'ws-recap-card__name'));
 place(card, box(index));
 card.hidden = true;
 card.addEventListener('click', () => { if (!card.disabled) { squashCard(card); onTap?.(index); } });
@@ -6972,26 +7271,112 @@ return card;
 });
 const squashCard = (card) => playClassAnimation(card, 'is-tapped', 300);
 overlayEl.appendChild(root);
+function focus(i, { fromRow = false } = {}) {
+const item = items[i];
+const row = cards[i];
+const layer = element('div', `ws-focus ws-recap-card--${item.tone}`, `<span class="ws-focus__scrim"></span>
+      <div class="ws-focus__pane">
+        <div class="ws-focus__card">
+          ${kindPlateHtml(item, 'ws-focus__name')}
+        </div>
+      </div>`);
+const pane = layer.querySelector('.ws-focus__pane');
+const cardEl = place(layer.querySelector('.ws-focus__card'), FOCUS.card);
+const nameEl = layer.querySelector('.ws-focus__name');
+nameEl.style.top = `${FOCUS.nameTop}px`;
+const figure = itemFigure(item, { width: FOCUS.figure.width, height: FOCUS.figure.height, pad: 10, maxScale: Infinity }, { stroke: 8, labelSize: 36, radius: 56 });
+figure.svg.classList.add('ws-focus__figure');
+place(figure.svg, FOCUS.figure);
+const pointsOf = (pts) => pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+figure.svg.prepend(svgEl('polygon', { class: 'ws-focus__fill', points: pointsOf(figure.vertices) }));
+const marks = [...figure.svg.querySelectorAll('.ws-figure__marks > *, .ws-figure__tick')];
+const values = [...figure.svg.querySelectorAll('.ws-figure__label')];
+[...marks, ...values].forEach((el) => el.classList.add('ws-note-part'));
+pane.appendChild(figure.svg);
+overlayEl.appendChild(layer);
+if (fromRow) row.classList.add('is-away');
+let disposed = false;
+let slotting = null;
+let flyer = null;
+const wait = (ms) => new Promise((r) => setTimeout(r, reduced() ? 0 : ms));
+const toRow = () => {
+if (!slotting) {
+layer.classList.add('is-closing');
+slotting = reduced() ? Promise.resolve() : pane.animate([{ transform: 'none' }, { transform: boxToBox(box(i), FOCUS.card) }],
+{ duration: 640, easing: 'cubic-bezier(0.45, 0, 0.25, 1)', fill: 'forwards' }).finished.catch(() => {});
+}
+return slotting;
+};
+let opened = Promise.resolve();
+requestAnimationFrame(() => layer.classList.add('is-open'));
+if (!reduced()) {
+const start = fromRow ? { transform: boxToBox(box(i), FOCUS.card), opacity: 1 } : { transform: 'translate(780px, 330px) scale(0.55) translate(-780px, -330px)', opacity: 0 };
+opened = pane.animate([start, { transform: 'none', opacity: 1 }], { duration: fromRow ? 560 : 520, easing: 'cubic-bezier(0.3, 1.25, 0.5, 1)' }).finished.catch(() => {});
+}
+function dispose() {
+if (disposed) return;
+disposed = true;
+layer.remove();
+if (flyer && !flyer.getAnimations().length) { flyer.remove(); flyer = null; }
+row.hidden = false;
+row.classList.remove('is-away');
+row.classList.add('is-collected');
+}
+return {
+opened,
+showName() { nameEl.classList.add('is-shown'); },
+async showRule({ audio, gapMs = 260 } = {}) {
+marks.forEach((el) => el.classList.add('is-shown'));
+for (const el of values) {
+if (disposed) return;
+el.classList.add('is-shown');
+audio?.play('bloop');
+await wait(gapMs);
+}
+},
+async jump(points) {
+layer.classList.add('is-jumping');
+if (reduced() || disposed) return;
+const from = figure.vertices.map(([x, y]) => [x + FOCUS.figure.left, y + FOCUS.figure.top]);
+const to = pairCorners(from, points);
+flyer = svgEl('svg', { class: `ws-focus__flyer ws-recap-card--${item.tone}`, viewBox: '0 0 1560 640', 'aria-hidden': 'true' });
+flyer.dataset.kind = item.tone;
+const piece = svgEl('polygon', { class: 'ws-focus__piece', points: pointsOf(from) });
+flyer.appendChild(piece);
+overlayEl.appendChild(flyer);
+await wait(180);
+figure.svg.querySelector('.ws-focus__fill').style.visibility = 'hidden';
+toRow();
+const ms = 900;
+const t0 = performance.now();
+await new Promise((resolve) => {
+const step = (now) => {
+if (disposed) { resolve(); return; }
+const t = Math.min(1, (now - t0) / ms);
+const e = t < 0.5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2;
+const lift = 150 * Math.sin(Math.PI * t);
+piece.setAttribute('points', pointsOf(from.map((p, k) => [p[0] + (to[k][0] - p[0]) * e, p[1] + (to[k][1] - p[1]) * e - lift])));
+if (t < 1) requestAnimationFrame(step); else resolve();
+};
+requestAnimationFrame(step);
+});
+const leaving = flyer;
+leaving.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360, delay: 140, fill: 'forwards' }).finished
+.catch(() => {}).then(() => { leaving.remove(); if (flyer === leaving) flyer = null; });
+},
+async toSlot() {
+if (disposed) return;
+await toRow();
+dispose();
+playClassAnimation(row, 'is-landed', 420);
+},
+dispose,
+};
+}
 return {
 element: root,
 cards,
-async collect(i, from) {
-const card = cards[i];
-const b = box(i);
-card.hidden = false;
-card.classList.add('is-collected');
-if (reduced()) return;
-const dx = from[0] - (b.left + W / 2);
-const dy = from[1] - (b.top + H / 2);
-const anim = card.animate([
-{ transform: `translate(${dx}px, ${dy}px) scale(0.2)`, opacity: 0 },
-{ transform: `translate(${dx}px, ${dy}px) scale(0.5)`, opacity: 1, offset: 0.2 },
-{ transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 70}px) scale(0.8) rotate(-4deg)`, opacity: 1, offset: 0.6 },
-{ transform: 'none', opacity: 1 },
-], { duration: 760, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' });
-await anim.finished.catch(() => {});
-playClassAnimation(card, 'is-landed', 420);
-},
+focus,
 collectAll() { cards.forEach((c) => { c.hidden = false; c.classList.add('is-collected'); }); },
 light(i) {
 root.classList.add('is-focused');
@@ -7001,12 +7386,6 @@ unlight() { root.classList.remove('is-focused'); cards.forEach((c) => c.classLis
 async hop() {
 cards.forEach((c, k) => setTimeout(() => playClassAnimation(c, 'is-hop', 520), reduced() ? 0 : k * 90));
 await new Promise((r) => setTimeout(r, reduced() ? 0 : cards.length * 90 + 520));
-},
-async moveTo(to, { ms = 700 } = {}) {
-root.style.transition = reduced() || !ms ? 'none' : `transform ${ms}ms cubic-bezier(0.3, 0.9, 0.3, 1)`;
-root.style.transform = `translateY(${to - top}px)`;
-await new Promise((r) => setTimeout(r, reduced() ? 0 : ms));
-root.style.transition = '';
 },
 setTappable(on) { root.classList.toggle('is-tappable', on); cards.forEach((c) => { c.disabled = !on; }); },
 remove: () => leave(root, 400),
@@ -7068,7 +7447,7 @@ stop() { anim?.cancel(); anim = null; root.hidden = true; },
 remove() { this.stop(); root.remove(); },
 };
 }
-return { WIDGET_IMAGES, createPillButton, createBadge, createPraise, createOptions, createTagDock, createMultiGrid, sortLayout, createSortBoard, createLabelBoard, BRIDGE_PLAN, createBridgeDrawing, createRecapBoard, createGhostHand };
+return { WIDGET_IMAGES, createPillButton, createBadge, createPraise, createOptions, createTagDock, createMultiGrid, DECK, deckPose, deckTransform, deckBox, sortLayout, aimTray, createSortBoard, createLabelBoard, BRIDGE_PLAN, createBridgeDrawing, pairCorners, createRecapBoard, createGhostHand };
 });
 __define('js/learning/learning-flow.js', function () {
 const { LEARNING_SCREENS, LEARNING_COPY, SHAPE_TAGS } = __require('js/learning/learning-content.js');
@@ -7099,7 +7478,7 @@ const COLUMN = Object.freeze({ left: 960, top: 96 });
 const SIDE_ORDER = [0, 2, 1];
 const CORNER_ORDER = [0, 2, 1];
 const FAIL_LIMIT = 3;
-const DRAG_FAIL_LIMIT = 2;
+const DRAG_FAIL_LIMIT = FAIL_LIMIT;
 const EXPLAIN_CUE = Object.freeze({ isosceles: 'same length', equilateral: 'same length', right: 'square corner', obtuse: 'wider' });
 const GOAL_FALLBACK = Object.freeze({
 isosceles: { sides: [5, 6, 5] }, equilateral: { sides: [5, 5, 5] },
@@ -7267,20 +7646,6 @@ const have = lengths(canvas.points);
 return want.every((v, i) => Math.abs(v - have[i]) <= Math.max(2, v * 0.02));
 };
 const keepable = screen.keep && shown && (screen.requires ? classificationOf(screen.requires) === screen.requires : sameShape());
-if (keepable && screen.kind === 'drag' && screen.goal) {
-const shapeK = cameraFor(room, canvas.points, screen).k;
-const goalK = cameraFor(room, framed(screen, canvas.points), screen).k;
-if (goalK < shapeK * 0.8) {
-prepared = 'morphed';
-const pts = layoutFromSpec(screen.triangle, { ...WORLD_CENTRE, pxPerCm: canvas.pxPerCm });
-canvas.setVisible(startVisibility(screen), { merge: false });
-await Promise.all([
-canvas.morphTo(pts, { duration: 950, signal: signal() }),
-canvas.moveCamera(cameraFor(room, framed(screen, pts), screen), { duration: 950, signal: signal() }),
-]);
-return;
-}
-}
 if (keepable) {
 prepared = 'kept';
 canvas.setVisible(startVisibility(screen), { merge: false });
@@ -7454,7 +7819,7 @@ const released = new Promise((resolve) => { resolveRelease = resolve; });
 canvas.setDrag({
 enabled: true, goal, bounds: DRAG_BOUNDS, silentSnaps: Boolean(screen.silentSnaps),
 onPick: () => { setFeedback('interacting'); },
-onRelease: (m, info) => { if (info.moved || info.goalMet) resolveRelease(info); },
+onRelease: (m, info) => { if (!info.cancelled && (info.moved || info.goalMet)) resolveRelease(info); },
 });
 const info = await withSignal(released, signal());
 canvas.setDrag({ enabled: false });
@@ -7790,7 +8155,7 @@ onAllSorted: () => resolveDone(),
 });
 live.sorter = sorter;
 sorter.setEnabled(false);
-screen.cards.forEach((_, i) => setTimeout(() => audio.play('pop', { pitch: 2 ** ((2 * i) / 12) }), reduced() ? 0 : 380 + i * 120));
+screen.cards.forEach((_, i) => setTimeout(() => audio.play('pop', { pitch: 2 ** ((2 * i) / 12) }), reduced() ? 0 : 380 + i * 110));
 await withSignal(sorter.entered, signal());
 await narrate(screen.narration);
 setState('INTERACTING');
@@ -8060,27 +8425,9 @@ setState('DEMONSTRATING');
 const view = recapView(screen.items);
 plan = view;
 await narrate(screen.narration);
-for (const [i, item] of screen.items.entries()) {
-let building = Promise.resolve();
-const note = view.bridge.explain(item.tone);
-await narrate(`${item.name}. ${item.text}`, { cues: [
-{ phrase: item.name, run: () => { building = view.bridge.drawKind(item.tone, { audio }); } },
-{ phrase: item.text.split(' ')[0], run: () => {
-building = building.then(() => {
-view.bridge.focus(item.tone);
-return note.reveal({ audio });
-});
-} },
-] });
-await withSignal(building, signal());
-await pause(450);
-note.fade();
-audio.play('whoosh');
-await withSignal(view.recap.collect(i, view.bridge.pointOf(item.tone)), signal());
-audio.play('pop');
-audio.play('chime', { pitch: 2 ** ((2 * i) / 12) });
-burstOn(board.overlayEl, view.recap.cards[i], { count: 12, spread: 110 });
-await pause(200);
+for (const i of screen.items.keys()) {
+await explainKind(view, i);
+await pause(250);
 }
 view.bridge.focus(null);
 await narrate(screen.closing, { cues: [
@@ -8099,13 +8446,11 @@ if (view?.bridge.element.isConnected) {
 view.bridge.focus(null);
 view.recap.unlight();
 drawing = view.bridge.drawRest({ audio, ms: 110 });
-view.bridge.setScale(BRIDGE_PLAN.roomy.scale);
-view.recap.moveTo(BRIDGE_PLAN.roomy.cardsTop);
+view.bridge.setScale(BRIDGE_PLAN.roomy.scale, { top: BRIDGE_PLAN.roomy.top });
 } else {
 view = recapView(LEARNING_SCREENS.find((s) => s.kind === 'recap').items);
 view.recap.collectAll();
-view.bridge.setScale(BRIDGE_PLAN.roomy.scale, { ms: 0 });
-view.recap.moveTo(BRIDGE_PLAN.roomy.cardsTop, { ms: 0 });
+view.bridge.setScale(BRIDGE_PLAN.roomy.scale, { top: BRIDGE_PLAN.roomy.top, ms: 0 });
 drawing = view.bridge.draw({ audio, perMemberMs: 110 });
 }
 await narrate(first, { focus: 'triangle frames' });
@@ -8131,28 +8476,60 @@ replays += 1;
 };
 function recapView(items) {
 const bridge = createBridgeDrawing({ overlayEl: board.overlayEl });
-const view = { bridge, items, recap: null };
+const view = { bridge, items, recap: null, replaying: false };
 view.recap = createRecapBoard({ overlayEl: board.overlayEl, items, onTap: (i) => replayKind(view, i) });
 live.bridge = bridge;
 live.recap = view.recap;
 return view;
 }
-async function replayKind(view, i) {
-const mine = ++replays;
+async function explainKind(view, i, { again = false } = {}) {
 const item = view.items[i];
+const sig = signal();
+const line = `${item.name}. ${item.text}`;
+const cues = [];
+let explaining = Promise.resolve();
+const card = view.recap.focus(i, { fromRow: again });
+cues.push({ phrase: item.name, run: () => card.showName() });
+cues.push({ phrase: item.text.split(' ')[0], run: () => { explaining = card.showRule({ audio }); } });
+try {
+audio.play('whoosh');
+await withSignal(card.opened, sig);
+if (again) await withSignal(board.narrate(line, { cues, focus: item.name }).finished, sig);
+else await narrate(line, { cues, focus: item.name });
+await withSignal(explaining, sig);
+await pause(again ? 700 : 550);
+audio.play('whoosh');
+await withSignal(card.jump(view.bridge.panel(item.tone).points), sig);
+audio.play('stamp');
+audio.play('chime', { pitch: 2 ** ((2 * i) / 12) });
+view.bridge.focus(item.tone);
+burst(board.overlayEl, view.bridge.pointOf(item.tone), { count: 14, spread: 110 });
+const building = again ? Promise.resolve() : view.bridge.landKind(item.tone, { audio });
+await withSignal(card.toSlot(), sig);
+audio.play('pop');
+await withSignal(building, sig);
+} finally {
+card.dispose();
+}
+}
+async function replayKind(view, i) {
+if (view.replaying) return;
+view.replaying = true;
 const back = board.narrationText;
 audio.play('uiTap');
-view.recap.light(i);
-view.bridge.focus(item.tone);
-const note = view.bridge.explain(item.tone);
-const line = board.narrate(`${item.name}. ${item.text}`, { cues: [{ phrase: item.text.split(' ')[0], run: () => { note.reveal({ audio }); } }] });
-await line.finished.catch(() => {});
-await wait(reduced() ? 0 : 1400);
-if (mine !== replays) return;
-note.fade();
-view.recap.unlight();
+view.recap.setTappable(false);
+try {
+await explainKind(view, i, { again: true });
+} catch (error) {
+if (!isAbortError(error)) console.error('[learning] recap replay', error);
+} finally {
+view.replaying = false;
+if (!stopped && view.bridge.element.isConnected) {
 view.bridge.focus(null);
+view.recap.setTappable(true);
 board.showText(back);
+}
+}
 }
 function classicDockTop(screen) {
 return roomOf(screen) === ROOM.classicDock ? PLATE_TOP : ANSWER_TOP;
@@ -8355,9 +8732,8 @@ const { createWorkshopBoard, BOARD } = __require('js/learning/workshop-board.js'
 const { createTriangleCanvas } = __require('js/learning/triangle-canvas.js');
 const { createLearningFlow } = __require('js/learning/learning-flow.js');
 const { createDebugPanel } = __require('js/learning/debug-panel.js');
-const { playWorkshopIntro, playWorkshopOutro } = __require('js/learning/workshop-intro.js');
 const { LEARNING_COPY } = __require('js/learning/learning-content.js');
-function createLearningScreen({ els, audio, voice, camera, triangles, feedback, builder, fx, gameState, screenManager, learningNext = 'how-to-play' }) {
+function createLearningScreen({ els, audio, voice, camera, triangles, feedback, builder, fx, gameState, screenManager, progress = null, learningNext = 'how-to-play' }) {
 const scope = createSequenceScope();
 const params = new URLSearchParams(location.search);
 const startLesson = params.get('lesson');
@@ -8369,7 +8745,7 @@ let flow = null;
 let debugPanel = null;
 let onKey = null;
 let backdrop = null;
-async function enterWorkshop({ settle = false, under = false } = {}) {
+async function enterWorkshop({ settle = false } = {}) {
 els.crane.classList.add('is-away');
 els.platform.classList.add('is-away');
 if (backdrop) return;
@@ -8380,24 +8756,28 @@ backdrop.alt = '';
 backdrop.draggable = false;
 els.workshop.prepend(backdrop);
 await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-if (under) backdrop.classList.add('is-under');
 if (settle) backdrop.classList.add('is-settling');
 backdrop.classList.add('is-on');
 await wait(settle ? 1200 : 900, scope.signal);
 }
-async function backToSite() {
+async function leaveWorkshop(signal) {
+els.crane.classList.remove('is-away');
+els.platform.classList.remove('is-away');
+builder.show();
+triangles.showIntroPile();
+const fading = [board?.root, backdrop].filter(Boolean).map((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 800, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {}));
+await camera.focus({ x: 960, y: 560, scale: 1.12, duration: 0 }).catch(() => {});
+camera.reset(1400, signal).catch(() => {});
+await Promise.all(fading);
 board?.destroy();
 board = null;
 canvas = null;
 backdrop?.remove();
 backdrop = null;
-els.crane.classList.remove('is-away');
-els.platform.classList.remove('is-away');
-builder.show();
-triangles.showIntroPile();
-await camera.focus({ x: 960, y: 580, scale: 1.7, duration: 0 }).catch(() => {});
 }
-async function run() {
+async function run(resumeAt = null) {
+const { signal } = scope;
+const lessonStart = resumeAt ?? startLesson;
 try {
 camera.reset(600).catch(() => {});
 builder.show();
@@ -8407,31 +8787,17 @@ audio.setMusicMode?.('workshop');
 board = createWorkshopBoard({ hostEl: els.workshop, voice, audio });
 board.root.classList.add('is-lowered');
 canvas = createTriangleCanvas({ host: board.stageEl, width: BOARD.canvas.width, height: BOARD.canvas.height, audio });
-if (startLesson) {
-await enterWorkshop();
+await enterWorkshop({ settle: !lessonStart });
 board.ready();
-} else {
-els.crane.classList.add('is-away');
-els.platform.classList.add('is-away');
-await playWorkshopIntro({
-hostEl: els.workshop, audio, signal: scope.signal,
-lines: LEARNING_COPY.huddle,
-say: async (text, options) => {
-const line = feedback.showBubble(text, options);
-await line.finished;
-await feedback.hideBubble();
-},
-hush: () => { voice.stop(); feedback.hideBubble({ instant: true }); },
-onOverhead: async ({ settle }) => {
-await enterWorkshop({ settle, under: true });
-board.ready();
-await wait(settle ? 450 : 200, scope.signal);
-},
-});
+await board.rise({ signal });
+if (!lessonStart) {
+await board.narrate(LEARNING_COPY.intro[LEARNING_COPY.intro.length - 1]).finished;
+await wait(500, signal);
 }
-await board.rise({ signal: scope.signal });
 flow = createLearningFlow({ board, canvas, audio, fx, gameState, qa, manual: debug });
-if (debug) debugPanel = createDebugPanel({ hostEl: els.hud, flow });
+flow.onChange(() => { if (flow?.current) progress?.save({ stage: 'lesson', lesson: flow.current.id }); });
+if (debug) {
+debugPanel = createDebugPanel({ hostEl: els.hud, flow });
 onKey = (event) => {
 if (event.key !== 'd' && event.key !== 'D') return;
 if (event.target && /input|textarea|select/i.test(event.target.tagName)) return;
@@ -8439,35 +8805,22 @@ if (debugPanel) { debugPanel.destroy(); debugPanel = null; flow?.setManual(false
 else if (flow) { debugPanel = createDebugPanel({ hostEl: els.hud, flow }); flow.setManual(true); }
 };
 window.addEventListener('keydown', onKey);
-const completed = await flow.run(startLesson);
+}
+const completed = await flow.run(lessonStart);
 if (!completed) return;
-await wait(200, scope.signal);
-await board.lower({ signal: scope.signal });
-await playWorkshopOutro({
-hostEl: els.stage, beforeEl: els.hud, tableEl: backdrop, audio, signal: scope.signal,
-line: LEARNING_COPY.beaver.wrapUp,
-say: async (text, options) => {
-const line = feedback.showBubble(text, options);
-await line.finished;
-await feedback.hideBubble();
-},
-hush: () => { voice.stop(); feedback.hideBubble({ instant: true }); },
-onCovered: backToSite,
-onSite: () => {
+progress?.save({ stage: 'crane', task: 0 });
 audio.setMusicMode?.('site');
-camera.reset(1800, scope.signal).catch(() => {});
-},
-});
+await leaveWorkshop(signal);
 builder.cheer();
-await wait(1400, scope.signal);
+await wait(900, signal);
 if (screenManager.currentName === 'learning') screenManager.go(learningNext);
 } catch (error) {
 if (!isAbortError(error)) console.error('[learning]', error);
 }
 }
 return {
-async enter() {
-run();
+async enter(payload) {
+run(payload?.lesson ?? null);
 },
 async exit() {
 scope.cancel();
@@ -8494,44 +8847,34 @@ voice.stop();
 return { createLearningScreen };
 });
 __define('js/screens/learning-end-screen.js', function () {
-const { createSequenceScope, wait, playClassAnimation } = __require('js/core/motion.js');
-const REPLAY_ICON = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5a11 11 0 1 1-10.4 7.4" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/><path d="M3.2 5.6 5.6 13l7.2-2.6" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-function createLearningEndScreen({ els, audio, camera, builder, fx, screenManager }) {
+const { createSequenceScope, wait, isAbortError } = __require('js/core/motion.js');
+const { LEARNING_COPY } = __require('js/learning/learning-content.js');
+function createLearningEndScreen({ audio, camera, builder, feedback, fx, progress = null }) {
 const scope = createSequenceScope();
-let button = null;
-function createReplayButton() {
-const element = document.createElement('button');
-element.type = 'button';
-element.className = 'learning-replay';
-element.innerHTML = `${REPLAY_ICON}<span>Learn again</span>`;
-let pressed = false;
-element.addEventListener('click', () => {
-if (pressed) return;
-pressed = true;
-audio.unlock();
-audio.play('uiTap');
-screenManager.go('learning');
-});
-els.overlays.appendChild(element);
-playClassAnimation(element, 'is-entering', 600);
-element.focus({ preventScroll: true });
-return element;
-}
-return {
-async enter() {
+async function run() {
+const { signal } = scope;
+try {
+progress?.clear();
 builder.show();
 builder.cheer();
 fx.confetti(90);
 audio.play('celebration');
-camera.reset(900, scope.signal).catch(() => {});
-await wait(600, scope.signal).catch(() => {});
-button = createReplayButton();
-},
+await camera.reset(900, signal).catch(() => {});
+await wait(500, signal);
+const at = camera.project(builder.bubbleAnchor.x, builder.bubbleAnchor.y);
+await feedback.showBubble(LEARNING_COPY.done, { anchor: { x: at.x + 16, y: at.y } }).finished;
+window.dispatchEvent(new CustomEvent('lessoncomplete'));
+if (window.parent !== window) window.parent.postMessage({ type: 'lessoncomplete' }, '*');
+} catch (error) {
+if (!isAbortError(error)) console.error('[end]', error);
+}
+}
+return {
+async enter() { run(); },
 async exit() {
 scope.cancel();
 fx.clear();
-button?.remove();
-button = null;
+await feedback.hideBubble();
 },
 };
 }
@@ -8542,7 +8885,9 @@ const { DEBUG_MODE } = __require('js/config.js');
 const { STAGE, CRANE_RIG, CRANE_LAYOUT, PLATFORM_LAYOUT, DECK_LAYOUT, PIER_LAYOUT } = __require('js/data/layout.js');
 const { createGameState } = __require('js/core/game-state.js');
 const { createGameLoop } = __require('js/core/game-loop.js');
-const { preloadImages } = __require('js/core/asset-loader.js');
+const { preloadImages, canDecode } = __require('js/core/asset-loader.js');
+const { wait } = __require('js/core/motion.js');
+const { WATER_TEXTURE } = __require('js/data/water-texture.js');
 const { createAudioManager } = __require('js/core/audio-manager.js');
 const { createVoiceManager } = __require('js/core/voice-manager.js');
 const { createCameraController } = __require('js/core/camera-controller.js');
@@ -8556,10 +8901,10 @@ const { createBridgeScenery } = __require('js/gameplay/bridge-scenery.js');
 const { FRAME_IMAGES } = __require('js/gameplay/frame-shapes.js');
 const { startWater } = __require('js/gameplay/water.js');
 const { createBuilderCharacter, BUILDER_FRAME_SOURCES } = __require('js/gameplay/builder-character.js');
-const { createTitleScreen, TITLE_IMAGES } = __require('js/screens/title-screen.js');
-const { INTRO_IMAGES } = __require('js/learning/workshop-intro.js');
+const { createTitleScreen, titleArt, titleImages } = __require('js/screens/title-screen.js');
 const { createSiteCrew, CREW_IMAGES } = __require('js/gameplay/site-crew.js');
-const { createHookScreen } = __require('js/screens/hook-screen.js');
+const { createIntroScreen } = __require('js/screens/intro-screen.js');
+const { createProgressStore } = __require('js/learning/progress-store.js');
 const { createLearningScreen } = __require('js/screens/learning-screen.js');
 const { createLearningEndScreen } = __require('js/screens/learning-end-screen.js');
 const { BOARD } = __require('js/learning/workshop-board.js');
@@ -8574,7 +8919,7 @@ panel.setAttribute('role', 'group');
 panel.setAttribute('aria-label', 'Developer tools');
 const options = [
 '<option value="title">Title</option>',
-'<option value="hook">Hook</option>',
+'<option value="intro">Opening</option>',
 ...LEARNING_SCREENS.map((screen) => `<option value="lesson:${screen.id}">${screen.id}${screen.kind ? ` (${screen.kind})` : ''}</option>`),
 '<option value="end">End</option>',
 ];
@@ -8584,7 +8929,7 @@ const lesson = PARAMS.get('lesson');
 const show = () => {
 const name = screenManager.currentName;
 panel.hidden = name === 'learning';
-select.value = name === 'hook' ? 'hook' : name === 'end' ? 'end' : name === 'title' && lesson ? `lesson:${lesson}` : name === 'title' && PARAMS.get('start') ? PARAMS.get('start') : 'title';
+select.value = name === 'intro' ? 'intro' : name === 'end' ? 'end' : name === 'title' && lesson ? `lesson:${lesson}` : name === 'title' && PARAMS.get('start') ? PARAMS.get('start') : 'title';
 };
 gameState.subscribe(show);
 select.addEventListener('change', () => {
@@ -8596,7 +8941,7 @@ location.search = url.toString();
 els.hud.appendChild(panel);
 show();
 }
-const CRITICAL_IMAGES = [
+const SITE_IMAGES = [
 PLATFORM_LAYOUT.src,
 PIER_LAYOUT.src,
 DECK_LAYOUT.left.src,
@@ -8615,12 +8960,10 @@ CRANE_RIG.trolley.src,
 'assets/images/crane/cable-tile-v2.webp',
 ...CRANE_RIG.claw.states.map((state) => state.src),
 ...BUILDER_FRAME_SOURCES,
-...TITLE_IMAGES,
 'assets/images/fx/ripple-1.webp',
 'assets/images/fx/ripple-2.webp',
 ].map((src) => ({ key: src, src }));
-const LESSON_IMAGES = [
-BOARD.backdrop, ...INTRO_IMAGES, ...WIDGET_IMAGES].map((src) => ({ key: src, src }));
+const LESSON_IMAGES = [BOARD.backdrop, ...WIDGET_IMAGES].map((src) => ({ key: src, src }));
 function queryElements() {
 const byId = (id) => document.getElementById(id);
 return {
@@ -8640,6 +8983,11 @@ image.addEventListener('error', () => { console.error('[assets] required asset f
 function fitStage(stageEl) {
 const scale = Math.min(window.innerWidth / STAGE.width, window.innerHeight / STAGE.height);
 stageEl.style.setProperty('--stage-scale', scale.toFixed(4));
+}
+function pinFrame(...frames) {
+for (const frame of frames) {
+frame.addEventListener('scroll', () => { if (frame.scrollTop || frame.scrollLeft) { frame.scrollTop = 0; frame.scrollLeft = 0; } }, { passive: true });
+}
 }
 function wireMuteButton(button, audio, voice) {
 const render = () => {
@@ -8661,20 +9009,43 @@ render();
 async function boot() {
 const els = queryElements();
 fitStage(els.stage);
+pinFrame(els.viewport, els.stage);
 window.addEventListener('resize', () => fitStage(els.stage));
 window.addEventListener('orientationchange', () => setTimeout(() => fitStage(els.stage), 300));
 const loaderFill = els.loader.querySelector('.loader__fill');
-const [{ missing }] = await Promise.all([
-preloadImages(CRITICAL_IMAGES, (progress) => { loaderFill.style.width = `${Math.round(progress * 100)}%`; }),
-whenImageReady(els.stage.querySelector('.backdrop img')),
-]);
+const showProgress = (progress) => { loaderFill.style.width = `${Math.round(progress * 100)}%`; };
+const avif = await canDecode(WATER_TEXTURE.avifProbe);
+const { missing } = await preloadImages(titleImages(avif).map((src) => ({ key: src, src })), showProgress);
 if (missing.size) console.error('[assets] required assets failed to load:', [...missing]);
-const hookImages = preloadImages(CREW_IMAGES.map((src) => ({ key: src, src }))).then(({ missing: lost }) => {
+let siteProgress = 0;
+let loaderBack = false;
+const siteImages = Promise.all([
+preloadImages(SITE_IMAGES, (progress) => { siteProgress = progress; if (loaderBack) showProgress(progress); }),
+whenImageReady(els.stage.querySelector('.backdrop img')),
+]).then(([{ missing: lost }]) => {
+if (lost.size) console.error('[assets] site assets failed to load:', [...lost]);
+});
+const crewImages = siteImages.then(() => preloadImages(CREW_IMAGES.map((src) => ({ key: src, src })))).then(({ missing: lost }) => {
 if (lost.size) console.error('[assets] crew sprites failed to load:', [...lost]);
 });
-const lessonImages = hookImages.then(() => preloadImages(LESSON_IMAGES)).then(({ missing: lost }) => {
+const lessonImages = crewImages.then(() => preloadImages(LESSON_IMAGES)).then(({ missing: lost }) => {
 if (lost.size) console.error('[assets] lesson assets failed to load:', [...lost]);
 });
+let siteIn = false;
+siteImages.then(() => {
+siteIn = true;
+if (!loaderBack) setTimeout(() => !loaderBack && els.loader.remove(), 500);
+});
+async function whenSiteReady() {
+if (siteIn) return;
+loaderBack = true;
+showProgress(siteProgress);
+els.loader.classList.remove('is-done');
+await siteImages;
+els.loader.classList.add('is-done');
+await wait(400);
+els.loader.remove();
+}
 const craneDom = buildCraneDom(els.crane, els.platform);
 startWater({ waterLayer: els.water });
 const gameState = createGameState();
@@ -8694,11 +9065,19 @@ gameState.subscribe((state) => builder.setGameState(state));
 const feedback = createFeedbackController({ overlaysEl: els.overlays, voice, builder });
 const screenManager = createScreenManager({ gameState, onError: (error) => console.error('[screen]', error) });
 crane.teleport(CRANE_LAYOUT.homeX);
-const devStart = DEV_MODE ? (PARAMS.get('lesson') ? 'learning' : ['hook', 'end'].includes(PARAMS.get('start')) ? PARAMS.get('start') : null) : null;
-const context = { els, gameState, audio, voice, camera, fx, claw, crane, triangles, bridge, feedback, builder, crew, screenManager, startScreen: devStart ?? 'hook', learningNext: 'end' };
+const devStart = PARAMS.get('lesson') ? 'learning' : DEV_MODE && ['intro', 'end'].includes(PARAMS.get('start')) ? PARAMS.get('start') : null;
+const progress = createProgressStore({ lessonIds: LEARNING_SCREENS.map((screen) => screen.id) });
+const afterTitle = () => {
+if (devStart) return { name: devStart };
+const saved = progress.load();
+if (saved?.stage === 'lesson') return { name: 'learning', payload: { lesson: saved.lesson } };
+if (saved?.stage === 'crane') return { name: 'end' };
+return { name: 'intro' };
+};
+const context = { els, gameState, audio, voice, camera, fx, claw, crane, triangles, bridge, feedback, builder, crew, screenManager, progress, startScreen: afterTitle, learningNext: 'end', titleArtSrc: titleArt(avif), whenSiteReady };
 screenManager.register('title', createTitleScreen(context));
-const hook = createHookScreen({ ...context, nextScreen: 'learning', sayFramesLine: true });
-screenManager.register('hook', { ...hook, async enter(payload) { await hookImages; return hook.enter(payload); } });
+const intro = createIntroScreen(context);
+screenManager.register('intro', { ...intro, async enter(payload) { await crewImages; return intro.enter(payload); } });
 const learning = createLearningScreen(context);
 screenManager.register('learning', { ...learning, async enter(payload) { await lessonImages; return learning.enter(payload); } });
 screenManager.register('end', createLearningEndScreen(context));
@@ -8714,7 +9093,6 @@ els.stage.addEventListener('pointerdown', () => audio.unlock(), { passive: true 
 if (DEBUG_MODE) window.__bridgeGame = context;
 if (DEV_MODE) wireDevPanel(context);
 els.loader.classList.add('is-done');
-setTimeout(() => els.loader.remove(), 500);
 await screenManager.go('title');
 }
 boot().catch((error) => {

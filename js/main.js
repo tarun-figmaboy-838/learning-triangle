@@ -1,13 +1,16 @@
 /**
  * Boot for the Triangle Workshop: the learning section of Bridge Builder on its own, on the game's engine
- * (the canal scene, the crane and its beaver operator, camera, audio and narration). Start → the hook
- * (a frame does not fit) → the lesson (js/learning/) → the operator back in his cab, with a replay button.
+ * (the canal scene, the crane and its beaver operator, camera, audio and narration). Play → the opening on the site
+ * (js/screens/intro-screen.js) → the lesson (js/learning/) → the operator back in his cab, celebrating. The same
+ * lesson as the game's; a reload carries on at the screen the learner was on.
  */
 import { DEBUG_MODE } from './config.js';
 import { STAGE, CRANE_RIG, CRANE_LAYOUT, PLATFORM_LAYOUT, DECK_LAYOUT, PIER_LAYOUT } from './data/layout.js';
 import { createGameState } from './core/game-state.js';
 import { createGameLoop } from './core/game-loop.js';
-import { preloadImages } from './core/asset-loader.js';
+import { preloadImages, canDecode } from './core/asset-loader.js';
+import { wait } from './core/motion.js';
+import { WATER_TEXTURE } from './data/water-texture.js';
 import { createAudioManager } from './core/audio-manager.js';
 import { createVoiceManager } from './core/voice-manager.js';
 import { createCameraController } from './core/camera-controller.js';
@@ -21,10 +24,10 @@ import { createBridgeScenery } from './gameplay/bridge-scenery.js';
 import { FRAME_IMAGES } from './gameplay/frame-shapes.js';
 import { startWater } from './gameplay/water.js';
 import { createBuilderCharacter, BUILDER_FRAME_SOURCES } from './gameplay/builder-character.js';
-import { createTitleScreen, TITLE_IMAGES } from './screens/title-screen.js';
-import { INTRO_IMAGES } from './learning/workshop-intro.js';
+import { createTitleScreen, titleArt, titleImages } from './screens/title-screen.js';
 import { createSiteCrew, CREW_IMAGES } from './gameplay/site-crew.js';
-import { createHookScreen } from './screens/hook-screen.js';
+import { createIntroScreen } from './screens/intro-screen.js';
+import { createProgressStore } from './learning/progress-store.js';
 import { createLearningScreen } from './screens/learning-screen.js';
 import { createLearningEndScreen } from './screens/learning-end-screen.js';
 import { BOARD } from './learning/workshop-board.js';
@@ -33,7 +36,7 @@ import { LEARNING_SCREENS } from './learning/learning-content.js';
 
 /**
  * ?dev=1: the developer panel at the foot of the stage, hidden from learners. The list opens any screen: Title, the
- * hook, any lesson screen (L01 ... SUMMARY) or the end. The page reloads and opens there after Play (sound needs that
+ * opening, any lesson screen (L01 ... SUMMARY) or the end. The page reloads and opens there after Play (sound needs that
  * first tap); inside the lesson its own screen list takes over (Back / Next, no auto-advance). `&lesson=L07` opens
  * straight on that screen after Play.
  */
@@ -46,7 +49,7 @@ function wireDevPanel({ els, gameState, screenManager }) {
   panel.setAttribute('aria-label', 'Developer tools');
   const options = [
     '<option value="title">Title</option>',
-    '<option value="hook">Hook</option>',
+    '<option value="intro">Opening</option>',
     ...LEARNING_SCREENS.map((screen) => `<option value="lesson:${screen.id}">${screen.id}${screen.kind ? ` (${screen.kind})` : ''}</option>`),
     '<option value="end">End</option>',
   ];
@@ -56,7 +59,7 @@ function wireDevPanel({ els, gameState, screenManager }) {
   const show = () => {
     const name = screenManager.currentName;
     panel.hidden = name === 'learning';                       // the lesson's own screen list is up there
-    select.value = name === 'hook' ? 'hook' : name === 'end' ? 'end' : name === 'title' && lesson ? `lesson:${lesson}` : name === 'title' && PARAMS.get('start') ? PARAMS.get('start') : 'title';
+    select.value = name === 'intro' ? 'intro' : name === 'end' ? 'end' : name === 'title' && lesson ? `lesson:${lesson}` : name === 'title' && PARAMS.get('start') ? PARAMS.get('start') : 'title';
   };
   gameState.subscribe(show);
   select.addEventListener('change', () => {
@@ -69,8 +72,12 @@ function wireDevPanel({ els, gameState, screenManager }) {
   show();
 }
 
-/** Everything drawn before the first tap; the loader bar follows it. */
-const CRITICAL_IMAGES = [
+/**
+ * The site under the title (bug sheet A-08): the title covers it all, so the loader waits for the title's own pictures
+ * only and these come in behind it, while the learner looks at the title. Play waits for them only if a quick tap beat
+ * them (the loader shows again then). On Fast 4G the title used to wait for all 9 MB of it.
+ */
+const SITE_IMAGES = [
   PLATFORM_LAYOUT.src,
   PIER_LAYOUT.src,
   DECK_LAYOUT.left.src,
@@ -89,15 +96,13 @@ const CRITICAL_IMAGES = [
   'assets/images/crane/cable-tile-v2.webp',
   ...CRANE_RIG.claw.states.map((state) => state.src),
   ...BUILDER_FRAME_SOURCES,
-  ...TITLE_IMAGES,
   'assets/images/fx/ripple-1.webp',
   'assets/images/fx/ripple-2.webp',
 ].map((src) => ({ key: src, src }));
 
-/** The worktable the blueprint lies on (lossless): fetched while the title and the hook play, and only
+/** The worktable the blueprint lies on (lossless): fetched while the title and the opening play, and only
  *  waited for, if it is still coming, when the lesson opens. Everything else in the lesson is SVG and CSS. */
-const LESSON_IMAGES = [
-  BOARD.backdrop, ...INTRO_IMAGES, ...WIDGET_IMAGES].map((src) => ({ key: src, src }));
+const LESSON_IMAGES = [BOARD.backdrop, ...WIDGET_IMAGES].map((src) => ({ key: src, src }));
 
 function queryElements() {
   const byId = (id) => document.getElementById(id);
@@ -122,6 +127,17 @@ function fitStage(stageEl) {
   stageEl.style.setProperty('--stage-scale', scale.toFixed(4));
 }
 
+/**
+ * The frame never scrolls (bug sheet L-05). The viewport and the stage clip their content, but a browser still
+ * scrolls a clipping box to bring a focused control into view (a review jump, a Tab press), and the stage then sat
+ * 371 px up with its top cut off. Any such scroll is undone at once; CSS overflow: clip stops it where supported.
+ */
+function pinFrame(...frames) {
+  for (const frame of frames) {
+    frame.addEventListener('scroll', () => { if (frame.scrollTop || frame.scrollLeft) { frame.scrollTop = 0; frame.scrollLeft = 0; } }, { passive: true });
+  }
+}
+
 function wireMuteButton(button, audio, voice) {
   const render = () => {
     button.classList.toggle('is-muted', audio.muted);
@@ -143,22 +159,49 @@ function wireMuteButton(button, audio, voice) {
 async function boot() {
   const els = queryElements();
   fitStage(els.stage);
+  pinFrame(els.viewport, els.stage);
   window.addEventListener('resize', () => fitStage(els.stage));
   window.addEventListener('orientationchange', () => setTimeout(() => fitStage(els.stage), 300));
 
   const loaderFill = els.loader.querySelector('.loader__fill');
-  const [{ missing }] = await Promise.all([
-    preloadImages(CRITICAL_IMAGES, (progress) => { loaderFill.style.width = `${Math.round(progress * 100)}%`; }),
-    whenImageReady(els.stage.querySelector('.backdrop img')),
-  ]);
+  const showProgress = (progress) => { loaderFill.style.width = `${Math.round(progress * 100)}%`; };
+  // The title's backdrop painting comes as AVIF where the browser shows it (a third of the WebP's size).
+  const avif = await canDecode(WATER_TEXTURE.avifProbe);
+  const { missing } = await preloadImages(titleImages(avif).map((src) => ({ key: src, src })), showProgress);
   if (missing.size) console.error('[assets] required assets failed to load:', [...missing]);
-  // The site crew's sheets come first (the hook needs them right after Start), then the lesson's art.
-  const hookImages = preloadImages(CREW_IMAGES.map((src) => ({ key: src, src }))).then(({ missing: lost }) => {
+
+  // Behind the title: the site, then the site crew's sheets (the opening needs them right after Play), then the lesson's art.
+  let siteProgress = 0;
+  let loaderBack = false;
+  const siteImages = Promise.all([
+    preloadImages(SITE_IMAGES, (progress) => { siteProgress = progress; if (loaderBack) showProgress(progress); }),
+    whenImageReady(els.stage.querySelector('.backdrop img')),
+  ]).then(([{ missing: lost }]) => {
+    if (lost.size) console.error('[assets] site assets failed to load:', [...lost]);
+  });
+  const crewImages = siteImages.then(() => preloadImages(CREW_IMAGES.map((src) => ({ key: src, src })))).then(({ missing: lost }) => {
     if (lost.size) console.error('[assets] crew sprites failed to load:', [...lost]);
   });
-  const lessonImages = hookImages.then(() => preloadImages(LESSON_IMAGES)).then(({ missing: lost }) => {
+  const lessonImages = crewImages.then(() => preloadImages(LESSON_IMAGES)).then(({ missing: lost }) => {
     if (lost.size) console.error('[assets] lesson assets failed to load:', [...lost]);
   });
+  let siteIn = false;
+  siteImages.then(() => {
+    siteIn = true;
+    if (!loaderBack) setTimeout(() => !loaderBack && els.loader.remove(), 500);   // after its fade
+  });
+  /** After Play: at once if the site is here, else the loader (bar on what is left) until it is. Never stuck: each
+   *  picture that stalls is let go (see preloadImages), so this always ends. */
+  async function whenSiteReady() {
+    if (siteIn) return;
+    loaderBack = true;
+    showProgress(siteProgress);
+    els.loader.classList.remove('is-done');
+    await siteImages;
+    els.loader.classList.add('is-done');
+    await wait(400);
+    els.loader.remove();
+  }
 
   const craneDom = buildCraneDom(els.crane, els.platform);
   startWater({ waterLayer: els.water });
@@ -183,12 +226,21 @@ async function boot() {
   const screenManager = createScreenManager({ gameState, onError: (error) => console.error('[screen]', error) });
   crane.teleport(CRANE_LAYOUT.homeX);
 
-  // ?dev=1: &lesson=L07 skips the hook (straight into the lesson); &start=hook / end open that screen after Play.
-  const devStart = DEV_MODE ? (PARAMS.get('lesson') ? 'learning' : ['hook', 'end'].includes(PARAMS.get('start')) ? PARAMS.get('start') : null) : null;
-  const context = { els, gameState, audio, voice, camera, fx, claw, crane, triangles, bridge, feedback, builder, crew, screenManager, startScreen: devStart ?? 'hook', learningNext: 'end' };
+  // ?lesson=L07 skips the opening (straight onto that screen); with ?dev=1, &start=intro / end open that screen after Play.
+  const devStart = PARAMS.get('lesson') ? 'learning' : DEV_MODE && ['intro', 'end'].includes(PARAMS.get('start')) ? PARAMS.get('start') : null;
+  const progress = createProgressStore({ lessonIds: LEARNING_SCREENS.map((screen) => screen.id) });
+  /** Where Play goes: a review jump; else the saved place (the lesson screen, or the end once it was done); else the opening. */
+  const afterTitle = () => {
+    if (devStart) return { name: devStart };
+    const saved = progress.load();
+    if (saved?.stage === 'lesson') return { name: 'learning', payload: { lesson: saved.lesson } };
+    if (saved?.stage === 'crane') return { name: 'end' };
+    return { name: 'intro' };
+  };
+  const context = { els, gameState, audio, voice, camera, fx, claw, crane, triangles, bridge, feedback, builder, crew, screenManager, progress, startScreen: afterTitle, learningNext: 'end', titleArtSrc: titleArt(avif), whenSiteReady };
   screenManager.register('title', createTitleScreen(context));
-  const hook = createHookScreen({ ...context, nextScreen: 'learning', sayFramesLine: true });
-  screenManager.register('hook', { ...hook, async enter(payload) { await hookImages; return hook.enter(payload); } });
+  const intro = createIntroScreen(context);
+  screenManager.register('intro', { ...intro, async enter(payload) { await crewImages; return intro.enter(payload); } });
   const learning = createLearningScreen(context);
   screenManager.register('learning', { ...learning, async enter(payload) { await lessonImages; return learning.enter(payload); } });
   screenManager.register('end', createLearningEndScreen(context));
@@ -206,7 +258,6 @@ async function boot() {
   if (DEV_MODE) wireDevPanel(context);
 
   els.loader.classList.add('is-done');
-  setTimeout(() => els.loader.remove(), 500);
   await screenManager.go('title');
 }
 
