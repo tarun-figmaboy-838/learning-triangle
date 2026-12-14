@@ -4,12 +4,11 @@
 
 Colour plan (user 2026-12-14: "very blue blue, use colour theory and contrast"): the blueprint page stays blue with
 white lines; what lies on it takes the complement. The trays become safety-orange steel (the site's own colour, the
-complement of the page), their name plate navy steel with the gold bolts kept; the cards keep their steel rim and
-gold bolts with a deep navy face, a clear step darker than the page, so the white drawing and its coloured lengths
-stand out. Shading is kept: each pixel keeps its own brightness relation, only hue / level move. Lossless WebP.
+complement of the page), their name plate navy steel with the gold bolts kept. (The picture cards were a deep navy
+face from card-frame-bp.webp; since the later "very bluish, make the card different" they are cream drafting cards
+drawn in CSS, so no card art is made here.) Shading is kept: each pixel keeps its own brightness relation, only hue / level move. Lossless WebP.
 
-  assets/images/workshop/sort-bin.webp      -> sort-bin-orange.webp
-  assets/images/workshop/card-frame-bp.webp -> card-frame-navy.webp
+  assets/images/workshop/sort-bin.webp      -> sort-bin-orange.webp (its plate was then painted out by hand: sort-bin-orange-v2.webp; the plate is CSS)
 """
 import colorsys
 import os
@@ -52,16 +51,6 @@ def to_rgb(h, s, v):
     return np.clip(np.round(out * 255), 0, 255).astype(np.uint8)
 
 
-def rounded_rect_mask(shape, left, top, right, bottom, radius, feather=1.0):
-    """1 inside the rounded rectangle, 0 outside, a 1 px soft edge."""
-    hgt, wid = shape
-    y, x = np.mgrid[0:hgt, 0:wid].astype(np.float64) + 0.5
-    cx = np.clip(x, left + radius, right - radius)
-    cy = np.clip(y, top + radius, bottom - radius)
-    dist = np.hypot(x - cx, y - cy) - radius             # < 0 inside
-    return np.clip(0.5 - dist / feather, 0, 1)
-
-
 def blend(a, b, w):
     return np.round(a * (1 - w[..., None]) + b * w[..., None]).astype(np.uint8)
 
@@ -94,24 +83,8 @@ def tray():
     return path
 
 
-def card():
-    src = Image.open(os.path.join(ART, "card-frame-bp.webp")).convert("RGBA")
-    px = np.array(src)
-    rgb, alpha = px[..., :3], px[..., 3]
-    h, s, v = hsv_arrays(rgb)
-    # The face (inside the dark line at 48 px; the art is 468 x 466, the face 49..419 x 47..419, corners r 28):
-    # a deep navy, its soft top-light kept.
-    face = rounded_rect_mask(h.shape, 49, 47, 420, 420, 28)
-    deep = to_rgb(h, np.clip(s * 1.05, 0, 0.9), np.clip(v * 0.5, 0, 1))
-    out = blend(rgb, deep, face)
-    result = np.dstack([out, alpha])
-    path = os.path.join(ART, "card-frame-navy.webp")
-    Image.fromarray(result).save(path, "WEBP", lossless=True, quality=100, method=6)
-    return path
-
-
 if __name__ == "__main__":
-    for made in (tray(), card()):
+    for made in (tray(),):
         im = Image.open(made)
         face = im.convert("RGB").getpixel((im.width // 2, im.height // 2))
         print(f"{os.path.relpath(made, ROOT)}: {im.size[0]} x {im.size[1]}, {os.path.getsize(made) // 1024} KB, centre {face}")
