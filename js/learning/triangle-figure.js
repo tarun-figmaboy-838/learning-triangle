@@ -181,7 +181,7 @@ export function drawTriangleGroup(vertices, { labels = null, ticks = false, arcs
   }
   for (const { kind, i, text, at: [x, y] } of labelLayout(vertices, m, { labels, arcs, square, stroke, labelSize, radius, unit })) {
     const tint = kind === 'side' ? `ws-figure__label--side ws-sidehue--${sideHue[i]}` : `ws-figure__label--angle ws-corner--${m.obtuseAt === i ? 'obtuse' : angleHue[i]}`;
-    g.appendChild(svgEl('text', { x: fmt(x), y: fmt(y), 'data-index': i, class: `ws-figure__label ${tint}`, style: `font-size:${labelSize}px` }, [document.createTextNode(text)]));
+    g.appendChild(svgEl('text', { x: fmt(x), y: fmt(y), 'data-index': i, class: `ws-figure__label ${tint}`, style: `font-size:${labelSize}px;transform-origin:${fmt(x)}px ${fmt(y)}px` }, [document.createTextNode(text)]));
   }
   return { group: g, vertices, measured: m };
 }

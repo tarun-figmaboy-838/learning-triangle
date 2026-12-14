@@ -54,6 +54,10 @@ function place(node, { left, top, right, bottom, width, height } = {}) {
 }
 
 const enter = (node, name = 'is-entering', ms = 520) => playClassAnimation(node, name, ms);
+/** A shape card's fall onto the sheet (ws-card-drop): its length, the gap between cards, and when it lands (60 %). */
+const DROP_MS = 820;
+const DROP_GAP = 300;
+const DROP_LAND = Math.round(DROP_MS * 0.6);
 async function leave(node, ms = 320) {
   if (!node.isConnected) return;
   if (!reduced()) await playClassAnimation(node, 'is-leaving', ms);
@@ -302,11 +306,10 @@ export function createMultiGrid({ overlayEl, cards, audio, onChange }) {
     return button;
   });
   overlayEl.appendChild(root);
-  // The cards pop onto the sheet one after another, each with its pop (ws-card-pop, POP_GAP apart in the CSS); the
-  // entrance is held for its whole length, so the last card is never cut off mid-pop.
-  const POP_GAP = 170;
-  buttons.forEach((_, i) => setTimeout(() => audio?.play('pop', { pitch: 2 ** ((2 * i) / 12) }), reduced() ? 0 : 120 + i * POP_GAP));
-  const entered = enter(root, 'is-entering', reduced() ? 0 : 560 + (buttons.length - 1) * POP_GAP + 60);
+  // The cards fall onto the sheet one after another (ws-card-drop, DROP_GAP apart in the CSS), each with a plonk as it
+  // lands; the entrance is held for its whole length, so the last card is never cut off mid-fall.
+  buttons.forEach((_, i) => setTimeout(() => audio?.play('plonk', { pitch: 2 ** ((2 * i) / 12) }), reduced() ? 0 : DROP_LAND + i * DROP_GAP));
+  const entered = enter(root, 'is-entering', reduced() ? 0 : DROP_MS + (buttons.length - 1) * DROP_GAP + 60);
   return {
     element: root,
     buttons,
@@ -761,6 +764,7 @@ export function createLabelBoard({ overlayEl, shapes, tags, audio, onPlace, onCo
     const slots = element('div', 'ws-label-card__slots', '<span class="ws-slot" data-by="sides"></span><span class="ws-slot" data-by="angles"></span>');
     card.append(figure.svg, slots);
     place(card, { left: lefts[index], top: 20, width: W, height: H });
+    card.style.setProperty('--i', String(index));                 // the cards fall one by one (ws-card-drop)
     card.addEventListener('click', () => { if (enabled && selected) drop(selected, shape.id); });
     root.appendChild(card);
     return card;
@@ -849,7 +853,11 @@ export function createLabelBoard({ overlayEl, shapes, tags, audio, onPlace, onCo
     setTimeout(() => node.classList.remove('is-returning'), 460);
   }
   overlayEl.appendChild(root);
-  const entered = enter(root, 'is-entering', reduced() ? 0 : 460 + (tagEls.length - 1) * 80 + 60);   // ws-rise-in, 80 ms apart
+  // The cards fall onto the sheet one by one with a plonk; then the tags rise in, 80 ms apart (ws-rise-in).
+  const tagsAt = DROP_MS + (boards.length - 1) * DROP_GAP - 200;
+  root.style.setProperty('--tags-at', `${tagsAt}ms`);
+  boards.forEach((_, i) => setTimeout(() => audio?.play('plonk', { pitch: 2 ** ((2 * i) / 12) }), reduced() ? 0 : DROP_LAND + i * DROP_GAP));
+  const entered = enter(root, 'is-entering', reduced() ? 0 : tagsAt + 460 + (tagEls.length - 1) * 80 + 60);
   return {
     element: root,
     entered,

@@ -334,6 +334,16 @@ const SOUNDS = {
       tone({ t0: t0 + 0.01, type: 'sine', freq: 620, freqEnd: 1500, duration: 0.11, gain: 0.08, release: 0.08 });
     },
   },
+  /** A shape card lands on the sheet: a low knock and a little twang (as the game's frames on the pontoon). */
+  plonk: {
+    minInterval: 0.06,
+    play: ({ tone, noise, t0 }) => {
+      tone({ t0, type: 'sine', freq: 150, freqEnd: 70, duration: 0.16, gain: 0.22 });
+      noise({ t0, duration: 0.05, gain: 0.1, freq: 900 });
+      tone({ t0: t0 + 0.03, type: 'triangle', freq: 660, freqEnd: 880, duration: 0.07, gain: 0.05 });
+      tone({ t0: t0 + 0.1, type: 'triangle', freq: 880, freqEnd: 520, duration: 0.16, gain: 0.04, release: 0.12 });
+    },
+  },
   /** Twinkles as confetti falls (three quick high notes). */
   sparkle: {
     minInterval: 0.2,

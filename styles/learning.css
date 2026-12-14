@@ -260,7 +260,7 @@
 .ws-vertex.is-dragging { cursor: grabbing; }
 .ws-vertex.is-dragging .ws-vertex__point { animation: none; transform: scale(1.2); }
 .ws-vertex.is-dragging .ws-vertex__plate { fill: var(--bp-amber); }
-.ws-vertex.is-pop .ws-vertex__point { animation: ws-vertex-pop 340ms var(--ease-out); }
+.ws-vertex.is-pop .ws-vertex__point { animation: ws-vertex-pop 300ms cubic-bezier(0.2, 0.9, 0.3, 1); }
 .ws-tri.is-snapped .ws-side__body { stroke: #ffffff; }
 .ws-spark { fill: var(--bp-amber); animation: ws-spark-fly 640ms var(--ease-out) forwards; }
 /* Angles: one colour per value (equal angles share it); an obtuse one is retry red. Drawn under the sides. */
@@ -276,23 +276,24 @@
 .ws-angle__label { font-family: var(--font-ui); font-size: 34px; font-weight: 800; paint-order: stroke; stroke: var(--bp-value-edge); stroke-width: 7px; stroke-linejoin: round; text-anchor: middle; dominant-baseline: central; fill: var(--angle-ink, var(--angle)); }
 .ws-angle.is-hinted .ws-angle__label { opacity: 0.16; }      /* the drag hint crosses it: the hint comes first */
 .ws-angle.is-measuring .ws-angle__query { opacity: 0; }   /* the protractor and the corner's "?" are never there together */
-.ws-angle.is-pulse .ws-angle__label { animation: ws-ink-pop 700ms var(--ease-out); transform-box: fill-box; transform-origin: center; }   /* the value only: the arc never flashes */
-.ws-angle__label.is-pop { animation: ws-value-pop 340ms var(--ease-out) both; transform-box: fill-box; transform-origin: center; }
+.ws-angle.is-pulse .ws-angle__label { animation: ws-ink-pop 760ms ease-in-out; transform-box: view-box; }   /* the value only: the arc never flashes */
+.ws-angle__label.is-pop { animation: ws-value-pop 300ms cubic-bezier(0.2, 0.9, 0.3, 1) both; transform-box: view-box; }
 .ws-angle__query { font-family: var(--font-ui); font-size: 44px; font-weight: 700; fill: var(--bp-gold); paint-order: stroke; stroke: var(--bp-paper); stroke-width: 7px; stroke-linejoin: round; text-anchor: middle; dominant-baseline: central; }
-.ws-angle__query.is-pop { animation: ws-query-pop 520ms var(--ease-back) both; transform-box: fill-box; transform-origin: center; }
+.ws-angle__query.is-pop { animation: ws-value-pop 300ms cubic-bezier(0.2, 0.9, 0.3, 1) both; transform-box: view-box; }
 /* Side lengths: text only; equal lengths share a colour, different lengths differ. */
 .ws-side-label__text { font-family: var(--font-ui); font-size: 34px; font-weight: 800; fill: var(--bp-line); paint-order: stroke; stroke: var(--bp-value-edge); stroke-width: 8px; stroke-linejoin: round; text-anchor: middle; dominant-baseline: central; }
 .ws-side-label[data-hue="1"] .ws-side-label__text, .ws-figure__label--side.ws-sidehue--1 { fill: var(--bp-hue-1); }
 .ws-side-label[data-hue="2"] .ws-side-label__text, .ws-figure__label--side.ws-sidehue--2 { fill: var(--bp-hue-2); }
 .ws-side-label[data-tone] .ws-side-label__text { fill: var(--tone-deep); }
-.ws-side-label.is-pulse .ws-side-label__text { animation: ws-ink-pop 700ms var(--ease-out); transform-box: fill-box; transform-origin: center; }
-/* A value appears with one pop where it stands (it never slides or jumps into place). */
-.ws-side-label.is-pop .ws-side-label__text { animation: ws-value-pop 340ms var(--ease-out) both; transform-box: fill-box; transform-origin: center; }
-/* A number pops in place (user: "use pop instead of jumping"): one small overshoot, no bounce, no travel. */
-@keyframes ws-value-pop { 0% { opacity: 0; transform: scale(0.7); } 55% { opacity: 1; transform: scale(1.08); } 100% { opacity: 1; transform: scale(1); } }
+.ws-side-label.is-pulse .ws-side-label__text { animation: ws-ink-pop 760ms ease-in-out; transform-box: view-box; }
+/* A value appears with one pop where it stands (it never slides or jumps into place). Its scale point is its own
+   centre in px (set beside its x/y in the JS), not fill-box, so it scales in place in every browser. */
+.ws-side-label.is-pop .ws-side-label__text { animation: ws-value-pop 300ms cubic-bezier(0.2, 0.9, 0.3, 1) both; transform-box: view-box; }
+/* A number pops in place (user: "pop scale up, not jumping"): it only grows, small to full size. No overshoot, no bounce, no travel. */
+@keyframes ws-value-pop { 0% { opacity: 0; transform: scale(0.35); } 100% { opacity: 1; transform: scale(1); } }
 /* The count of PDF L02: a bold number beside each side. */
 .ws-coin__text { font-family: var(--font-ui); font-size: 46px; font-weight: 700; fill: var(--bp-gold); paint-order: stroke; stroke: var(--bp-paper); stroke-width: 8px; stroke-linejoin: round; text-anchor: middle; dominant-baseline: central; }
-.ws-coin.is-pop .ws-coin__text { animation: ws-vertex-pop 340ms var(--ease-out); transform-box: fill-box; transform-origin: center; }
+.ws-coin.is-pop .ws-coin__text { animation: ws-value-pop 300ms cubic-bezier(0.2, 0.9, 0.3, 1) both; transform-box: view-box; transform-origin: 0 0; }
 /* The drag hint: a dashed arrow from the pulsing corner to a dashed target. */
 .ws-hint { animation: ws-hint-bob 1.3s ease-in-out infinite; }
 .ws-hint__line { stroke: var(--bp-gold); stroke-width: 4; stroke-dasharray: 10 8; stroke-linecap: round; }
@@ -373,9 +374,16 @@
 .ws-pick.is-correct { transform: translateY(-6px) scale(1.03); filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 14px rgba(60, 200, 90, 0.95)) drop-shadow(0 8px 10px rgba(20, 40, 70, 0.25)); animation: ws-pick-cheer 420ms var(--ease-out); }   /* stays lifted after its hop (no snap down) */
 .ws-pick.is-dimmed { opacity: 0.42; filter: grayscale(0.8); }
 /* The cards pop in one by one (170 ms apart, a pop sound each), before the question is asked over them. */
-.ws-grid.is-entering .ws-pick { animation: ws-card-pop 560ms cubic-bezier(0.22, 0.9, 0.32, 1) both; animation-delay: calc(var(--i) * 170ms); }
+.ws-grid.is-entering .ws-pick, .ws-label.is-entering .ws-label-card { transform-origin: 50% 100%; animation: ws-card-drop 820ms both; animation-delay: calc(var(--i, 0) * 300ms); }
 .ws-grid.is-locked .ws-pick, .ws-sort.is-locked .ws-sort-card, .ws-label.is-locked .ws-tag--loose { pointer-events: none; }   /* nothing lifts under the pointer while the question is asked */
-@keyframes ws-card-pop { 0% { opacity: 0; transform: scale(0.3); } 55% { opacity: 1; transform: scale(1.08); } 78% { transform: scale(0.97); } 100% { opacity: 1; transform: none; } }
+/* A card falls from above (ease-in, stretched), lands (60 %), squashes, bounces once and settles: the game's frame drop. */
+@keyframes ws-card-drop {
+  0% { opacity: 1; transform: translateY(-1100px) scale(0.94, 1.08); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+  60% { transform: translateY(0) scale(0.95, 1.06); animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
+  72% { transform: translateY(0) scale(1.12, 0.86); animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1); }
+  86% { transform: translateY(-14px) scale(0.98, 1.03); animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.6); }
+  100% { transform: none; }
+}
 
 /* ----- Sorting (CFU01): a dating-app deck in the middle, swiped left, down or right into the trays round it ----- */
 .ws-sort { position: absolute; inset: 0; }
@@ -486,7 +494,7 @@
 .ws-tag--loose.is-wrong { --shade: rgba(130, 20, 20, 0.5); --drop: rgba(130, 20, 20, 0.35); color: #fff; text-shadow: 0 2px 0 var(--shade); animation: ws-shake 520ms ease-in-out; }
 .ws-tag--loose.is-returning { transition: translate 420ms var(--ease-out); }
 .ws-tag.is-placed { cursor: default; font-size: 23px; padding: 6px 20px 5px; }
-.ws-label.is-entering .ws-label-card, .ws-label.is-entering .ws-tag { animation: ws-rise-in 460ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 80ms); }
+.ws-label.is-entering .ws-tag { animation: ws-rise-in 460ms var(--ease-out) both; animation-delay: calc(var(--tags-at, 0ms) + var(--i, 0) * 80ms); }   /* the tags after the cards have landed */
 
 /* ----- The bridge plan (recap + handoff): the game's truss drawn on the blueprint ----- */
 .ws-bridge { position: absolute; left: 0; top: 0; width: 1560px; height: 640px; overflow: visible; pointer-events: none; }
@@ -510,8 +518,8 @@
 /* A kind's reason written on its triangle in the bridge: the members are its sides, so only marks and values show. */
 .ws-note-part { opacity: 0; transform-box: fill-box; transform-origin: center; }
 .ws-note-part.is-shown { opacity: 1; transition: opacity 240ms var(--ease-out); }
-.ws-figure__label.ws-note-part.is-shown { animation: ws-note-pop 420ms cubic-bezier(0.3, 1.6, 0.5, 1) both; }
-@keyframes ws-note-pop { 0% { opacity: 0; transform: scale(0.4); } 100% { opacity: 1; transform: none; } }
+.ws-figure__label.ws-note-part { transform-box: view-box; }   /* its scale point: its own centre, in px (triangle-figure.js) */
+.ws-figure__label.ws-note-part.is-shown { animation: ws-value-pop 300ms cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 
 /* ----- The ghost hand: shows the gesture; while it drags, a ghost of the corner / card rides under its finger ----- */
 .ws-ghost { position: absolute; left: 0; top: 0; z-index: 8; pointer-events: none; will-change: transform, opacity; }
@@ -540,9 +548,8 @@
 @keyframes ws-tray-call { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
 @keyframes ws-point-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.15); } }
 @keyframes ws-point-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.45); } }
-@keyframes ws-vertex-pop { 0% { transform: scale(0.6); } 55% { transform: scale(1.1); } 100% { transform: scale(1); } }
-@keyframes ws-query-pop { 0% { opacity: 0; transform: scale(0.3); } 65% { opacity: 1; transform: scale(1.2); } 100% { opacity: 1; transform: scale(1); } }
-@keyframes ws-ink-pop { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.16); } }   /* a number's one small pop as its light passes (no blink) */
+@keyframes ws-vertex-pop { 0% { transform: scale(0.35); } 100% { transform: scale(1); } }
+@keyframes ws-ink-pop { 0%, 100% { transform: scale(1); } 30%, 70% { transform: scale(1.18); } }   /* a number's one small pop as its light passes (no blink) */
 @keyframes ws-ink-in { 0% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes ws-hint-bob { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(3px, -4px); } }
 @keyframes ws-spark-fly { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; } }

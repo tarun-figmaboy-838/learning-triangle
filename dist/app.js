@@ -606,6 +606,15 @@ noise({ t0, duration: 0.07, gain: 0.16, filter: 'bandpass', freq: 1800, freqEnd:
 tone({ t0: t0 + 0.01, type: 'sine', freq: 620, freqEnd: 1500, duration: 0.11, gain: 0.08, release: 0.08 });
 },
 },
+plonk: {
+minInterval: 0.06,
+play: ({ tone, noise, t0 }) => {
+tone({ t0, type: 'sine', freq: 150, freqEnd: 70, duration: 0.16, gain: 0.22 });
+noise({ t0, duration: 0.05, gain: 0.1, freq: 900 });
+tone({ t0: t0 + 0.03, type: 'triangle', freq: 660, freqEnd: 880, duration: 0.07, gain: 0.05 });
+tone({ t0: t0 + 0.1, type: 'triangle', freq: 880, freqEnd: 520, duration: 0.16, gain: 0.04, release: 0.12 });
+},
+},
 sparkle: {
 minInterval: 0.2,
 play: ({ tone, t0 }) => {
@@ -5112,7 +5121,7 @@ g.appendChild(svgEl('circle', { cx: fmt(x), cy: fmt(y), r: fmt(Math.max(3.5, str
 }
 for (const { kind, i, text, at: [x, y] } of labelLayout(vertices, m, { labels, arcs, square, stroke, labelSize, radius, unit })) {
 const tint = kind === 'side' ? `ws-figure__label--side ws-sidehue--${sideHue[i]}` : `ws-figure__label--angle ws-corner--${m.obtuseAt === i ? 'obtuse' : angleHue[i]}`;
-g.appendChild(svgEl('text', { x: fmt(x), y: fmt(y), 'data-index': i, class: `ws-figure__label ${tint}`, style: `font-size:${labelSize}px` }, [document.createTextNode(text)]));
+g.appendChild(svgEl('text', { x: fmt(x), y: fmt(y), 'data-index': i, class: `ws-figure__label ${tint}`, style: `font-size:${labelSize}px;transform-origin:${fmt(x)}px ${fmt(y)}px` }, [document.createTextNode(text)]));
 }
 return { group: g, vertices, measured: m };
 }
@@ -5313,6 +5322,9 @@ if (height !== undefined) node.style.height = `${height}px`;
 return node;
 }
 const enter = (node, name = 'is-entering', ms = 520) => playClassAnimation(node, name, ms);
+const DROP_MS = 820;
+const DROP_GAP = 300;
+const DROP_LAND = Math.round(DROP_MS * 0.6);
 async function leave(node, ms = 320) {
 if (!node.isConnected) return;
 if (!reduced()) await playClassAnimation(node, 'is-leaving', ms);
@@ -5520,9 +5532,8 @@ root.appendChild(button);
 return button;
 });
 overlayEl.appendChild(root);
-const POP_GAP = 170;
-buttons.forEach((_, i) => setTimeout(() => audio?.play('pop', { pitch: 2 ** ((2 * i) / 12) }), reduced() ? 0 : 120 + i * POP_GAP));
-const entered = enter(root, 'is-entering', reduced() ? 0 : 560 + (buttons.length - 1) * POP_GAP + 60);
+buttons.forEach((_, i) => setTimeout(() => audio?.play('plonk', { pitch: 2 ** ((2 * i) / 12) }), reduced() ? 0 : DROP_LAND + i * DROP_GAP));
+const entered = enter(root, 'is-entering', reduced() ? 0 : DROP_MS + (buttons.length - 1) * DROP_GAP + 60);
 return {
 element: root,
 buttons,
@@ -5903,6 +5914,7 @@ const figure = buildTriangleFigure(shape.spec, { width: W - 56, height: 386, pad
 const slots = element('div', 'ws-label-card__slots', '<span class="ws-slot" data-by="sides"></span><span class="ws-slot" data-by="angles"></span>');
 card.append(figure.svg, slots);
 place(card, { left: lefts[index], top: 20, width: W, height: H });
+card.style.setProperty('--i', String(index));
 card.addEventListener('click', () => { if (enabled && selected) drop(selected, shape.id); });
 root.appendChild(card);
 return card;
@@ -5990,7 +6002,10 @@ node.style.translate = '';
 setTimeout(() => node.classList.remove('is-returning'), 460);
 }
 overlayEl.appendChild(root);
-const entered = enter(root, 'is-entering', reduced() ? 0 : 460 + (tagEls.length - 1) * 80 + 60);
+const tagsAt = DROP_MS + (boards.length - 1) * DROP_GAP - 200;
+root.style.setProperty('--tags-at', `${tagsAt}ms`);
+boards.forEach((_, i) => setTimeout(() => audio?.play('plonk', { pitch: 2 ** ((2 * i) / 12) }), reduced() ? 0 : DROP_LAND + i * DROP_GAP));
+const entered = enter(root, 'is-entering', reduced() ? 0 : tagsAt + 460 + (tagEls.length - 1) * 80 + 60);
 return {
 element: root,
 entered,
@@ -6658,7 +6673,7 @@ setHidden(a.wedge, !showArc && !showSquare);
 setHidden(a.square, !showSquare);
 a.label.textContent = formatDeg(measured.shownDeg[i]);
 const [lx, ly] = cornerLabelPoint(points, i, a.label.textContent);
-for (const t of [a.label, a.query]) { t.setAttribute('x', fmt(lx)); t.setAttribute('y', fmt(ly)); }
+for (const t of [a.label, a.query]) { t.setAttribute('x', fmt(lx)); t.setAttribute('y', fmt(ly)); t.style.transformOrigin = `${fmt(lx)}px ${fmt(ly)}px`; }
 setHidden(a.label, !inSet(visible.angleLabels, i));
 setHidden(a.query, !inSet(visible.questionMarks, i) || inSet(visible.angleLabels, i));
 a.group.dataset.hue = String(angleHue[i]);
@@ -6675,7 +6690,7 @@ const gap = 34 + Math.abs(normal[1]) * 20 + nx * (1 - nx) * half;
 const [px, py] = sideLabelPoint(points, i, gap);
 const sx = px + normal[0] * half;
 const sy = py;
-l.text.setAttribute('x', fmt(sx)); l.text.setAttribute('y', fmt(sy));
+l.text.setAttribute('x', fmt(sx)); l.text.setAttribute('y', fmt(sy)); l.text.style.transformOrigin = `${fmt(sx)}px ${fmt(sy)}px`;
 drawDimension(l, points[i], points[(i + 1) % 3], normal, [sx, sy], half);
 setHidden(l.group, !inSet(visible.sideLabels, i));
 }
@@ -6837,7 +6852,7 @@ chips.splice(0).forEach((chip) => chip.remove());
 function showCountChip(index, text) {
 const [x, y] = sideLabelPoint(points, index, 46);
 const group = svgEl('g', { class: 'ws-coin', transform: `translate(${fmt(x)} ${fmt(y)})` });
-group.append(svgEl('text', { class: 'ws-coin__text', y: 1 }, [document.createTextNode(text)]));
+group.append(svgEl('text', { class: 'ws-coin__text', y: 0 }, [document.createTextNode(text)]));
 fxLayer.appendChild(group);
 chips.push(group);
 return playClassAnimation(group, 'is-pop', 500);

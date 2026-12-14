@@ -236,7 +236,7 @@ export function createTriangleCanvas({ host, width, height, audio }) {
       setHidden(a.square, !showSquare);
       a.label.textContent = formatDeg(measured.shownDeg[i]);
       const [lx, ly] = cornerLabelPoint(points, i, a.label.textContent);
-      for (const t of [a.label, a.query]) { t.setAttribute('x', fmt(lx)); t.setAttribute('y', fmt(ly)); }
+      for (const t of [a.label, a.query]) { t.setAttribute('x', fmt(lx)); t.setAttribute('y', fmt(ly)); t.style.transformOrigin = `${fmt(lx)}px ${fmt(ly)}px`; }   // pops scale round its own centre
       setHidden(a.label, !inSet(visible.angleLabels, i));
       setHidden(a.query, !inSet(visible.questionMarks, i) || inSet(visible.angleLabels, i));
       a.group.dataset.hue = String(angleHue[i]);
@@ -257,7 +257,7 @@ export function createTriangleCanvas({ host, width, height, audio }) {
       const [px, py] = sideLabelPoint(points, i, gap);
       const sx = px + normal[0] * half;
       const sy = py;
-      l.text.setAttribute('x', fmt(sx)); l.text.setAttribute('y', fmt(sy));
+      l.text.setAttribute('x', fmt(sx)); l.text.setAttribute('y', fmt(sy)); l.text.style.transformOrigin = `${fmt(sx)}px ${fmt(sy)}px`;
       drawDimension(l, points[i], points[(i + 1) % 3], normal, [sx, sy], half);
       setHidden(l.group, !inSet(visible.sideLabels, i));
     }
@@ -441,7 +441,7 @@ export function createTriangleCanvas({ host, width, height, audio }) {
   function showCountChip(index, text) {
     const [x, y] = sideLabelPoint(points, index, 46);
     const group = svgEl('g', { class: 'ws-coin', transform: `translate(${fmt(x)} ${fmt(y)})` });
-    group.append(svgEl('text', { class: 'ws-coin__text', y: 1 }, [document.createTextNode(text)]));
+    group.append(svgEl('text', { class: 'ws-coin__text', y: 0 }, [document.createTextNode(text)]));   // at the group's origin: it pops round its centre
     fxLayer.appendChild(group);
     chips.push(group);
     return playClassAnimation(group, 'is-pop', 500);
