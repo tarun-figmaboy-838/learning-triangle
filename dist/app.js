@@ -5651,11 +5651,11 @@ remove: () => leave(root),
 };
 }
 const DECK = Object.freeze({
-width: 380, height: 432, top: 8, shown: 1,
+width: 380, height: 432, top: 8, shown: 3,
 under: Object.freeze([
-Object.freeze({ y: 0, scale: 1, turn: 0 }),
-Object.freeze({ y: 6, scale: 0.97, turn: -5 }),
-Object.freeze({ y: 10, scale: 0.94, turn: 6 }),
+Object.freeze({ x: 0, y: 0, scale: 1, turn: 0 }),
+Object.freeze({ x: -46, y: 4, scale: 0.96, turn: -6 }),
+Object.freeze({ x: 46, y: 4, scale: 0.96, turn: 6 }),
 ]),
 });
 function deckPose(depth) {
@@ -5663,15 +5663,15 @@ const i = Math.max(0, Math.min(DECK.under.length - 1, Math.floor(depth)));
 const j = Math.min(DECK.under.length - 1, i + 1);
 const t = Math.max(0, Math.min(1, depth - i));
 const mix = (k) => DECK.under[i][k] + (DECK.under[j][k] - DECK.under[i][k]) * t;
-return { y: mix('y'), scale: mix('scale'), turn: mix('turn') };
+return { x: mix('x'), y: mix('y'), scale: mix('scale'), turn: mix('turn') };
 }
-const deckTransform = (pose) => `translateY(${pose.y.toFixed(1)}px) rotate(${pose.turn.toFixed(2)}deg) scale(${pose.scale.toFixed(4)})`;
+const deckTransform = (pose) => `translate(${pose.x.toFixed(1)}px, ${pose.y.toFixed(1)}px) rotate(${pose.turn.toFixed(2)}deg) scale(${pose.scale.toFixed(4)})`;
 function deckBox(depth, width = 1560) {
 const pose = deckPose(depth);
 const a = (Math.abs(pose.turn) * Math.PI) / 180;
 const hw = (DECK.width / 2) * pose.scale;
 const hh = (DECK.height / 2) * pose.scale;
-const cx = width / 2;
+const cx = width / 2 + pose.x;
 const cy = DECK.top + DECK.height / 2 + pose.y;
 const rx = hw * Math.cos(a) + hh * Math.sin(a);
 const ry = hh * Math.cos(a) + hw * Math.sin(a);

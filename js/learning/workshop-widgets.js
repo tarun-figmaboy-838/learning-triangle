@@ -352,16 +352,17 @@ export function createMultiGrid({ overlayEl, cards, audio, onChange }) {
 /* ---------- Sorting: a dating-app deck, swiped card by card: left, down or right into the trays round it ---------- */
 
 /**
- * The deck (overlay px): one tall card in the middle, the rest waiting unseen (user, 15 Dec: one card at a time, no
- * pile behind it); the next card comes up from just behind (`under`, a little lower and smaller) as the top one is
- * sorted. One place for these numbers: the cards' --deck transform and the tests both read them from here.
+ * The deck (overlay px): a tall card in the middle, the next two fanned out behind it, one peeking out on the left
+ * and one on the right, each a little smaller and turned outwards, like a hand of cards (user, 15 Dec, on the trading
+ * cards: "show stack", "left and right"); the rest waiting unseen. One place for these numbers: the cards' --deck
+ * transform and the tests both read them from here.
  */
 export const DECK = Object.freeze({
-  width: 380, height: 432, top: 8, shown: 1,
+  width: 380, height: 432, top: 8, shown: 3,
   under: Object.freeze([
-    Object.freeze({ y: 0, scale: 1, turn: 0 }),
-    Object.freeze({ y: 6, scale: 0.97, turn: -5 }),
-    Object.freeze({ y: 10, scale: 0.94, turn: 6 }),
+    Object.freeze({ x: 0, y: 0, scale: 1, turn: 0 }),
+    Object.freeze({ x: -46, y: 4, scale: 0.96, turn: -6 }),
+    Object.freeze({ x: 46, y: 4, scale: 0.96, turn: 6 }),
   ]),
 });
 /** The card `depth` down the deck (a fraction rises smoothly toward the top as the card over it is swiped away). */
@@ -370,16 +371,16 @@ export function deckPose(depth) {
   const j = Math.min(DECK.under.length - 1, i + 1);
   const t = Math.max(0, Math.min(1, depth - i));
   const mix = (k) => DECK.under[i][k] + (DECK.under[j][k] - DECK.under[i][k]) * t;
-  return { y: mix('y'), scale: mix('scale'), turn: mix('turn') };
+  return { x: mix('x'), y: mix('y'), scale: mix('scale'), turn: mix('turn') };
 }
-export const deckTransform = (pose) => `translateY(${pose.y.toFixed(1)}px) rotate(${pose.turn.toFixed(2)}deg) scale(${pose.scale.toFixed(4)})`;
+export const deckTransform = (pose) => `translate(${pose.x.toFixed(1)}px, ${pose.y.toFixed(1)}px) rotate(${pose.turn.toFixed(2)}deg) scale(${pose.scale.toFixed(4)})`;
 /** The box the card at `depth` covers (overlay px; turned about its own middle). */
 export function deckBox(depth, width = 1560) {
   const pose = deckPose(depth);
   const a = (Math.abs(pose.turn) * Math.PI) / 180;
   const hw = (DECK.width / 2) * pose.scale;
   const hh = (DECK.height / 2) * pose.scale;
-  const cx = width / 2;
+  const cx = width / 2 + pose.x;
   const cy = DECK.top + DECK.height / 2 + pose.y;
   const rx = hw * Math.cos(a) + hh * Math.sin(a);
   const ry = hh * Math.cos(a) + hw * Math.sin(a);
@@ -621,7 +622,7 @@ export function createSortBoard({ overlayEl, cards, bins, audio, onDrop, onAllSo
     next.classList.add('is-following');
     next.style.setProperty('--deck', deckTransform(deckPose(1 - p)));
   }
-  /** Lays the waiting cards in the deck: the top one in full, the rest unseen behind it (DECK.shown). */
+  /** Lays the waiting cards in the deck: the top one in full, the next two fanned out behind it, the rest unseen. */
   function restack() {
     waiting().forEach((card, depth) => {
       const node = cardEl(card.id);

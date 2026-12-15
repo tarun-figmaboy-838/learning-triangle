@@ -111,7 +111,7 @@ test('CFU01 deck: big tall cards, the fanned deck clear of every tray, a swipe g
     const apart = b.right + 8 <= t.left || t.left + layout.tray.width + 8 <= b.left || b.bottom + 6 <= t.top || t.top + layout.tray.height + 6 <= b.top;
     assert.ok(apart, `card ${d} of the deck (${JSON.stringify(b)}) clears tray ${i}`);
   }));
-  assert.equal(DECK.shown, 1, 'one card at a time: nothing piled behind the top card (user, 15 Dec)');
+  assert.ok(boxes[1].bottom > boxes[0].bottom || boxes[1].left < boxes[0].left, 'the cards behind the top one show');
   assert.ok(layout.trays.every((t) => t.left >= 0 && t.left + layout.tray.width <= 1560 && t.top >= 0 && t.top + layout.tray.height <= 640), 'every tray inside the drawing surface');
   assert.ok(boxes.every((b) => b.top >= 0 && b.bottom <= 640), 'the deck inside the drawing surface');
   // The rise behind a swipe goes smoothly from the second place to the top.

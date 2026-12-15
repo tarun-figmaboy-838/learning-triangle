@@ -410,7 +410,7 @@
 
 /* ----- Sorting (CFU01): a dating-app deck in the middle, swiped left, down or right into the trays round it ----- */
 .ws-sort { position: absolute; inset: 0; }
-/* --deck (set by the board): one card shows; the next waits unseen just behind it, a little lower and smaller. */
+/* --deck (set by the board): the cards under the top one sit a little lower, smaller and turned, fanned behind it. */
 .ws-sort-card {
   position: absolute; padding: 0; cursor: grab; touch-action: none; overflow: hidden; background: none;
   border: 0 solid transparent; border-radius: 0; filter: drop-shadow(0 10px 12px rgba(6, 20, 48, 0.34));
@@ -661,7 +661,7 @@
    flat sun-yellow border inside it (warm against the blue sheet, no blue-on-blue), the drafting-paper face inside that
    (the ::before, under the card's figure and name), a soft lifted shadow, and dealt onto the table a little askew.
    Frame and face are the card's background and ::before, so no card's layout or figure moves. The swipe deck still
-   shows one card at a time. Inside a card the ink and value colours turn dark for the light face. ----- */
+   keeps its stack, fanned behind the top card. Inside a card the ink and value colours turn dark for the light face. ----- */
 .ws-pick, .ws-sort-card, .ws-label-card, .ws-recap-card, .ws-focus__card {
   --rim: 7px; --band: 8px; --radius: 22px;
   isolation: isolate; border-radius: var(--radius);
