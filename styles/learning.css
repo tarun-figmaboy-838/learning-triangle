@@ -655,35 +655,38 @@
 }
 @keyframes ws-hop { 0%, 100% { transform: none; } 45% { transform: scale(1.06); } }   /* a pop in place, not a hop */
 
-/* ----- Picture cards: sheets of tracing paper taped onto the blueprint (option A, user 15 Dec: the cards did not
-   "compliment the theme"): off-white with a faint drafting grid, square-cornered, a strip of the board's own masking
-   tape across the top; no brass rim. They still stand off the blue sheet (user: "very bluish ... colour contrast").
-   The swipe deck's card is a real card instead (below; user: "only change the tinder card"). Inside a card the ink and
-   value colours turn dark for the light face. ----- */
+/* ----- Picture cards: game cards, one look in the whole lesson (user 15 Dec: "the cards not look gamify", "in whole
+   lesson"). Built like the game's other toy pieces, lit from the top: a chunky sun-yellow frame (warm against the blue
+   sheet, so no blue-on-blue) with a gloss line along its top, a navy ink outline, a darker lip under it for thickness,
+   and the drafting-paper face set into the frame (the ::before, under the card's figure and name). The frame is the
+   card's own background and the lip its box-shadow, so no card's layout or figure moves. The swipe deck still shows one
+   card at a time. Inside a card the ink and value colours turn dark for the light face. ----- */
 .ws-pick, .ws-sort-card, .ws-label-card, .ws-recap-card, .ws-focus__card {
-  border-radius: 3px;
+  --frame: 12px; --radius: 24px;
+  isolation: isolate; border-radius: var(--radius);
+  background: linear-gradient(180deg, #ffe58c 0%, #ffcb3a 38%, #f4a91a 100%);
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.65),                   /* gloss along the top */
+    0 0 0 3px #16306a,                                         /* ink outline */
+    0 6px 0 0 #b86b00, 0 6px 0 3px #16306a;                    /* the lip: the card's thickness, inked */
+}
+.ws-pick::before, .ws-sort-card::before, .ws-label-card::before, .ws-recap-card::before, .ws-focus__card::before {
+  content: ''; position: absolute; inset: var(--frame); z-index: -1; pointer-events: none;
+  border-radius: calc(var(--radius) - var(--frame));
   background:
     linear-gradient(rgba(29, 90, 165, 0.07) 1px, transparent 1px) 0 0 / 16px 16px,
     linear-gradient(90deg, rgba(29, 90, 165, 0.07) 1px, transparent 1px) 0 0 / 16px 16px,
     #fbf9f1;
-  box-shadow: inset 0 0 0 1px rgba(22, 48, 106, 0.14);
+  box-shadow: inset 0 0 0 2px rgba(150, 85, 0, 0.55), inset 0 3px 5px rgba(120, 70, 0, 0.28);   /* set into the frame */
 }
-.ws-pick::after, .ws-label-card::after, .ws-recap-card::after, .ws-focus__card::after {
-  content: ''; position: absolute; left: 50%; top: -11px; width: 104px; height: 26px; translate: -50% 0; rotate: -3deg; pointer-events: none;
-  background: rgba(226, 161, 61, 0.62); box-shadow: 0 1px 2px rgba(30, 20, 8, 0.18); clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 20%, 100% 40%, calc(100% - 4px) 60%, 100% 80%, calc(100% - 4px) 100%, 0 100%, 4px 80%, 0 60%, 4px 40%, 0 20%);
-}
+.ws-recap-card { --frame: 9px; --radius: 18px; }
 .ws-pick, .ws-sort-card, .ws-label-card, .ws-recap-card, .ws-focus__pane {
   --bp-line: #16306a; --bp-card: #fbf9f1; --bp-paper-light: #fffdf6; --bp-gold: #b77600;
   --bp-hue-0: #08649e; --bp-hue-0-ink: #08649e; --bp-hue-1: #0b7038; --bp-hue-1-ink: #0b7038;   /* each 5.5:1 or more on the */
   --bp-hue-2: #9a4a00; --bp-hue-2-ink: #9a4a00; --bp-obtuse: #b52a22;                            /* cream face (small text) */
 }
-/* The swipe deck's card is a real playing card (user, 15 Dec, asked one card or a card look: "Both"): white card stock
-   with round corners, a white band round its drafting-paper face, a fine edge and a card's thickness under it. */
-.ws-sort-card {
-  border-radius: 22px;
-  box-shadow: inset 0 0 0 12px #ffffff, inset 0 0 0 13px rgba(22, 48, 106, 0.12), 0 0 0 1.5px rgba(22, 48, 106, 0.2), 0 3px 0 #ddd3bd;
-}
-.ws-sort-card.is-sorted { border-radius: 7px; box-shadow: inset 0 0 0 4px #ffffff, 0 0 0 1px rgba(22, 48, 106, 0.3); }
+/* A card lying in a sort tray is small: a thin frame, a thin outline, no lip. */
+.ws-sort-card.is-sorted { --frame: 4px; --radius: 8px; box-shadow: 0 0 0 1.5px #16306a; }
 .ws-focus__piece { stroke: #f4f8ff; }            /* the piece flying out onto the plan keeps the plan's white line */
 
 /* ----- The crew's huddle at the plan table (js/learning/crew-huddle.js): one painted scene, animated -----
