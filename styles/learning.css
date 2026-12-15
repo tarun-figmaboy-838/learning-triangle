@@ -413,7 +413,7 @@
 /* --deck (set by the board): one card shows; the next waits unseen just behind it, a little lower and smaller. */
 .ws-sort-card {
   position: absolute; padding: 0; cursor: grab; touch-action: none; overflow: hidden; background: none;
-  border: 0 solid transparent; border-radius: 0; filter: drop-shadow(0 7px 9px rgba(20, 40, 70, 0.24));
+  border: 0 solid transparent; border-radius: 0; filter: drop-shadow(0 10px 12px rgba(6, 20, 48, 0.34));
   transform: var(--deck, none); opacity: var(--deck-o, 1);
   transition: left 420ms var(--ease-out), top 420ms var(--ease-out), width 420ms var(--ease-out), height 420ms var(--ease-out), translate 420ms var(--ease-out), rotate 420ms var(--ease-out),
     transform 320ms var(--ease-out), opacity 320ms var(--ease-out), filter 200ms;
@@ -656,37 +656,41 @@
 @keyframes ws-hop { 0%, 100% { transform: none; } 45% { transform: scale(1.06); } }   /* a pop in place, not a hop */
 
 /* ----- Picture cards: game cards, one look in the whole lesson (user 15 Dec: "the cards not look gamify", "in whole
-   lesson"). Built like the game's other toy pieces, lit from the top: a chunky sun-yellow frame (warm against the blue
-   sheet, so no blue-on-blue) with a gloss line along its top, a navy ink outline, a darker lip under it for thickness,
-   and the drafting-paper face set into the frame (the ::before, under the card's figure and name). The frame is the
-   card's own background and the lip its box-shadow, so no card's layout or figure moves. The swipe deck still shows one
-   card at a time. Inside a card the ink and value colours turn dark for the light face. ----- */
+   lesson"), built as a trading card and NOT as a button (user: "why card look like button?": no ink outline, no hard
+   lip, no gloss, which is how the answer buttons are made): white card stock with round corners and a fine cut edge, a
+   flat sun-yellow border inside it (warm against the blue sheet, no blue-on-blue), the drafting-paper face inside that
+   (the ::before, under the card's figure and name), a soft lifted shadow, and dealt onto the table a little askew.
+   Frame and face are the card's background and ::before, so no card's layout or figure moves. The swipe deck still
+   shows one card at a time. Inside a card the ink and value colours turn dark for the light face. ----- */
 .ws-pick, .ws-sort-card, .ws-label-card, .ws-recap-card, .ws-focus__card {
-  --frame: 12px; --radius: 24px;
+  --rim: 7px; --band: 8px; --radius: 22px;
   isolation: isolate; border-radius: var(--radius);
-  background: linear-gradient(180deg, #ffe58c 0%, #ffcb3a 38%, #f4a91a 100%);
-  box-shadow:
-    inset 0 3px 0 rgba(255, 255, 255, 0.65),                   /* gloss along the top */
-    0 0 0 3px #16306a,                                         /* ink outline */
-    0 6px 0 0 #b86b00, 0 6px 0 3px #16306a;                    /* the lip: the card's thickness, inked */
+  background: linear-gradient(180deg, #ffffff 0%, #f2eee4 100%);
+  box-shadow: inset 0 0 0 1px rgba(22, 48, 106, 0.18);
 }
 .ws-pick::before, .ws-sort-card::before, .ws-label-card::before, .ws-recap-card::before, .ws-focus__card::before {
-  content: ''; position: absolute; inset: var(--frame); z-index: -1; pointer-events: none;
-  border-radius: calc(var(--radius) - var(--frame));
+  content: ''; position: absolute; inset: var(--rim); z-index: -1; pointer-events: none;
+  border: var(--band) solid #ffc93c; border-radius: calc(var(--radius) - var(--rim));
   background:
     linear-gradient(rgba(29, 90, 165, 0.07) 1px, transparent 1px) 0 0 / 16px 16px,
     linear-gradient(90deg, rgba(29, 90, 165, 0.07) 1px, transparent 1px) 0 0 / 16px 16px,
     #fbf9f1;
-  box-shadow: inset 0 0 0 2px rgba(150, 85, 0, 0.55), inset 0 3px 5px rgba(120, 70, 0, 0.28);   /* set into the frame */
+  background-clip: padding-box;
 }
-.ws-recap-card { --frame: 9px; --radius: 18px; }
+.ws-pick, .ws-label-card { filter: drop-shadow(0 10px 12px rgba(6, 20, 48, 0.34)); }   /* lifted off the sheet (states below override) */
+/* Dealt, not lined up: each card a little askew (the swipe card sways instead; the recap row stays straight, so a card
+   zooming out of it never turns). */
+.ws-pick:nth-child(4n + 1) { rotate: -1.4deg; } .ws-pick:nth-child(4n + 2) { rotate: 1deg; }
+.ws-pick:nth-child(4n + 3) { rotate: -0.6deg; } .ws-pick:nth-child(4n + 4) { rotate: 1.3deg; }
+.ws-label-card:nth-child(odd) { rotate: -0.8deg; } .ws-label-card:nth-child(even) { rotate: 0.8deg; }
+.ws-recap-card { --rim: 5px; --band: 5px; --radius: 16px; }
 .ws-pick, .ws-sort-card, .ws-label-card, .ws-recap-card, .ws-focus__pane {
   --bp-line: #16306a; --bp-card: #fbf9f1; --bp-paper-light: #fffdf6; --bp-gold: #b77600;
   --bp-hue-0: #08649e; --bp-hue-0-ink: #08649e; --bp-hue-1: #0b7038; --bp-hue-1-ink: #0b7038;   /* each 5.5:1 or more on the */
   --bp-hue-2: #9a4a00; --bp-hue-2-ink: #9a4a00; --bp-obtuse: #b52a22;                            /* cream face (small text) */
 }
-/* A card lying in a sort tray is small: a thin frame, a thin outline, no lip. */
-.ws-sort-card.is-sorted { --frame: 4px; --radius: 8px; box-shadow: 0 0 0 1.5px #16306a; }
+/* A card lying in a sort tray is small: a thin rim and border. */
+.ws-sort-card.is-sorted { --rim: 2px; --band: 3px; --radius: 7px; }
 .ws-focus__piece { stroke: #f4f8ff; }            /* the piece flying out onto the plan keeps the plan's white line */
 
 /* ----- The crew's huddle at the plan table (js/learning/crew-huddle.js): one painted scene, animated -----
