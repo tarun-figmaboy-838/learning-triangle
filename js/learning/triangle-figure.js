@@ -19,13 +19,26 @@ const MAX_SCALE = PX_PER_CM * 0.78;     // small shapes are never blown up past 
  * far"). Only if no place round the arc fits does it move outwards. `text` sets the box's width.
  */
 export function insideLabelPoint(vertices, i, { radius, fontSize, text = '00°', line = 13, arc = 8 }) {
-  const { u, w, theta, bisector } = cornerFrame(vertices, i);
-  const hw = text.length * fontSize * 0.3 + 3;
-  const hh = fontSize * 0.5;
   // Clear space all round the value (user, 15 Dec: "ui/text touching each other"): its box keeps a margin from the
-  // side lines' full width (`line`, the widest the side is drawn, lit) and from the arc's (`arc`).
-  const arcGap = radius > 0 ? arc / 2 + fontSize * 0.3 : 0;
-  const sideGap = line / 2 + fontSize * 0.28;
+  // side lines' full width (`line`, the widest the side is drawn, lit) and from the arc's (`arc`)...
+  const roomy = cornerPoint(vertices, i, {
+    radius, fontSize, hw: text.length * fontSize * 0.3 + 3,
+    sideGap: line / 2 + fontSize * 0.28, arcGap: radius > 0 ? arc / 2 + fontSize * 0.3 : 0,
+  });
+  // ...unless that margin has no room in a sharp corner (a 29° under a shallow 122°) and would push the value along
+  // the bisector away from its own corner, towards another: there it keeps the tighter spacing it always had.
+  const near = radius + fontSize * 2.4 + text.length * fontSize * 0.3;
+  if (Math.hypot(roomy[0] - vertices[i][0], roomy[1] - vertices[i][1]) <= near) return roomy;
+  return cornerPoint(vertices, i, {
+    radius, fontSize, hw: text.length * fontSize * 0.29 + 2, sideGap: fontSize * 0.12, arcGap: radius > 0 ? fontSize * 0.3 : 0,
+  });
+}
+
+/** insideLabelPoint's search for one set of gaps: a value box (half-width hw) clear of the arc by arcGap and of both
+ *  sides by sideGap, as near the bisector and the arc as it fits. */
+function cornerPoint(vertices, i, { radius, fontSize, hw, sideGap, arcGap }) {
+  const { u, w, theta, bisector } = cornerFrame(vertices, i);
+  const hh = fontSize * 0.5;
   const inward = (dir, other) => { const n = [-dir[1], dir[0]]; return n[0] * other[0] + n[1] * other[1] > 0 ? n : [-n[0], -n[1]]; };
   const normals = [inward(u, w), inward(w, u)];
   const corners = [[-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh]];

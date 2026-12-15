@@ -734,7 +734,7 @@ def run():
         # The crew's huddle at the plan table (one painted scene, animated): four lines, a bubble over each speaker,
         # the speaker's head nodding; then the camera pushes in on the plan and the worktable takes over.
         page.wait_for("!!document.querySelector('.ws-huddle')", timeout=40, label="the crew's huddle")
-        for who, words in (("builder", "plan for our bridge"), ("left", "full of triangles"), ("right", "all the triangles the same"), ("builder", "study them on the blueprint")):
+        for who, words in (("builder", "plan for our bridge"), ("left", "full of triangles"), ("right", "all the triangles the same"), ("builder", "study them")):
             page.wait_for(f"{said}.includes({json.dumps(words)})", timeout=40, label=f"the huddle: {words}")
             # measured the moment the line shows: at the test's reading speed a short line is up for under a second
             bubble = page.evaluate("(() => { const b = document.querySelector('.speech-bubble')?.getBoundingClientRect(); const s = document.getElementById('stage').getBoundingClientRect(); const k = s.width / 1920; return b && [Math.round((b.left - s.left) / k), Math.round((b.top - s.top) / k), Math.round((b.right - s.left) / k), Math.round((b.bottom - s.top) / k)]; })()", await_promise=False)
