@@ -157,7 +157,7 @@ export function createTriangleCanvas({ host, width, height, audio }) {
     return `M ${fmt(p0[0])} ${fmt(p0[1])} A ${r} ${r} 0 0 ${sign > 0 ? 1 : 0} ${fmt(p1[0])} ${fmt(p1[1])}`;
   }
   /** Where corner i's value goes: inside the triangle, along the corner's bisector, past its mark. */
-  const cornerLabelPoint = (pts, i, text) => insideLabelPoint(pts, i, { radius: CORNER_RADIUS, fontSize: ANGLE_FONT, text });
+  const cornerLabelPoint = (pts, i, text, right = false) => insideLabelPoint(pts, i, { radius: CORNER_RADIUS, fontSize: ANGLE_FONT, text, square: right ? SQUARE : 0 });
   /** The filled slice of corner i: from the vertex out to the arc and back (the arc may be partly swept). */
   function wedgePath(pts, i, radius = CORNER_RADIUS, fraction = 1) {
     const v = pts[i];
@@ -233,7 +233,7 @@ export function createTriangleCanvas({ host, width, height, audio }) {
       setHidden(a.wedge, !showArc && !showSquare);
       setHidden(a.square, !showSquare);
       a.label.textContent = formatDeg(measured.shownDeg[i]);
-      const [lx, ly] = cornerLabelPoint(points, i, a.label.textContent);
+      const [lx, ly] = cornerLabelPoint(points, i, a.label.textContent, showSquare);
       for (const t of [a.label, a.query]) { t.setAttribute('x', fmt(lx)); t.setAttribute('y', fmt(ly)); t.style.transformOrigin = `${fmt(lx)}px ${fmt(ly)}px`; }   // pops scale round its own centre
       setHidden(a.label, !inSet(visible.angleLabels, i));
       setHidden(a.query, !inSet(visible.questionMarks, i) || inSet(visible.angleLabels, i));
@@ -423,7 +423,7 @@ export function createTriangleCanvas({ host, width, height, audio }) {
     // The arrow and its ghost go first: if they cross this corner's value, the value steps back until the drag
     // starts (it is back, and live, as soon as the corner moves).
     const text = angles[index].label.textContent;
-    const [lx, ly] = cornerLabelPoint(points, index, text);
+    const [lx, ly] = cornerLabelPoint(points, index, text, !angles[index].square.classList.contains('ws-hidden'));   // where the value really is
     const hw = text.length * ANGLE_FONT * 0.29 + 16;
     const hh = ANGLE_FONT * 0.5 + 16;
     const crossed = Array.from({ length: 13 }, (_, k) => vec.add(from, vec.mul(dir, 30 + k * 7.6)))

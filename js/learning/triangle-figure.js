@@ -18,11 +18,11 @@ const MAX_SCALE = PX_PER_CM * 0.78;     // small shapes are never blown up past 
  * than being pushed out along the bisector and floating away from its arc (user: "74 look perfect but 28 look
  * far"). Only if no place round the arc fits does it move outwards. `text` sets the box's width.
  */
-export function insideLabelPoint(vertices, i, { radius, fontSize, text = '00°', line = 13, arc = 8 }) {
+export function insideLabelPoint(vertices, i, { radius, fontSize, text = '00°', line = 13, arc = 8, square = 0, clearOf = null, want = 0 }) {
   // Clear space all round the value (user, 15 Dec: "ui/text touching each other"): its box keeps a margin from the
   // side lines' full width (`line`, the widest the side is drawn, lit) and from the arc's (`arc`)...
   const roomy = cornerPoint(vertices, i, {
-    radius, fontSize, hw: text.length * fontSize * 0.3 + 3,
+    radius, fontSize, square, clearOf, want, hw: text.length * fontSize * 0.3 + 3,
     sideGap: line / 2 + fontSize * 0.28, arcGap: radius > 0 ? arc / 2 + fontSize * 0.3 : 0,
   });
   // ...unless that margin has no room in a sharp corner (a 29° under a shallow 122°) and would push the value along
@@ -30,19 +30,31 @@ export function insideLabelPoint(vertices, i, { radius, fontSize, text = '00°',
   const near = radius + fontSize * 2.4 + text.length * fontSize * 0.3;
   if (Math.hypot(roomy[0] - vertices[i][0], roomy[1] - vertices[i][1]) <= near) return roomy;
   return cornerPoint(vertices, i, {
-    radius, fontSize, hw: text.length * fontSize * 0.29 + 2, sideGap: fontSize * 0.12, arcGap: radius > 0 ? fontSize * 0.3 : 0,
+    radius, fontSize, square, clearOf, want, hw: text.length * fontSize * 0.29 + 2, sideGap: fontSize * 0.12, arcGap: radius > 0 ? fontSize * 0.3 : 0,
   });
 }
 
 /** insideLabelPoint's search for one set of gaps: a value box (half-width hw) clear of the arc by arcGap and of both
- *  sides by sideGap, as near the bisector and the arc as it fits. */
-function cornerPoint(vertices, i, { radius, fontSize, hw, sideGap, arcGap }) {
+ *  sides by sideGap, as near the bisector and the arc as it fits. With `clearOf` (a place -> its gap from the other
+ *  values), the place nearest the bisector that keeps `want` px from them, else the clearest place round the mark. */
+function cornerPoint(vertices, i, { radius, fontSize, square = 0, clearOf = null, want = 0, hw, sideGap, arcGap }) {
   const { u, w, theta, bisector } = cornerFrame(vertices, i);
   const hh = fontSize * 0.5;
   const inward = (dir, other) => { const n = [-dir[1], dir[0]]; return n[0] * other[0] + n[1] * other[1] > 0 ? n : [-n[0], -n[1]]; };
   const normals = [inward(u, w), inward(w, u)];
   const corners = [[-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh]];
-  const offArc = (cx, cy) => Math.hypot(Math.max(0, Math.abs(cx) - hw), Math.max(0, Math.abs(cy) - hh)) >= radius + arcGap;
+  const offCircle = (cx, cy) => Math.hypot(Math.max(0, Math.abs(cx) - hw), Math.max(0, Math.abs(cy) - hh)) >= radius + arcGap;
+  // A right angle is marked by its square (side `square`), not an arc: the value clears the square itself, so it sits
+  // snug by it. Kept clear of the arc's circle instead, a 90° drifted up into the next corner's 60° (user, 15 Dec).
+  // Box and square are apart if some axis (x, y or either side) separates them.
+  const mark = square > 0 ? [[-arcGap, -arcGap], [square + arcGap, -arcGap], [square + arcGap, square + arcGap], [-arcGap, square + arcGap]]
+    .map(([a, b]) => [u[0] * a + w[0] * b, u[1] * a + w[1] * b]) : null;
+  const offSquare = (cx, cy) => [[1, 0], [0, 1], u, w].some((axis) => {
+    const box = corners.map(([ox, oy]) => (cx + ox) * axis[0] + (cy + oy) * axis[1]);
+    const sq = mark.map(([x, y]) => x * axis[0] + y * axis[1]);
+    return Math.max(...box) <= Math.min(...sq) || Math.max(...sq) <= Math.min(...box);
+  });
+  const offArc = mark ? offSquare : offCircle;
   const inside = (cx, cy) => normals.every((n) => Math.min(...corners.map(([ox, oy]) => (cx + ox) * n[0] + (cy + oy) * n[1])) >= sideGap);
   // The nearest point along a ray where the box keeps its gap from the arc (the box is tested, not its centre).
   const reach = (dir, ok) => {
@@ -57,13 +69,20 @@ function cornerPoint(vertices, i, { radius, fontSize, hw, sideGap, arcGap }) {
   const base = Math.atan2(bisector[1], bisector[0]);
   const limit = theta / 2 - 0.05;
   const STEP = Math.PI / 90;                           // 2°
+  let best = null;
+  let bestScore = -Infinity;
   for (let k = 0; k * STEP <= limit; k += 1) {
     for (const sign of k === 0 ? [1] : [1, -1]) {
       const phi = base + sign * k * STEP;
       const [cx, cy] = reach([Math.cos(phi), Math.sin(phi)], offArc);
-      if (inside(cx, cy)) return [vertices[i][0] + cx, vertices[i][1] + cy];
+      if (!inside(cx, cy)) continue;
+      const at = [vertices[i][0] + cx, vertices[i][1] + cy];
+      if (!clearOf) return at;
+      const score = Math.min(clearOf(at), want);
+      if (score > bestScore + 0.5) { best = at; bestScore = score; }
     }
   }
+  if (best) return best;
   const [cx, cy] = reach(bisector, (x, y) => offArc(x, y) && inside(x, y));
   return [vertices[i][0] + cx, vertices[i][1] + cy];
 }
@@ -220,11 +239,27 @@ function labelLayout(vertices, m, { labels, arcs, square, stroke, labelSize, rad
   }
   if (labels === 'angles' || labels === 'both') {
     const texts = [0, 1, 2].map((i) => formatDeg(m.shownDeg[i]));
-    const points = [0, 1, 2].map((i) => insideLabelPoint(vertices, i, { radius: (arcs || (square && m.rightAt === i)) ? radius : 0, fontSize: labelSize, text: texts[i], line: stroke + 3, arc: stroke }));
+    const place = (i, extra = {}) => insideLabelPoint(vertices, i, { radius: (arcs || (square && m.rightAt === i)) ? radius : 0, square: square && m.rightAt === i ? radius * 0.72 : 0, fontSize: labelSize, text: texts[i], line: stroke + 3, arc: stroke, ...extra });
+    const points = [0, 1, 2].map((i) => place(i));
     // A flat or small figure can leave no room inside a corner: its value would cross the far side or drift off
     // towards another corner (a 30° beside a shallow 120°). That value sits just outside its own corner instead.
     for (let i = 0; i < 3; i += 1) {
       if (!boxInTriangle(vertices, points[i], texts[i].length * labelSize * 0.29 + 2, labelSize * 0.5)) points[i] = outsideLabelPoint(vertices, i, texts[i], labelSize);
+    }
+    // Two values only just apart read as one stack (a short right triangle's 90° under its 60°: user, 15 Dec "number
+    // placement bug"): the larger angle's value (else the other's) takes another place round its own mark, the one
+    // nearest its bisector that keeps a clear gap from the other two, if its corner has one.
+    const half = (i) => [texts[i].length * labelSize * 0.29 + 3, labelSize * 0.5 + 2];
+    const gap = (p, i, j) => Math.max(Math.abs(p[0] - points[j][0]) - half(i)[0] - half(j)[0], Math.abs(p[1] - points[j][1]) - half(i)[1] - half(j)[1]);
+    const want = labelSize * 0.8;
+    for (const [i, j] of [[0, 1], [1, 2], [0, 2]]) {
+      if (gap(points[i], i, j) >= want) continue;
+      for (const k of m.shownDeg[i] >= m.shownDeg[j] ? [i, j] : [j, i]) {
+        const others = [0, 1, 2].filter((o) => o !== k);
+        const clearOf = (p) => Math.min(...others.map((o) => gap(p, k, o)));
+        const at = place(k, { clearOf, want });
+        if (clearOf(at) >= want && boxInTriangle(vertices, at, half(k)[0] - 1, labelSize * 0.5)) { points[k] = at; break; }
+      }
     }
     placeClearOfEachOther(vertices, points, texts, m.shownDeg, labelSize);
     for (let i = 0; i < 3; i += 1) out.push({ kind: 'angle', i, text: texts[i], at: points[i] });
