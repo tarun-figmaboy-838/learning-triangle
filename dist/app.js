@@ -1031,7 +1031,6 @@ const VO_LINES = {
 "What do you notice about the angles?": { id: "vo037", file: "vo037.m4a", ogg: "vo037.ogg", seconds: 2.89, speaker: "builder" },
 "All three angles are less than 90°. So they are acute angles.": { id: "vo038", file: "vo038.m4a", ogg: "vo038.ogg", seconds: 7.07, speaker: "builder" },
 "Can you make one angle exactly 90°?": { id: "vo040", file: "vo040.m4a", ogg: "vo040.ogg", seconds: 4.47, speaker: "builder" },
-"Drag a vertex; angles change live.": { id: "vo067", file: "vo067.m4a", ogg: "vo067.ogg", seconds: 4.09, speaker: "builder" },
 "What if one of the angles was obtuse?": { id: "vo042", file: "vo042.m4a", ogg: "vo042.ogg", seconds: 3.27, speaker: "builder" },
 "Drag any vertex to make any angle obtuse.": { id: "vo068", file: "vo068.m4a", ogg: "vo068.ogg", seconds: 3.94, speaker: "builder" },
 "A triangle with one angle greater than 90° is called an obtuse-angled triangle.": { id: "vo043", file: "vo043.m4a", ogg: "vo043.ogg", seconds: 6.85, speaker: "builder" },
@@ -1101,6 +1100,7 @@ const VO_LINES = {
 "Wow, it's full of triangles!": { id: "vo119", file: "vo119.m4a", ogg: "vo119.ogg", seconds: 2.78, speaker: "left" },
 "Are all the triangles the same?": { id: "vo120", file: "vo120.m4a", ogg: "vo120.ogg", seconds: 2.14, speaker: "right" },
 "No! Let's study them.": { id: "vo121", file: "vo121-v2.m4a", ogg: "vo121-v2.ogg", seconds: 2.49, speaker: "builder" },
+"Drag any vertex to make any angle 90°.": { id: "vo122", file: "vo122.m4a", ogg: "vo122.ogg", seconds: 4.1, speaker: "builder" },
 };
 return { VO_LINES };
 });
@@ -2168,14 +2168,6 @@ const VO_WORD_TIMES = Object.freeze({
 1828,
 3242
 ],
-"vo067": [
-320,
-622,
-925,
-2140,
-2985,
-3428
-],
 "vo042": [
 320,
 479,
@@ -2852,6 +2844,16 @@ const VO_WORD_TIMES = Object.freeze({
 1310,
 1522,
 2038
+],
+"vo122": [
+320,
+495,
+944,
+1293,
+1838,
+2013,
+2452,
+2911
 ]
 });
 return { VO_WORD_TIMES };
@@ -4346,7 +4348,7 @@ badge: SHAPE_NAMES.acute, tone: 'acute', cues: { highlight: '3 acute angles', na
 narration: 'A triangle which has 3 acute angles is called an acute-angled triangle.', focus: 'acute-angled' },
 { id: 'L15', kind: 'drag', triangle: EQUILATERAL_5, keep: true, requires: 'acute', goal: 'right', hintVertex: 0,
 show: { angleArcs: true, angleLabels: true, square: true },
-narration: 'Can you make one angle exactly 90°?', instruction: 'Drag a vertex; angles change live.',
+narration: 'Can you make one angle exactly 90°?', instruction: 'Drag any vertex to make any angle 90°.',
 success: { narration: 'Great job! You made a 90° angle.', praise: 'Great job!' },
 assisted: { explain: 'I moved this vertex until one corner became a square corner.', narration: 'Now one angle is 90°.' } },
 { id: 'L16', kind: 'discover', triangle: { angles: [55, 90, 35], base: 5 }, keep: true, requires: 'right',

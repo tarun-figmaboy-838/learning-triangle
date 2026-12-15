@@ -25,7 +25,8 @@ PAUSES = {
     "vo095": [4060],   # "a triangle can be acute ... angled, right-angled or obtuse-angled" (530 ms)
     "vo060": [840],    # "Acute ... angled. All angles are less than 90°." (230 ms)
     "vo044": [1700],   # "Which of these are a ... cute-angled triangles?" (150 ms)
-    "vo039": [5220],   # "... is called an acute-angled ... triangle." (150 ms)
+    "vo039": [5220],
+    # vo122 "make any angle ... 90 degrees" (460 ms) was cut with `tighten.py vo122:2820` when it was recorded   # "... is called an acute-angled ... triangle." (150 ms)
 }
 PAUSE_MS = 80
 FADE_MS = 10
@@ -79,8 +80,15 @@ def tighten(clip_id, filename, starts):
 
 
 def main():
+    """No arguments: the PAUSES above. Or clip:ms pairs, e.g. `tighten.py vo122:2820` (a pause the gap list found)."""
+    pauses = PAUSES
+    if len(sys.argv) > 1:
+        pauses = {}
+        for arg in sys.argv[1:]:
+            clip_id, at = arg.split(":")
+            pauses.setdefault(clip_id, []).append(int(at))
     source = open(LINES_JS, encoding="utf-8").read()
-    for clip_id, starts in PAUSES.items():
+    for clip_id, starts in pauses.items():
         filename = re.search(rf'id: "{clip_id}", file: "([^"]+)"', source).group(1)
         seconds = tighten(clip_id, filename, starts)
         source, count = re.subn(rf'(id: "{clip_id}", file: "[^"]+"(?:, ogg: "[^"]+")?, seconds: )[\d.]+', rf"\g<1>{seconds}", source)

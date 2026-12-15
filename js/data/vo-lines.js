@@ -14,7 +14,6 @@ export const VO_LINES = {
   "What do you notice about the angles?": { id: "vo037", file: "vo037.m4a", ogg: "vo037.ogg", seconds: 2.89, speaker: "builder" },
   "All three angles are less than 90°. So they are acute angles.": { id: "vo038", file: "vo038.m4a", ogg: "vo038.ogg", seconds: 7.07, speaker: "builder" },
   "Can you make one angle exactly 90°?": { id: "vo040", file: "vo040.m4a", ogg: "vo040.ogg", seconds: 4.47, speaker: "builder" },
-  "Drag a vertex; angles change live.": { id: "vo067", file: "vo067.m4a", ogg: "vo067.ogg", seconds: 4.09, speaker: "builder" },
   "What if one of the angles was obtuse?": { id: "vo042", file: "vo042.m4a", ogg: "vo042.ogg", seconds: 3.27, speaker: "builder" },
   "Drag any vertex to make any angle obtuse.": { id: "vo068", file: "vo068.m4a", ogg: "vo068.ogg", seconds: 3.94, speaker: "builder" },
   "A triangle with one angle greater than 90° is called an obtuse-angled triangle.": { id: "vo043", file: "vo043.m4a", ogg: "vo043.ogg", seconds: 6.85, speaker: "builder" },
@@ -84,4 +83,5 @@ export const VO_LINES = {
   "Wow, it's full of triangles!": { id: "vo119", file: "vo119.m4a", ogg: "vo119.ogg", seconds: 2.78, speaker: "left" },
   "Are all the triangles the same?": { id: "vo120", file: "vo120.m4a", ogg: "vo120.ogg", seconds: 2.14, speaker: "right" },
   "No! Let's study them.": { id: "vo121", file: "vo121-v2.m4a", ogg: "vo121-v2.ogg", seconds: 2.49, speaker: "builder" },
+  "Drag any vertex to make any angle 90°.": { id: "vo122", file: "vo122.m4a", ogg: "vo122.ogg", seconds: 4.1, speaker: "builder" },
 };

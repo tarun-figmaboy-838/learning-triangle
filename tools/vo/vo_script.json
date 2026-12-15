@@ -631,16 +631,6 @@
   "seconds": 3.13
  },
  {
-  "id": "vo067",
-  "speaker": "builder",
-  "line": "Drag a vertex; angles change live.",
-  "spoken": "Drag a vertex; angles change live.",
-  "where": [
-   "Triangle workshop"
-  ],
-  "seconds": 4.09
- },
- {
   "id": "vo068",
   "speaker": "builder",
   "line": "Drag any vertex to make any angle obtuse.",
@@ -1179,5 +1169,15 @@
    "Crew huddle"
   ],
   "seconds": 2.49
+ },
+ {
+  "id": "vo122",
+  "speaker": "builder",
+  "line": "Drag any vertex to make any angle 90°.",
+  "spoken": "Drag any vertex to make any angle 90 degrees.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 4.51
  }
 ]

@@ -171,7 +171,7 @@ export const LEARNING_SCREENS = Object.freeze([
   // The same triangle the learner has been looking at: its angles change only under the learner's own drag.
   { id: 'L15', kind: 'drag', triangle: EQUILATERAL_5, keep: true, requires: 'acute', goal: 'right', hintVertex: 0,
     show: { angleArcs: true, angleLabels: true, square: true },
-    narration: 'Can you make one angle exactly 90°?', instruction: 'Drag a vertex; angles change live.',
+    narration: 'Can you make one angle exactly 90°?', instruction: 'Drag any vertex to make any angle 90°.',
     success: { narration: 'Great job! You made a 90° angle.', praise: 'Great job!' },
     assisted: { explain: 'I moved this vertex until one corner became a square corner.', narration: 'Now one angle is 90°.' } },
   { id: 'L16', kind: 'discover', triangle: { angles: [55, 90, 35], base: 5 }, keep: true, requires: 'right',

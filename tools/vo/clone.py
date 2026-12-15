@@ -27,7 +27,7 @@ import tempfile
 import wave
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from record import ROOT, SCRIPT, VO_DIR, lesson_lines, seconds_of, write_map  # noqa: E402
+from record import ROOT, SCRIPT, VO_DIR, clip_file, lesson_lines, new_clip_file, seconds_of, write_map  # noqa: E402
 from media import to_ogg  # noqa: E402  (record.py put tools/ on the path)
 
 REFERENCE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reference")
@@ -178,9 +178,9 @@ def main():
             by_line[text] = row
         if row not in rows:
             rows.append(row)
-    has_clip = lambda row: any(os.path.exists(os.path.join(VO_DIR, f"{row['id']}.{ext}")) for ext in ("mp3", "m4a"))
+    has_clip = lambda row: any(clip_file(row["id"], ext) for ext in ("mp3", "m4a"))
     todo = [row for row in rows if row["id"] in wanted] if wanted else [row for row in rows if not has_clip(row)]
-    todo = [row for row in todo if not os.path.exists(os.path.join(VO_DIR, f"{row['id']}.mp3"))]   # never replace studio clips
+    todo = [row for row in todo if not clip_file(row["id"], "mp3")]   # never replace studio clips
     if not todo:
         print("every lesson line has a clip")
         return
@@ -193,8 +193,12 @@ def main():
             voice = row["speaker"] if row["speaker"] in VOICES else "builder"
             if voice not in references:
                 references[voice] = build_reference(work, voice)
-            clip = os.path.join(VO_DIR, f"{row['id']}.m4a")
+            old = clip_file(row["id"], "m4a")
+            clip = os.path.join(VO_DIR, new_clip_file(row["id"]))   # a re-recording gets a new name (cached /assets)
             row["spoken"] = speak(model, references[voice], voice, row["line"], clip, work)
+            for name in (old, old and old[:-4] + ".ogg"):
+                if name and os.path.exists(os.path.join(VO_DIR, name)):
+                    os.remove(os.path.join(VO_DIR, name))
             row["seconds"] = seconds_of(clip)
             print(f"recorded {row['id']} ({row['seconds']} s, {voice}): {row['line']}")
             json.dump(script, open(SCRIPT, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
