@@ -7,7 +7,6 @@
  */
 import { buildTriangleFigure, CARD_ARC_RADIUS } from './triangle-figure.js';
 import { svgEl } from './triangle-draw.js';
-import { createDraftingPen } from './drafting-pen.js';
 import { playClassAnimation, prefersReducedMotion } from '../core/motion.js';
 
 /**
@@ -71,7 +70,7 @@ function boxIn(host, el) {
   return { left: (r.left - h.left) / k, top: (r.top - h.top) / k, width: r.width / k, height: r.height / k, cx: (r.left + r.width / 2 - h.left) / k, cy: (r.top + r.height / 2 - h.top) / k };
 }
 /** Moves `el` from where it was (`before`, a client rect) to where it is now, smoothly (FLIP). */
-function flipFrom(el, before, ms = 620) {
+function flipFrom(el, before, ms = 620, easing = 'cubic-bezier(0.22, 0.9, 0.3, 1)') {
   if (reduced() || !el.animate) return Promise.resolve();
   const after = el.getBoundingClientRect();
   const host = el.offsetParent ?? el.parentElement;
@@ -79,7 +78,7 @@ function flipFrom(el, before, ms = 620) {
   const dx = (before.left - after.left) / k;
   const dy = (before.top - after.top) / k;
   if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return Promise.resolve();
-  const anim = el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }], { duration: ms, easing: 'cubic-bezier(0.22, 0.9, 0.3, 1)' });
+  const anim = el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }], { duration: ms, easing });
   return anim.finished.catch(() => {});
 }
 
@@ -262,12 +261,12 @@ export function createTagDock({ overlayEl, at = {} }) {
       return tag;
     },
     /** The whole stack moves to `at` (left/top in overlay px) as a row or a column, smoothly. */
-    async moveTo(next, { row = false, ms = 760 } = {}) {
+    async moveTo(next, { row = false, ms = 760, easing } = {}) {
       const tags = [...dock.children];
       const before = tags.map((t) => t.getBoundingClientRect());
       place(dock, next);
       dock.classList.toggle('ws-dock--row', row);
-      await Promise.all(tags.map((t, i) => flipFrom(t, before[i], ms)));
+      await Promise.all(tags.map((t, i) => flipFrom(t, before[i], ms, easing)));
     },
     pulse(i) { const tag = dock.children[i]; return tag ? playClassAnimation(tag, 'is-pulse', 700) : Promise.resolve(); },
     remove: () => leave(dock),
@@ -1031,42 +1030,7 @@ export function createBridgeDrawing({ overlayEl }) {
 
   const wait = (ms) => new Promise((r) => setTimeout(r, reduced() ? 0 : ms));
   const setNode = (name) => nodeEls[name].classList.add('is-set');
-  // The pencil follows the newest stroke's growing end (strokes overlap a little, so it glides from one to the next
-  // rather than jumping), and lifts off a moment after the last one.
-  const banner = () => svg.closest('.workshop')?.querySelector('.ws-narration:not([hidden])')?.getBoundingClientRect() ?? null;
-  const pen = createDraftingPen(svg, { reduced, avoid: banner });
-  const follow = { piece: null, at: null, raf: 0, last: 0, liftTimer: 0 };
-  function tipOf(p) {
-    const left = parseFloat(getComputedStyle(p.line).strokeDashoffset) || 0;
-    const t = Math.min(1, Math.max(0, 1 - left / p.length));
-    const [a, b] = p.ends.map(V);
-    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-  }
-  function followFrame(now) {
-    const target = tipOf(follow.piece);
-    const k = Math.min(1, (now - follow.last) / 45);
-    follow.last = now;
-    follow.at = follow.at ? follow.at.map((v, i) => v + (target[i] - v) * k) : target;
-    pen.moveTo(follow.at[0], follow.at[1], 1 / view.s);
-    follow.raf = requestAnimationFrame(followFrame);
-  }
-  function penOnto(p) {
-    clearTimeout(follow.liftTimer);
-    follow.piece = p;
-    if (!follow.raf) {
-      follow.last = performance.now();
-      follow.at = null;
-      followFrame(follow.last);
-      pen.show();
-    }
-  }
-  function penOff() {
-    clearTimeout(follow.liftTimer);
-    follow.liftTimer = setTimeout(() => {
-      pen.hide();
-      setTimeout(() => { if (!svg.querySelector('.ws-pen.is-on')) { cancelAnimationFrame(follow.raf); follow.raf = 0; } }, 260);
-    }, 220);
-  }
+  // No pencil on the plan (the user, 15 Dec: "remove pencil from last recall screen"): its lines draw themselves.
   /** Pencils the pieces in, one after another (a piece already drawn is skipped); its joints are set as it starts. */
   async function pencil(list, { audio, ms }) {
     const todo = list.filter((p) => !p.drawn);
@@ -1076,12 +1040,10 @@ export function createBridgeDrawing({ overlayEl }) {
       p.ends.forEach(setNode);
       if (reduced()) { p.line.style.strokeDashoffset = '0'; continue; }
       p.line.animate([{ strokeDashoffset: p.length }, { strokeDashoffset: 0 }], { duration: ms * 1.6, easing: 'ease-in-out', fill: 'forwards' });
-      penOnto(p);
       audio?.play('pencil', { seconds: ms / 1000 });
       await wait(ms);
     }
     await wait(todo.length ? ms * 1.6 : 0);
-    if (todo.length) penOff();
     for (const p of todo) { p.line.style.strokeDasharray = ''; p.line.style.strokeDashoffset = ''; p.line.getAnimations?.().forEach((a) => a.cancel()); }
     if ([...pieces.values()].every((p) => p.drawn)) svg.classList.add('is-drawn');
   }
@@ -1098,7 +1060,7 @@ export function createBridgeDrawing({ overlayEl }) {
   const ANGLE_KINDS = ['acute', 'right', 'obtuse'];
   return {
     element: svg,
-    /** Draws the members stage by stage (the game's build order) with the pen. */
+    /** Draws the members stage by stage (the game's build order), each line drawing itself. */
     async draw({ audio, perMemberMs = 120 } = {}) {
       for (const id of memberIds) await pencil(piecesOf(...id.split('-')), { audio, ms: perMemberMs });
     },

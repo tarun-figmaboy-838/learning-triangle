@@ -269,7 +269,12 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
       // fallback once eased it into 5 / 5 / 5.3): only the camera moves, framing it and where its goal lies.
       prepared = 'kept';
       canvas.setVisible(startVisibility(screen), { merge: false });
-      await canvas.moveCamera(cameraFor(room, framed(screen, canvas.points), screen), { duration: 950, signal: signal() });
+      const to = cameraFor(room, framed(screen, canvas.points), screen);
+      // L22: the tags under the triangle travel with it, at the camera's pace and easing (user, 15 Dec: they set off
+      // only after it had stopped, "the tag shift late").
+      const tagsAlong = screen.kind === 'dualTags' && dock?.tags?.length
+        ? dock.moveTo(dockSpot(to), { row: true, ms: 950, easing: 'cubic-bezier(0.65, 0, 0.35, 1)' }) : null;
+      await Promise.all([canvas.moveCamera(to, { duration: 950, signal: signal() }), tagsAlong]);
       return;
     }
     if (shown || canvas.figures.length) {
@@ -322,6 +327,13 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
   /** A tag / praise centred under the live triangle (view px), clear of its lengths. */
   /** Clear of the bottom side's length at the camera's zoom (the lengths scale with it), plus a gap. */
   const belowLabels = (gap = 34) => Math.round(66 * (canvas.camera?.k ?? 1) + gap);
+  /** Where the row of tags stands under the triangle as camera `cam` shows it. */
+  function dockSpot(cam = canvas.camera) {
+    const pts = canvas.points.map((p) => [p[0] * cam.k + cam.tx, p[1] * cam.k + cam.ty]);
+    const xs = pts.map((p) => p[0]);
+    const bottom = Math.max(...pts.map((p) => p[1]));
+    return { left: Math.round((Math.min(...xs) + Math.max(...xs)) / 2), top: Math.round(Math.min(VIEW.height - 58, bottom + 66 * cam.k + 34)) };
+  }
   function underTriangle(offset = belowLabels()) {
     const box = viewBox();
     return { left: Math.round(box.cx), top: Math.round(Math.min(box.bottom + offset, VIEW.height - 52)), center: true };
@@ -669,6 +681,7 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
       const drawing = canvas.showFigures(items, { draw: true, signal: signal(), gapMs: 160, speed: 2 });
       await narrate(first, { focus: 'sides' });
       await withSignal(drawing, signal());
+      await pause(1400);                     // the three frames drawn stay a moment before the camera moves in
       await zoomIntoFigure(0, screen.next.triangle, nextRoom(screen), { next: nextScreen(screen) });
       let marks = null;
       await narrate(second, { focus: 'angles', cues: [{ phrase: 'angles', run: () => { marks = canvas.popQuestionMarks({ signal: signal() }); } }] });
@@ -773,7 +786,11 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
       };
       const cues = [
         { phrase: screen.cues?.highlight ?? screen.narration.split(' ')[0], run: fire(highlight) },
-        { phrase: screen.cues?.name ?? screen.badge.toLowerCase(), run: () => { live.badge ??= nameTag(screen.badge, screen.tone); } },
+        { phrase: screen.cues?.name ?? screen.badge.toLowerCase(), run: () => {
+          // By angles the highlight is a corner, but the name is the whole triangle's: its outline lights as it is said.
+          if (screen.highlightAngles) canvas.emphasiseSides([0, 1, 2], { together: true });
+          live.badge ??= nameTag(screen.badge, screen.tone);
+        } },
       ];
       await narrate(screen.narration, { focus: screen.focus, cues });
       live.badge ??= nameTag(screen.badge, screen.tone);
@@ -1090,8 +1107,7 @@ export function createLearningFlow({ board, canvas, audio, fx, gameState, qa = f
     /** L21 / L22: the two tags move under the triangle; each lights its side or its angle on its word. */
     async dualTags(screen) {
       await ensureDock(screen);
-      const box = viewBox();
-      await dock.moveTo({ left: Math.round(box.cx), top: Math.round(Math.min(VIEW.height - 58, box.bottom + belowLabels())) }, { row: true });
+      await dock.moveTo(dockSpot(), { row: true });         // (already there when it came with the camera)
       const m = canvas.measured;
       await narrate(screen.narration, { focus: screen.focus, cues: [
         { phrase: screen.cues.sides, run: () => { canvas.clearEmphasis(); canvas.emphasiseSides(equalSideIndices(), { together: true }); dock.pulse(0); audio.play('bloop'); } },

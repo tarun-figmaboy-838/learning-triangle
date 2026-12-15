@@ -18,12 +18,14 @@ const MAX_SCALE = PX_PER_CM * 0.78;     // small shapes are never blown up past 
  * than being pushed out along the bisector and floating away from its arc (user: "74 look perfect but 28 look
  * far"). Only if no place round the arc fits does it move outwards. `text` sets the box's width.
  */
-export function insideLabelPoint(vertices, i, { radius, fontSize, text = '00°' }) {
+export function insideLabelPoint(vertices, i, { radius, fontSize, text = '00°', line = 13, arc = 8 }) {
   const { u, w, theta, bisector } = cornerFrame(vertices, i);
-  const hw = text.length * fontSize * 0.29 + 2;
+  const hw = text.length * fontSize * 0.3 + 3;
   const hh = fontSize * 0.5;
-  const arcGap = radius > 0 ? fontSize * 0.3 : 0;
-  const sideGap = fontSize * 0.12;                     // with the glyphs' own margin, clear of the side's stroke
+  // Clear space all round the value (user, 15 Dec: "ui/text touching each other"): its box keeps a margin from the
+  // side lines' full width (`line`, the widest the side is drawn, lit) and from the arc's (`arc`).
+  const arcGap = radius > 0 ? arc / 2 + fontSize * 0.3 : 0;
+  const sideGap = line / 2 + fontSize * 0.28;
   const inward = (dir, other) => { const n = [-dir[1], dir[0]]; return n[0] * other[0] + n[1] * other[1] > 0 ? n : [-n[0], -n[1]]; };
   const normals = [inward(u, w), inward(w, u)];
   const corners = [[-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh]];
@@ -205,7 +207,7 @@ function labelLayout(vertices, m, { labels, arcs, square, stroke, labelSize, rad
   }
   if (labels === 'angles' || labels === 'both') {
     const texts = [0, 1, 2].map((i) => formatDeg(m.shownDeg[i]));
-    const points = [0, 1, 2].map((i) => insideLabelPoint(vertices, i, { radius: (arcs || (square && m.rightAt === i)) ? radius : 0, fontSize: labelSize, text: texts[i] }));
+    const points = [0, 1, 2].map((i) => insideLabelPoint(vertices, i, { radius: (arcs || (square && m.rightAt === i)) ? radius : 0, fontSize: labelSize, text: texts[i], line: stroke + 3, arc: stroke }));
     // A flat or small figure can leave no room inside a corner: its value would cross the far side or drift off
     // towards another corner (a 30° beside a shallow 120°). That value sits just outside its own corner instead.
     for (let i = 0; i < 3; i += 1) {

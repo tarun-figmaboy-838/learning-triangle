@@ -1035,7 +1035,7 @@ const VO_LINES = {
 "What if one of the angles was obtuse?": { id: "vo042", file: "vo042.m4a", ogg: "vo042.ogg", seconds: 3.27, speaker: "builder" },
 "Drag any vertex to make any angle obtuse.": { id: "vo068", file: "vo068.m4a", ogg: "vo068.ogg", seconds: 3.94, speaker: "builder" },
 "A triangle with one angle greater than 90° is called an obtuse-angled triangle.": { id: "vo043", file: "vo043.m4a", ogg: "vo043.ogg", seconds: 6.85, speaker: "builder" },
-"Which of these are acute-angled triangles?": { id: "vo044", file: "vo044.m4a", ogg: "vo044.ogg", seconds: 3.95, speaker: "builder" },
+"Which of these are acute-angled triangles?": { id: "vo044", file: "vo044-v2.m4a", ogg: "vo044-v2.ogg", seconds: 3.86, speaker: "builder" },
 "What type of triangle is this by its sides?": { id: "vo048", file: "vo048.m4a", ogg: "vo048.ogg", seconds: 4.14, speaker: "builder" },
 "What type is this triangle by its angles?": { id: "vo049", file: "vo049.m4a", ogg: "vo049.ogg", seconds: 3.78, speaker: "builder" },
 "So a triangle can be classified by both its sides and its angles.": { id: "vo051", file: "vo051.m4a", ogg: "vo051.ogg", seconds: 6.41, speaker: "builder" },
@@ -1044,7 +1044,7 @@ const VO_LINES = {
 "Scalene. All sides are different.": { id: "vo057", file: "vo057.m4a", ogg: "vo057.ogg", seconds: 3.56, speaker: "builder" },
 "Isosceles. Two sides are equal.": { id: "vo058", file: "vo058.m4a", ogg: "vo058.ogg", seconds: 3.3, speaker: "builder" },
 "Equilateral. All three sides are equal.": { id: "vo059", file: "vo059.m4a", ogg: "vo059.ogg", seconds: 4.23, speaker: "builder" },
-"Acute-angled. All angles are less than 90°.": { id: "vo060", file: "vo060.m4a", ogg: "vo060.ogg", seconds: 4.97, speaker: "builder" },
+"Acute-angled. All angles are less than 90°.": { id: "vo060", file: "vo060-v2.m4a", ogg: "vo060-v2.ogg", seconds: 4.79, speaker: "builder" },
 "Right-angled. One angle is 90°.": { id: "vo061", file: "vo061.m4a", ogg: "vo061.ogg", seconds: 4.27, speaker: "builder" },
 "Obtuse-angled. One angle is greater than 90°.": { id: "vo062", file: "vo062.m4a", ogg: "vo062.ogg", seconds: 5.92, speaker: "builder" },
 "Let's summarise what we learned.": { id: "vo056", file: "vo056.m4a", ogg: "vo056.ogg", seconds: 2.49, speaker: "builder" },
@@ -1068,13 +1068,13 @@ const VO_LINES = {
 "Let's measure them.": { id: "vo088", file: "vo088.m4a", ogg: "vo088.ogg", seconds: 1.61, speaker: "builder" },
 "That's correct!": { id: "vo089", file: "vo089.m4a", ogg: "vo089.ogg", seconds: 1.63, speaker: "builder" },
 "Not quite. Compare each angle with 90°.": { id: "vo090", file: "vo090.m4a", ogg: "vo090.ogg", seconds: 4.28, speaker: "builder" },
-"A triangle which has 3 acute angles is called an acute-angled triangle.": { id: "vo039", file: "vo039.m4a", ogg: "vo039.ogg", seconds: 6.89, speaker: "builder" },
+"A triangle which has 3 acute angles is called an acute-angled triangle.": { id: "vo039", file: "vo039-v2.m4a", ogg: "vo039-v2.ogg", seconds: 6.8, speaker: "builder" },
 "Great job! You made a 90° angle.": { id: "vo091", file: "vo091.m4a", ogg: "vo091.ogg", seconds: 3.7, speaker: "builder" },
 "Now one angle is 90°.": { id: "vo092", file: "vo092.m4a", ogg: "vo092.ogg", seconds: 3.27, speaker: "builder" },
 "A triangle with one angle equal to 90° is called a right-angled triangle.": { id: "vo041", file: "vo041.m4a", ogg: "vo041.ogg", seconds: 6.56, speaker: "builder" },
 "Great job! That angle is greater than 90°.": { id: "vo093", file: "vo093.m4a", ogg: "vo093.ogg", seconds: 4.67, speaker: "builder" },
 "Now one angle is greater than 90°.": { id: "vo094", file: "vo094.m4a", ogg: "vo094.ogg", seconds: 3.89, speaker: "builder" },
-"Based on its angles, a triangle can be acute-angled, right-angled or obtuse-angled.": { id: "vo095", file: "vo095.m4a", ogg: "vo095.ogg", seconds: 8.15, speaker: "builder" },
+"Based on its angles, a triangle can be acute-angled, right-angled or obtuse-angled.": { id: "vo095", file: "vo095-v2.m4a", ogg: "vo095-v2.ogg", seconds: 7.68, speaker: "builder" },
 "Not quite. An acute-angled triangle has all three angles less than 90°.": { id: "vo097", file: "vo097.m4a", ogg: "vo097.ogg", seconds: 7.09, speaker: "builder" },
 "Drag any vertex to make this a right-angled triangle.": { id: "vo098", file: "vo098.m4a", ogg: "vo098.ogg", seconds: 5.39, speaker: "builder" },
 "That's correct! A triangle with one 90° angle is a right-angled triangle.": { id: "vo099", file: "vo099.m4a", ogg: "vo099.ogg", seconds: 5.86, speaker: "builder" },
@@ -1100,7 +1100,7 @@ const VO_LINES = {
 "Here's the plan for our bridge, team.": { id: "vo118", file: "vo118.m4a", ogg: "vo118.ogg", seconds: 2.87, speaker: "builder" },
 "Wow, it's full of triangles!": { id: "vo119", file: "vo119.m4a", ogg: "vo119.ogg", seconds: 2.78, speaker: "left" },
 "Are all the triangles the same?": { id: "vo120", file: "vo120.m4a", ogg: "vo120.ogg", seconds: 2.14, speaker: "right" },
-"No! Let's study them on the blueprint.": { id: "vo121", file: "vo121.m4a", ogg: "vo121.ogg", seconds: 3.6, speaker: "builder" },
+"No! Let's study them.": { id: "vo121", file: "vo121-v2.m4a", ogg: "vo121-v2.ogg", seconds: 2.49, speaker: "builder" },
 };
 return { VO_LINES };
 });
@@ -2217,7 +2217,7 @@ const VO_WORD_TIMES = Object.freeze({
 820,
 1070,
 1440,
-2860
+2770
 ],
 "vo048": [
 320,
@@ -2293,12 +2293,12 @@ const VO_WORD_TIMES = Object.freeze({
 ],
 "vo060": [
 320,
-2170,
-2387,
-2821,
-3038,
-3255,
-3612
+1990,
+2207,
+2641,
+2858,
+3075,
+3432
 ],
 "vo061": [
 320,
@@ -2523,17 +2523,17 @@ const VO_WORD_TIMES = Object.freeze({
 ],
 "vo039": [
 330,
-638,
-1032,
-1580,
-1778,
-2125,
-2690,
-3085,
-3282,
-4178,
-4625,
-6135
+642,
+1046,
+1598,
+1800,
+2152,
+2726,
+3130,
+3732,
+4486,
+4688,
+6036
 ],
 "vo091": [
 330,
@@ -2591,13 +2591,13 @@ const VO_WORD_TIMES = Object.freeze({
 955,
 1267,
 2170,
-2326,
-2637,
-2792,
-2948,
-4590,
-5896,
-6145
+2367,
+2760,
+2957,
+3153,
+5050,
+5661,
+6225
 ],
 "vo097": [
 320,
@@ -2849,12 +2849,9 @@ const VO_WORD_TIMES = Object.freeze({
 ],
 "vo121": [
 320,
-1150,
-1341,
-2094,
-2285,
-2566,
-2758
+1310,
+1522,
+2038
 ]
 });
 return { VO_WORD_TIMES };
@@ -4228,7 +4225,7 @@ huddle: Object.freeze([
 Object.freeze({ speaker: 'builder', text: "Here's the plan for our bridge, team." }),
 Object.freeze({ speaker: 'left', text: "Wow, it's full of triangles!" }),
 Object.freeze({ speaker: 'right', text: 'Are all the triangles the same?' }),
-Object.freeze({ speaker: 'builder', text: "No! Let's study them on the blueprint." }),
+Object.freeze({ speaker: 'builder', text: "No! Let's study them." }),
 ]),
 skip: 'Skip',
 done: 'Great work! Now you can tell every triangle apart.',
@@ -5102,12 +5099,12 @@ __define('js/learning/triangle-figure.js', function () {
 const { cmPointsFromSpec, layoutFromSpec, measure, formatDeg, PX_PER_CM } = __require('js/learning/triangle-model.js');
 const { svgEl, fmt, sideLabelPoint, arcPath, squarePoints, tickSegment, outwardNormal, cornerFrame, valueHues } = __require('js/learning/triangle-draw.js');
 const MAX_SCALE = PX_PER_CM * 0.78;
-function insideLabelPoint(vertices, i, { radius, fontSize, text = '00°' }) {
+function insideLabelPoint(vertices, i, { radius, fontSize, text = '00°', line = 13, arc = 8 }) {
 const { u, w, theta, bisector } = cornerFrame(vertices, i);
-const hw = text.length * fontSize * 0.29 + 2;
+const hw = text.length * fontSize * 0.3 + 3;
 const hh = fontSize * 0.5;
-const arcGap = radius > 0 ? fontSize * 0.3 : 0;
-const sideGap = fontSize * 0.12;
+const arcGap = radius > 0 ? arc / 2 + fontSize * 0.3 : 0;
+const sideGap = line / 2 + fontSize * 0.28;
 const inward = (dir, other) => { const n = [-dir[1], dir[0]]; return n[0] * other[0] + n[1] * other[1] > 0 ? n : [-n[0], -n[1]]; };
 const normals = [inward(u, w), inward(w, u)];
 const corners = [[-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh]];
@@ -5246,7 +5243,7 @@ out.push({ kind: 'side', i, text, at: sideLabelPoint(vertices, i, gap) });
 }
 if (labels === 'angles' || labels === 'both') {
 const texts = [0, 1, 2].map((i) => formatDeg(m.shownDeg[i]));
-const points = [0, 1, 2].map((i) => insideLabelPoint(vertices, i, { radius: (arcs || (square && m.rightAt === i)) ? radius : 0, fontSize: labelSize, text: texts[i] }));
+const points = [0, 1, 2].map((i) => insideLabelPoint(vertices, i, { radius: (arcs || (square && m.rightAt === i)) ? radius : 0, fontSize: labelSize, text: texts[i], line: stroke + 3, arc: stroke }));
 for (let i = 0; i < 3; i += 1) {
 if (!boxInTriangle(vertices, points[i], texts[i].length * labelSize * 0.29 + 2, labelSize * 0.5)) points[i] = outsideLabelPoint(vertices, i, texts[i], labelSize);
 }
@@ -5332,73 +5329,9 @@ return { svg, vertices, measured: drawn.measured, scale };
 }
 return { insideLabelPoint, CARD_ARC_RADIUS, drawTriangleGroup, placeSpec, fitScale, fitRow, buildTriangleFigure };
 });
-__define('js/learning/drafting-pen.js', function () {
-const { svgEl, fmt } = __require('js/learning/triangle-draw.js');
-const TILT = 32;
-const FLATTEST = 78;
-const LENGTH = 166;
-const INK = '#10245a';
-const OUTLINE = 'M0 0 L-12 -34 L-12 -158 Q-12 -164 -6 -164 L6 -164 Q12 -164 12 -158 L12 -34 Z';
-function pencilArt() {
-const art = svgEl('g', { class: 'ws-pen__art', transform: `rotate(${TILT})` });
-art.append(
-svgEl('path', { d: 'M-4.5 -11 L-12 -34 L-12 -38 L12 -38 L12 -34 L4.5 -11 Z', fill: '#f3c98f' }),
-svgEl('path', { d: 'M0 0 L-4.5 -11 L4.5 -11 Z', fill: '#f4f8ff' }),
-svgEl('path', { d: 'M-12 -34 Q-8 -42 -4 -34 L-4 -128 L-12 -128 Z', fill: '#ffd95a' }),
-svgEl('path', { d: 'M-4 -34 Q0 -42 4 -34 L4 -128 L-4 -128 Z', fill: '#f7bd1a' }),
-svgEl('path', { d: 'M4 -34 Q8 -42 12 -34 L12 -128 L4 -128 Z', fill: '#df980b' }),
-svgEl('rect', { x: -10.5, y: -124, width: 3, height: 80, rx: 1.5, fill: '#fff', opacity: 0.55 }),
-svgEl('rect', { x: -12, y: -146, width: 24, height: 18, fill: '#1d3b78' }),
-svgEl('rect', { x: -12, y: -141, width: 24, height: 2.5, fill: '#f2c230' }),
-svgEl('rect', { x: -12, y: -134.5, width: 24, height: 2.5, fill: '#f2c230' }),
-svgEl('path', { d: 'M-12 -146 L-12 -158 Q-12 -164 -6 -164 L6 -164 Q12 -164 12 -158 L12 -146 Z', fill: '#ef7f86' }),
-svgEl('path', { d: OUTLINE, fill: 'none', stroke: INK, 'stroke-width': 2.6, 'stroke-linejoin': 'round' }),
-svgEl('path', { d: 'M-4.5 -11 L4.5 -11 M-12 -128 L12 -128 M-12 -146 L12 -146', fill: 'none', stroke: INK, 'stroke-width': 1.6 }),
-);
-return art;
-}
-function createDraftingPen(parent, { reduced = () => false, avoid = () => null } = {}) {
-const el = svgEl('g', { class: 'ws-pen', 'aria-hidden': 'true' });
-const lift = svgEl('g', { class: 'ws-pen__lift' });
-const shadow = svgEl('path', { d: OUTLINE, transform: `translate(9 10) rotate(${TILT})`, fill: 'rgba(8, 24, 60, 0.28)' });
-const art = pencilArt();
-lift.append(shadow, art);
-el.appendChild(lift);
-let tilt = TILT;
-function leanFor(x, y, scale) {
-const box = avoid();
-const m = parent.getScreenCTM?.();
-if (!box || !m) return TILT;
-const tipY = m.b * x + m.d * y + m.f;
-const length = LENGTH * scale * Math.hypot(m.a, m.b);
-const room = tipY - (box.bottom + 24);
-const cos = Math.min(Math.cos((TILT * Math.PI) / 180), Math.max(Math.cos((FLATTEST * Math.PI) / 180), room / Math.max(1, length)));
-return (Math.acos(cos) * 180) / Math.PI;
-}
-return {
-moveTo(x, y, scale = 1) {
-el.setAttribute('transform', `translate(${fmt(x)} ${fmt(y)}) scale(${scale.toFixed(3)})`);
-const next = leanFor(x, y, scale);
-if (Math.abs(next - tilt) > 0.5) {
-tilt = next;
-art.setAttribute('transform', `rotate(${fmt(tilt)})`);
-shadow.setAttribute('transform', `translate(9 10) rotate(${fmt(tilt)})`);
-}
-},
-show() {
-if (reduced()) return;
-if (el.parentNode !== parent) parent.appendChild(el);
-el.classList.add('is-on');
-},
-hide() { el.classList.remove('is-on'); },
-};
-}
-return { createDraftingPen };
-});
 __define('js/learning/workshop-widgets.js', function () {
 const { buildTriangleFigure, CARD_ARC_RADIUS } = __require('js/learning/triangle-figure.js');
 const { svgEl } = __require('js/learning/triangle-draw.js');
-const { createDraftingPen } = __require('js/learning/drafting-pen.js');
 const { playClassAnimation, prefersReducedMotion } = __require('js/core/motion.js');
 const WIDGET_IMAGES = ['btn-uiPrimary', 'btn-uiNav', 'btn-uiSuccess', 'btn-uiDanger', 'sort-bin-orange-v2', 'tape-case']
 .map((name) => `assets/images/workshop/${name}.webp`);
@@ -5444,7 +5377,7 @@ const k = h.width / (host.offsetWidth || 1) || 1;
 const r = el.getBoundingClientRect();
 return { left: (r.left - h.left) / k, top: (r.top - h.top) / k, width: r.width / k, height: r.height / k, cx: (r.left + r.width / 2 - h.left) / k, cy: (r.top + r.height / 2 - h.top) / k };
 }
-function flipFrom(el, before, ms = 620) {
+function flipFrom(el, before, ms = 620, easing = 'cubic-bezier(0.22, 0.9, 0.3, 1)') {
 if (reduced() || !el.animate) return Promise.resolve();
 const after = el.getBoundingClientRect();
 const host = el.offsetParent ?? el.parentElement;
@@ -5452,7 +5385,7 @@ const k = host ? host.getBoundingClientRect().width / (host.offsetWidth || 1) ||
 const dx = (before.left - after.left) / k;
 const dy = (before.top - after.top) / k;
 if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return Promise.resolve();
-const anim = el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }], { duration: ms, easing: 'cubic-bezier(0.22, 0.9, 0.3, 1)' });
+const anim = el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }], { duration: ms, easing });
 return anim.finished.catch(() => {});
 }
 async function jumpFrom(el, before, ms = 720) {
@@ -5602,12 +5535,12 @@ dock.appendChild(tag);
 enter(tag, 'is-entering', 420);
 return tag;
 },
-async moveTo(next, { row = false, ms = 760 } = {}) {
+async moveTo(next, { row = false, ms = 760, easing } = {}) {
 const tags = [...dock.children];
 const before = tags.map((t) => t.getBoundingClientRect());
 place(dock, next);
 dock.classList.toggle('ws-dock--row', row);
-await Promise.all(tags.map((t, i) => flipFrom(t, before[i], ms)));
+await Promise.all(tags.map((t, i) => flipFrom(t, before[i], ms, easing)));
 },
 pulse(i) { const tag = dock.children[i]; return tag ? playClassAnimation(tag, 'is-pulse', 700) : Promise.resolve(); },
 remove: () => leave(dock),
@@ -6259,40 +6192,6 @@ overlayEl.appendChild(svg);
 const toOverlay = ([x, y]) => [view.tx + x * view.s, view.ty + y * view.s];
 const wait = (ms) => new Promise((r) => setTimeout(r, reduced() ? 0 : ms));
 const setNode = (name) => nodeEls[name].classList.add('is-set');
-const banner = () => svg.closest('.workshop')?.querySelector('.ws-narration:not([hidden])')?.getBoundingClientRect() ?? null;
-const pen = createDraftingPen(svg, { reduced, avoid: banner });
-const follow = { piece: null, at: null, raf: 0, last: 0, liftTimer: 0 };
-function tipOf(p) {
-const left = parseFloat(getComputedStyle(p.line).strokeDashoffset) || 0;
-const t = Math.min(1, Math.max(0, 1 - left / p.length));
-const [a, b] = p.ends.map(V);
-return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-}
-function followFrame(now) {
-const target = tipOf(follow.piece);
-const k = Math.min(1, (now - follow.last) / 45);
-follow.last = now;
-follow.at = follow.at ? follow.at.map((v, i) => v + (target[i] - v) * k) : target;
-pen.moveTo(follow.at[0], follow.at[1], 1 / view.s);
-follow.raf = requestAnimationFrame(followFrame);
-}
-function penOnto(p) {
-clearTimeout(follow.liftTimer);
-follow.piece = p;
-if (!follow.raf) {
-follow.last = performance.now();
-follow.at = null;
-followFrame(follow.last);
-pen.show();
-}
-}
-function penOff() {
-clearTimeout(follow.liftTimer);
-follow.liftTimer = setTimeout(() => {
-pen.hide();
-setTimeout(() => { if (!svg.querySelector('.ws-pen.is-on')) { cancelAnimationFrame(follow.raf); follow.raf = 0; } }, 260);
-}, 220);
-}
 async function pencil(list, { audio, ms }) {
 const todo = list.filter((p) => !p.drawn);
 for (const p of todo) {
@@ -6301,12 +6200,10 @@ p.line.style.opacity = '';
 p.ends.forEach(setNode);
 if (reduced()) { p.line.style.strokeDashoffset = '0'; continue; }
 p.line.animate([{ strokeDashoffset: p.length }, { strokeDashoffset: 0 }], { duration: ms * 1.6, easing: 'ease-in-out', fill: 'forwards' });
-penOnto(p);
 audio?.play('pencil', { seconds: ms / 1000 });
 await wait(ms);
 }
 await wait(todo.length ? ms * 1.6 : 0);
-if (todo.length) penOff();
 for (const p of todo) { p.line.style.strokeDasharray = ''; p.line.style.strokeDashoffset = ''; p.line.getAnimations?.().forEach((a) => a.cancel()); }
 if ([...pieces.values()].every((p) => p.drawn)) svg.classList.add('is-drawn');
 }
@@ -6585,6 +6482,69 @@ remove() { this.stop(); root.remove(); },
 }
 return { WIDGET_IMAGES, holdWidgetImages, createPillButton, createBadge, createOptions, createTagDock, createMultiGrid, DECK, deckPose, deckTransform, deckBox, sortLayout, aimTray, createSortBoard, createLabelBoard, BRIDGE_PLAN, createBridgeDrawing, pairCorners, createRecapBoard, createGhostHand };
 });
+__define('js/learning/drafting-pen.js', function () {
+const { svgEl, fmt } = __require('js/learning/triangle-draw.js');
+const TILT = 32;
+const FLATTEST = 78;
+const LENGTH = 166;
+const INK = '#10245a';
+const OUTLINE = 'M0 0 L-12 -34 L-12 -158 Q-12 -164 -6 -164 L6 -164 Q12 -164 12 -158 L12 -34 Z';
+function pencilArt() {
+const art = svgEl('g', { class: 'ws-pen__art', transform: `rotate(${TILT})` });
+art.append(
+svgEl('path', { d: 'M-4.5 -11 L-12 -34 L-12 -38 L12 -38 L12 -34 L4.5 -11 Z', fill: '#f3c98f' }),
+svgEl('path', { d: 'M0 0 L-4.5 -11 L4.5 -11 Z', fill: '#f4f8ff' }),
+svgEl('path', { d: 'M-12 -34 Q-8 -42 -4 -34 L-4 -128 L-12 -128 Z', fill: '#ffd95a' }),
+svgEl('path', { d: 'M-4 -34 Q0 -42 4 -34 L4 -128 L-4 -128 Z', fill: '#f7bd1a' }),
+svgEl('path', { d: 'M4 -34 Q8 -42 12 -34 L12 -128 L4 -128 Z', fill: '#df980b' }),
+svgEl('rect', { x: -10.5, y: -124, width: 3, height: 80, rx: 1.5, fill: '#fff', opacity: 0.55 }),
+svgEl('rect', { x: -12, y: -146, width: 24, height: 18, fill: '#1d3b78' }),
+svgEl('rect', { x: -12, y: -141, width: 24, height: 2.5, fill: '#f2c230' }),
+svgEl('rect', { x: -12, y: -134.5, width: 24, height: 2.5, fill: '#f2c230' }),
+svgEl('path', { d: 'M-12 -146 L-12 -158 Q-12 -164 -6 -164 L6 -164 Q12 -164 12 -158 L12 -146 Z', fill: '#ef7f86' }),
+svgEl('path', { d: OUTLINE, fill: 'none', stroke: INK, 'stroke-width': 2.6, 'stroke-linejoin': 'round' }),
+svgEl('path', { d: 'M-4.5 -11 L4.5 -11 M-12 -128 L12 -128 M-12 -146 L12 -146', fill: 'none', stroke: INK, 'stroke-width': 1.6 }),
+);
+return art;
+}
+function createDraftingPen(parent, { reduced = () => false, avoid = () => null } = {}) {
+const el = svgEl('g', { class: 'ws-pen', 'aria-hidden': 'true' });
+const lift = svgEl('g', { class: 'ws-pen__lift' });
+const shadow = svgEl('path', { d: OUTLINE, transform: `translate(9 10) rotate(${TILT})`, fill: 'rgba(8, 24, 60, 0.28)' });
+const art = pencilArt();
+lift.append(shadow, art);
+el.appendChild(lift);
+let tilt = TILT;
+function leanFor(x, y, scale) {
+const box = avoid();
+const m = parent.getScreenCTM?.();
+if (!box || !m) return TILT;
+const tipY = m.b * x + m.d * y + m.f;
+const length = LENGTH * scale * Math.hypot(m.a, m.b);
+const room = tipY - (box.bottom + 24);
+const cos = Math.min(Math.cos((TILT * Math.PI) / 180), Math.max(Math.cos((FLATTEST * Math.PI) / 180), room / Math.max(1, length)));
+return (Math.acos(cos) * 180) / Math.PI;
+}
+return {
+moveTo(x, y, scale = 1) {
+el.setAttribute('transform', `translate(${fmt(x)} ${fmt(y)}) scale(${scale.toFixed(3)})`);
+const next = leanFor(x, y, scale);
+if (Math.abs(next - tilt) > 0.5) {
+tilt = next;
+art.setAttribute('transform', `rotate(${fmt(tilt)})`);
+shadow.setAttribute('transform', `translate(9 10) rotate(${fmt(tilt)})`);
+}
+},
+show() {
+if (reduced()) return;
+if (el.parentNode !== parent) parent.appendChild(el);
+el.classList.add('is-on');
+},
+hide() { el.classList.remove('is-on'); },
+};
+}
+return { createDraftingPen };
+});
 __define('js/learning/triangle-canvas.js', function () {
 const { measure, formatDeg, constrainVertex, snapVertex, goalMet, solutionFor, vec, PX_PER_CM } = __require('js/learning/triangle-model.js');
 const { svgEl, fmt, sideLabelPoint, arcPath, squarePoints, tickSegment, cornerFrame, outwardNormal, centroid, valueHues } = __require('js/learning/triangle-draw.js');
@@ -6597,9 +6557,9 @@ const CORNER_RADIUS = 70;
 const TRACE_SIDE_MS = 600;
 const TRACE_CORNER_MS = 500;
 const SQUARE = CORNER_RADIUS * 0.72;
-const ANGLE_FONT = 30;
+const ANGLE_FONT = 32;
 const OVERSHOOT = 26;
-const DIM = Object.freeze({ gap: 8, halfHeight: 19, head: 13, headHalf: 4.5, extFrom: 9, extPast: 9 });
+const DIM = Object.freeze({ offset: 20, head: 12, headHalf: 4, extFrom: 8, extPast: 7 });
 const normaliseSet = (value) => (value === true ? [0, 1, 2] : Array.isArray(value) ? value : []);
 let clipCount = 0;
 function createTriangleCanvas({ host, width, height, audio }) {
@@ -6719,17 +6679,13 @@ function wedgePath(pts, i, radius = CORNER_RADIUS, fraction = 1) {
 const v = pts[i];
 return `M ${fmt(v[0])} ${fmt(v[1])} L ${arcPath(pts, i, radius, fraction).slice(2)} Z`;
 }
-function drawDimension(label, a, b, normal, centre, halfWidth) {
+function drawDimension(label, a, b, normal) {
 const along = vec.unit(vec.sub(b, a));
 const length = vec.length(vec.sub(b, a));
-const offset = vec.dot(vec.sub(centre, a), normal);
+const offset = DIM.offset;
 const start = vec.add(a, vec.mul(normal, offset));
 const at = (t) => vec.add(start, vec.mul(along, t));
-const mid = vec.dot(vec.sub(centre, start), along);
-const reach = Math.min(halfWidth / Math.max(1e-3, Math.abs(along[0])), DIM.halfHeight / Math.max(1e-3, Math.abs(along[1]))) + DIM.gap;
-const pieces = [];
-if (mid - reach > DIM.head + 4) pieces.push([at(0), at(mid - reach)]);
-if (mid + reach < length - DIM.head - 4) pieces.push([at(mid + reach), at(length)]);
+const pieces = length > 2 * DIM.head + 8 ? [[at(0), at(length)]] : [];
 label.line.setAttribute('d', pieces.map(([p, q]) => `M ${fmt(p[0])} ${fmt(p[1])} L ${fmt(q[0])} ${fmt(q[1])}`).join(' '));
 const ext = (p) => {
 const from = vec.add(p, vec.mul(normal, DIM.extFrom));
@@ -6801,7 +6757,7 @@ const [px, py] = sideLabelPoint(points, i, gap);
 const sx = px + normal[0] * half;
 const sy = py;
 l.text.setAttribute('x', fmt(sx)); l.text.setAttribute('y', fmt(sy)); l.text.style.transformOrigin = `${fmt(sx)}px ${fmt(sy)}px`;
-drawDimension(l, points[i], points[(i + 1) % 3], normal, [sx, sy], half);
+drawDimension(l, points[i], points[(i + 1) % 3], normal);
 setHidden(l.group, !inSet(visible.sideLabels, i));
 }
 tri.dataset.bySides = measured.bySides;
@@ -7708,7 +7664,10 @@ const keepable = screen.keep && shown && (screen.requires ? classificationOf(scr
 if (keepable) {
 prepared = 'kept';
 canvas.setVisible(startVisibility(screen), { merge: false });
-await canvas.moveCamera(cameraFor(room, framed(screen, canvas.points), screen), { duration: 950, signal: signal() });
+const to = cameraFor(room, framed(screen, canvas.points), screen);
+const tagsAlong = screen.kind === 'dualTags' && dock?.tags?.length
+? dock.moveTo(dockSpot(to), { row: true, ms: 950, easing: 'cubic-bezier(0.65, 0, 0.35, 1)' }) : null;
+await Promise.all([canvas.moveCamera(to, { duration: 950, signal: signal() }), tagsAlong]);
 return;
 }
 if (shown || canvas.figures.length) {
@@ -7754,6 +7713,12 @@ resolveNext = null;
 setState('TRANSITIONING');
 }
 const belowLabels = (gap = 34) => Math.round(66 * (canvas.camera?.k ?? 1) + gap);
+function dockSpot(cam = canvas.camera) {
+const pts = canvas.points.map((p) => [p[0] * cam.k + cam.tx, p[1] * cam.k + cam.ty]);
+const xs = pts.map((p) => p[0]);
+const bottom = Math.max(...pts.map((p) => p[1]));
+return { left: Math.round((Math.min(...xs) + Math.max(...xs)) / 2), top: Math.round(Math.min(VIEW.height - 58, bottom + 66 * cam.k + 34)) };
+}
 function underTriangle(offset = belowLabels()) {
 const box = viewBox();
 return { left: Math.round(box.cx), top: Math.round(Math.min(box.bottom + offset, VIEW.height - 52)), center: true };
@@ -8046,6 +8011,7 @@ const items = rowItems(screen.figures.map((f) => f.spec), { labels: 'sides', tic
 const drawing = canvas.showFigures(items, { draw: true, signal: signal(), gapMs: 160, speed: 2 });
 await narrate(first, { focus: 'sides' });
 await withSignal(drawing, signal());
+await pause(1400);
 await zoomIntoFigure(0, screen.next.triangle, nextRoom(screen), { next: nextScreen(screen) });
 let marks = null;
 await narrate(second, { focus: 'angles', cues: [{ phrase: 'angles', run: () => { marks = canvas.popQuestionMarks({ signal: signal() }); } }] });
@@ -8142,7 +8108,10 @@ await pulseAnglesInOrder(which.filter((i) => i >= 0));
 };
 const cues = [
 { phrase: screen.cues?.highlight ?? screen.narration.split(' ')[0], run: fire(highlight) },
-{ phrase: screen.cues?.name ?? screen.badge.toLowerCase(), run: () => { live.badge ??= nameTag(screen.badge, screen.tone); } },
+{ phrase: screen.cues?.name ?? screen.badge.toLowerCase(), run: () => {
+if (screen.highlightAngles) canvas.emphasiseSides([0, 1, 2], { together: true });
+live.badge ??= nameTag(screen.badge, screen.tone);
+} },
 ];
 await narrate(screen.narration, { focus: screen.focus, cues });
 live.badge ??= nameTag(screen.badge, screen.tone);
@@ -8428,8 +8397,7 @@ await settle('');
 },
 async dualTags(screen) {
 await ensureDock(screen);
-const box = viewBox();
-await dock.moveTo({ left: Math.round(box.cx), top: Math.round(Math.min(VIEW.height - 58, box.bottom + belowLabels())) }, { row: true });
+await dock.moveTo(dockSpot(), { row: true });
 const m = canvas.measured;
 await narrate(screen.narration, { focus: screen.focus, cues: [
 { phrase: screen.cues.sides, run: () => { canvas.clearEmphasis(); canvas.emphasiseSides(equalSideIndices(), { together: true }); dock.pulse(0); audio.play('bloop'); } },

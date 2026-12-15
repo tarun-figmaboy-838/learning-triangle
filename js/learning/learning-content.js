@@ -16,7 +16,7 @@
 export const LEARNING_COPY = Object.freeze({
   workshopTitle: 'Triangles',
   /** The opening (bug sheet L-01), before the lesson: the operator in his cab on the site, two lines only
-   *  (js/screens/intro-screen.js); the crew's huddle asks the question and ends on "Let's study them on the blueprint."
+   *  (js/screens/intro-screen.js); the crew's huddle asks the question and ends on "No! Let's study them."
    *  (so the sheet adds no line of its own); the blueprint unrolls and the lesson's own L01 follows. */
   intro: Object.freeze([
     "We've got a bridge to build!",
@@ -29,7 +29,7 @@ export const LEARNING_COPY = Object.freeze({
     Object.freeze({ speaker: 'builder', text: "Here's the plan for our bridge, team." }),
     Object.freeze({ speaker: 'left', text: "Wow, it's full of triangles!" }),
     Object.freeze({ speaker: 'right', text: 'Are all the triangles the same?' }),
-    Object.freeze({ speaker: 'builder', text: "No! Let's study them on the blueprint." }),
+    Object.freeze({ speaker: 'builder', text: "No! Let's study them." }),
   ]),
   skip: 'Skip',
   /** The standalone lesson's last word, back on the site (the game goes straight on to the crane instead). */

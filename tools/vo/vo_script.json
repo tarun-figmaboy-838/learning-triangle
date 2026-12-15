@@ -1173,11 +1173,11 @@
  {
   "id": "vo121",
   "speaker": "builder",
-  "line": "No! Let's study them on the blueprint.",
-  "spoken": "No! Let's study them on the blueprint.",
+  "line": "No! Let's study them.",
+  "spoken": "No! Let's study them.",
   "where": [
    "Crew huddle"
   ],
-  "seconds": 3.6
+  "seconds": 2.49
  }
 ]

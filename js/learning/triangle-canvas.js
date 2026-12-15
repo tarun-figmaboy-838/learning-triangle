@@ -24,11 +24,11 @@ const TRACE_SIDE_MS = 600;
 const TRACE_CORNER_MS = 500;
 /** The right-angle square: the same share of the corner as on the card figures. */
 const SQUARE = CORNER_RADIUS * 0.72;
-const ANGLE_FONT = 30;
+const ANGLE_FONT = 32;
 /** How far each side's fine construction line runs on past its corners. */
 const OVERSHOOT = 26;
 /** Dimension lines: the gap kept round the value, arrowheads, and where the extension lines start and stop. */
-const DIM = Object.freeze({ gap: 8, halfHeight: 19, head: 13, headHalf: 4.5, extFrom: 9, extPast: 9 });
+const DIM = Object.freeze({ offset: 20, head: 12, headHalf: 4, extFrom: 8, extPast: 7 });   // offset: the line's distance from its side
 const normaliseSet = (value) => (value === true ? [0, 1, 2] : Array.isArray(value) ? value : []);
 let clipCount = 0;
 
@@ -165,20 +165,18 @@ export function createTriangleCanvas({ host, width, height, audio }) {
   }
 
   /**
-   * A side's dimension line, the way an engineer gives a length: extension lines out from both corners, a fine
-   * line parallel to the side through the value, broken where the value is written, an arrowhead at each end.
+   * A side's dimension line, the way an engineer gives a length: short extension lines out from both corners, a
+   * fine line parallel to the side close beside it, an arrowhead at each end; the value stands just outside it.
+   * (It used to run through the value, far out for an upright side, and the long extension lines back to the
+   * corners boxed the triangle in: user, 15 Dec, "look like triangle drew inside the rectangle".)
    */
-  function drawDimension(label, a, b, normal, centre, halfWidth) {
+  function drawDimension(label, a, b, normal) {
     const along = vec.unit(vec.sub(b, a));
     const length = vec.length(vec.sub(b, a));
-    const offset = vec.dot(vec.sub(centre, a), normal);              // the value's own distance from the side
+    const offset = DIM.offset;
     const start = vec.add(a, vec.mul(normal, offset));
     const at = (t) => vec.add(start, vec.mul(along, t));
-    const mid = vec.dot(vec.sub(centre, start), along);
-    const reach = Math.min(halfWidth / Math.max(1e-3, Math.abs(along[0])), DIM.halfHeight / Math.max(1e-3, Math.abs(along[1]))) + DIM.gap;
-    const pieces = [];
-    if (mid - reach > DIM.head + 4) pieces.push([at(0), at(mid - reach)]);
-    if (mid + reach < length - DIM.head - 4) pieces.push([at(mid + reach), at(length)]);
+    const pieces = length > 2 * DIM.head + 8 ? [[at(0), at(length)]] : [];
     label.line.setAttribute('d', pieces.map(([p, q]) => `M ${fmt(p[0])} ${fmt(p[1])} L ${fmt(q[0])} ${fmt(q[1])}`).join(' '));
     const ext = (p) => {
       const from = vec.add(p, vec.mul(normal, DIM.extFrom));
@@ -258,7 +256,7 @@ export function createTriangleCanvas({ host, width, height, audio }) {
       const sx = px + normal[0] * half;
       const sy = py;
       l.text.setAttribute('x', fmt(sx)); l.text.setAttribute('y', fmt(sy)); l.text.style.transformOrigin = `${fmt(sx)}px ${fmt(sy)}px`;
-      drawDimension(l, points[i], points[(i + 1) % 3], normal, [sx, sy], half);
+      drawDimension(l, points[i], points[(i + 1) % 3], normal);
       setHidden(l.group, !inSet(visible.sideLabels, i));
     }
     tri.dataset.bySides = measured.bySides;
