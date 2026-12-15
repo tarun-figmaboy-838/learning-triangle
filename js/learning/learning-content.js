@@ -24,7 +24,7 @@ export const LEARNING_COPY = Object.freeze({
   ]),
   /** The crew's huddle at the plan table, between the opening and the blueprint (js/learning/crew-huddle.js): who
    *  speaks (builder = yellow hat, centre; left = blue hat; right = red hat) and what, one bubble at a time. Not in
-   *  SPOKEN_LINES: the crew are not the lesson's studio voice, so the lines are shown at a reading pace (no clip). */
+   *  SPOKEN_LINES: tools/vo/clone.py records them itself, each in its speaker's voice (the crewmates are not the beaver). */
   huddle: Object.freeze([
     Object.freeze({ speaker: 'builder', text: "Here's the plan for our bridge, team." }),
     Object.freeze({ speaker: 'left', text: "Wow, it's full of triangles!" }),

@@ -1109,5 +1109,75 @@
    "Triangle workshop"
   ],
   "seconds": 3.64
+ },
+ {
+  "id": "vo115",
+  "speaker": "builder",
+  "line": "We've got a bridge to build!",
+  "spoken": "We've got a bridge to build!",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 1.88
+ },
+ {
+  "id": "vo116",
+  "speaker": "builder",
+  "line": "We'll use these triangular frames to build it.",
+  "spoken": "We'll use these triangular frames to build it.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 4.13
+ },
+ {
+  "id": "vo117",
+  "speaker": "builder",
+  "line": "Great work! Now you can tell every triangle apart.",
+  "spoken": "Great work! Now you can tell every triangle apart.",
+  "where": [
+   "Triangle workshop"
+  ],
+  "seconds": 4.83
+ },
+ {
+  "id": "vo118",
+  "speaker": "builder",
+  "line": "Here's the plan for our bridge, team.",
+  "spoken": "Here's the plan for our bridge, team.",
+  "where": [
+   "Crew huddle"
+  ],
+  "seconds": 2.87
+ },
+ {
+  "id": "vo119",
+  "speaker": "left",
+  "line": "Wow, it's full of triangles!",
+  "spoken": "Wow, it's full of triangles!",
+  "where": [
+   "Crew huddle"
+  ],
+  "seconds": 2.78
+ },
+ {
+  "id": "vo120",
+  "speaker": "right",
+  "line": "Are all the triangles the same?",
+  "spoken": "Are all the triangles the same?",
+  "where": [
+   "Crew huddle"
+  ],
+  "seconds": 2.14
+ },
+ {
+  "id": "vo121",
+  "speaker": "builder",
+  "line": "No! Let's study them on the blueprint.",
+  "spoken": "No! Let's study them on the blueprint.",
+  "where": [
+   "Crew huddle"
+  ],
+  "seconds": 3.6
  }
 ]

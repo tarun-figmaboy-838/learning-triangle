@@ -234,13 +234,10 @@ test('names are full and exact (QA rows 06, 08, 10, 14, 16, 18)', () => {
 // The opening (I01-I05) and the closing line are new and not recorded yet (python3 tools/vo/record.py, with a
 // Gemini key): until then they are spoken by the device voice. Listed by name so any other gap still fails, and a
 // line recorded but still listed fails too (strike it from here).
-const AWAITING_RECORDING = [...LEARNING_COPY.intro, LEARNING_COPY.done];
-
-test('every spoken line has a recorded clip in the beaver\'s voice (bar the new lines awaiting one)', () => {
-  const missing = SPOKEN_LINES.filter((text) => !VO_LINES[text] && !AWAITING_RECORDING.includes(text));
+test('every spoken line has a recorded clip, the crew huddle\'s lines included', () => {
+  const lines = [...SPOKEN_LINES, ...LEARNING_COPY.huddle.map((line) => line.text)];
+  const missing = lines.filter((text) => !VO_LINES[text]);
   assert.deepEqual(missing, [], `no clip for: ${missing.join(' | ')}`);
-  const recorded = AWAITING_RECORDING.filter((text) => VO_LINES[text]);
-  assert.deepEqual(recorded, [], `recorded now, strike from AWAITING_RECORDING: ${recorded.join(' | ')}`);
 });
 
 test('a drag start never already satisfies its goal (nothing is given away)', () => {

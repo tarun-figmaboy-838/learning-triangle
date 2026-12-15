@@ -77,4 +77,11 @@ export const VO_LINES = {
   "I moved this vertex until one corner became a square corner.": { id: "vo112", file: "vo112.m4a", ogg: "vo112.ogg", seconds: 4.54, speaker: "builder" },
   "I moved this vertex until one corner opened wider than 90°.": { id: "vo113", file: "vo113.m4a", ogg: "vo113.ogg", seconds: 5.57, speaker: "builder" },
   "One 90° angle makes it right-angled.": { id: "vo114", file: "vo114.m4a", ogg: "vo114.ogg", seconds: 3.64, speaker: "builder" },
+  "We've got a bridge to build!": { id: "vo115", file: "vo115.m4a", ogg: "vo115.ogg", seconds: 1.88, speaker: "builder" },
+  "We'll use these triangular frames to build it.": { id: "vo116", file: "vo116.m4a", ogg: "vo116.ogg", seconds: 4.13, speaker: "builder" },
+  "Great work! Now you can tell every triangle apart.": { id: "vo117", file: "vo117.m4a", ogg: "vo117.ogg", seconds: 4.83, speaker: "builder" },
+  "Here's the plan for our bridge, team.": { id: "vo118", file: "vo118.m4a", ogg: "vo118.ogg", seconds: 2.87, speaker: "builder" },
+  "Wow, it's full of triangles!": { id: "vo119", file: "vo119.m4a", ogg: "vo119.ogg", seconds: 2.78, speaker: "left" },
+  "Are all the triangles the same?": { id: "vo120", file: "vo120.m4a", ogg: "vo120.ogg", seconds: 2.14, speaker: "right" },
+  "No! Let's study them on the blueprint.": { id: "vo121", file: "vo121.m4a", ogg: "vo121.ogg", seconds: 3.6, speaker: "builder" },
 };
