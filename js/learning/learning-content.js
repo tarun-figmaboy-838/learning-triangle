@@ -180,7 +180,7 @@ export const LEARNING_SCREENS = Object.freeze([
     narration: 'A triangle with one angle equal to 90° is called a right-angled triangle.', focus: 'right-angled' },
   { id: 'L17', kind: 'drag', triangle: { angles: [55, 90, 35], base: 5 }, keep: true, requires: 'right', goal: 'obtuse', hintVertex: 0,
     show: { angleArcs: true, angleLabels: true, square: true },
-    narration: 'What if one of the angles was obtuse?', instruction: 'Drag any vertex to make any angle obtuse.',
+    narration: 'What if one of the angles were obtuse?', instruction: 'Drag any vertex to make any angle obtuse.',
     success: { narration: 'Great job! That angle is greater than 90°.', praise: 'Great job!' },
     assisted: { explain: 'I moved this vertex until one corner opened wider than 90°.', narration: 'Now one angle is greater than 90°.' } },
   { id: 'L18', kind: 'discover', triangle: { angles: [110, 40, 30], base: 7 }, keep: true, requires: 'obtuse',

@@ -1031,7 +1031,6 @@ const VO_LINES = {
 "What do you notice about the angles?": { id: "vo037", file: "vo037.m4a", ogg: "vo037.ogg", seconds: 2.89, speaker: "builder" },
 "All three angles are less than 90°. So they are acute angles.": { id: "vo038", file: "vo038.m4a", ogg: "vo038.ogg", seconds: 7.07, speaker: "builder" },
 "Can you make one angle exactly 90°?": { id: "vo040", file: "vo040.m4a", ogg: "vo040.ogg", seconds: 4.47, speaker: "builder" },
-"What if one of the angles was obtuse?": { id: "vo042", file: "vo042.m4a", ogg: "vo042.ogg", seconds: 3.27, speaker: "builder" },
 "Drag any vertex to make any angle obtuse.": { id: "vo068", file: "vo068.m4a", ogg: "vo068.ogg", seconds: 3.94, speaker: "builder" },
 "A triangle with one angle greater than 90° is called an obtuse-angled triangle.": { id: "vo043", file: "vo043.m4a", ogg: "vo043.ogg", seconds: 6.85, speaker: "builder" },
 "Which of these are acute-angled triangles?": { id: "vo044", file: "vo044-v2.m4a", ogg: "vo044-v2.ogg", seconds: 3.86, speaker: "builder" },
@@ -1070,13 +1069,13 @@ const VO_LINES = {
 "A triangle which has 3 acute angles is called an acute-angled triangle.": { id: "vo039", file: "vo039-v2.m4a", ogg: "vo039-v2.ogg", seconds: 6.8, speaker: "builder" },
 "Great job! You made a 90° angle.": { id: "vo091", file: "vo091.m4a", ogg: "vo091.ogg", seconds: 3.7, speaker: "builder" },
 "Now one angle is 90°.": { id: "vo092", file: "vo092.m4a", ogg: "vo092.ogg", seconds: 3.27, speaker: "builder" },
-"A triangle with one angle equal to 90° is called a right-angled triangle.": { id: "vo041", file: "vo041.m4a", ogg: "vo041.ogg", seconds: 6.56, speaker: "builder" },
+"A triangle with one angle equal to 90° is called a right-angled triangle.": { id: "vo041", file: "vo041-v2.m4a", ogg: "vo041-v2.ogg", seconds: 6.38, speaker: "builder" },
 "Great job! That angle is greater than 90°.": { id: "vo093", file: "vo093.m4a", ogg: "vo093.ogg", seconds: 4.67, speaker: "builder" },
 "Now one angle is greater than 90°.": { id: "vo094", file: "vo094.m4a", ogg: "vo094.ogg", seconds: 3.89, speaker: "builder" },
 "Based on its angles, a triangle can be acute-angled, right-angled or obtuse-angled.": { id: "vo095", file: "vo095-v2.m4a", ogg: "vo095-v2.ogg", seconds: 7.68, speaker: "builder" },
-"Not quite. An acute-angled triangle has all three angles less than 90°.": { id: "vo097", file: "vo097.m4a", ogg: "vo097.ogg", seconds: 7.09, speaker: "builder" },
+"Not quite. An acute-angled triangle has all three angles less than 90°.": { id: "vo097", file: "vo097-v2.m4a", ogg: "vo097-v2.ogg", seconds: 7.1, speaker: "builder" },
 "Drag any vertex to make this a right-angled triangle.": { id: "vo098", file: "vo098.m4a", ogg: "vo098.ogg", seconds: 5.39, speaker: "builder" },
-"That's correct! A triangle with one 90° angle is a right-angled triangle.": { id: "vo099", file: "vo099.m4a", ogg: "vo099.ogg", seconds: 5.86, speaker: "builder" },
+"That's correct! A triangle with one 90° angle is a right-angled triangle.": { id: "vo099", file: "vo099-v2.m4a", ogg: "vo099-v2.ogg", seconds: 6.6, speaker: "builder" },
 "That's correct! Two sides are equal.": { id: "vo100", file: "vo100.m4a", ogg: "vo100.ogg", seconds: 3.83, speaker: "builder" },
 "That's correct! One angle is 90°.": { id: "vo101", file: "vo101.m4a", ogg: "vo101.ogg", seconds: 4.48, speaker: "builder" },
 "This triangle is both isosceles and right-angled.": { id: "vo050", file: "vo050.m4a", ogg: "vo050.ogg", seconds: 4.8, speaker: "builder" },
@@ -1101,6 +1100,7 @@ const VO_LINES = {
 "Are all the triangles the same?": { id: "vo120", file: "vo120.m4a", ogg: "vo120.ogg", seconds: 2.14, speaker: "right" },
 "No! Let's study them.": { id: "vo121", file: "vo121-v2.m4a", ogg: "vo121-v2.ogg", seconds: 2.49, speaker: "builder" },
 "Drag any vertex to make any angle 90°.": { id: "vo122", file: "vo122.m4a", ogg: "vo122.ogg", seconds: 4.1, speaker: "builder" },
+"What if one of the angles were obtuse?": { id: "vo042", file: "vo042-v2.m4a", ogg: "vo042-v2.ogg", seconds: 2.79, speaker: "builder" },
 };
 return { VO_LINES };
 });
@@ -2168,16 +2168,6 @@ const VO_WORD_TIMES = Object.freeze({
 1828,
 3242
 ],
-"vo042": [
-320,
-479,
-1028,
-1187,
-1346,
-1505,
-1823,
-2222
-],
 "vo068": [
 340,
 511,
@@ -2545,18 +2535,18 @@ const VO_WORD_TIMES = Object.freeze({
 ],
 "vo041": [
 330,
-682,
-1065,
-1407,
-1799,
-2182,
-2906,
-3097,
-4234,
-4566,
-5100,
-5291,
-5867
+688,
+1063,
+1401,
+1589,
+1965,
+2500,
+2838,
+3690,
+4117,
+4683,
+4871,
+5734
 ],
 "vo093": [
 340,
@@ -2593,17 +2583,17 @@ const VO_WORD_TIMES = Object.freeze({
 ],
 "vo097": [
 320,
-715,
+600,
 1740,
-2047,
-3276,
-3941,
-4338,
-4545,
-4752,
-5437,
-5754,
-5961
+2074,
+3222,
+3891,
+4276,
+4490,
+4704,
+5133,
+5558,
+5862
 ],
 "vo098": [
 320,
@@ -2617,18 +2607,18 @@ const VO_WORD_TIMES = Object.freeze({
 4661
 ],
 "vo099": [
-320,
-470,
-1770,
-1967,
-2360,
-2557,
-2753,
-3540,
-3933,
-4230,
-4427,
-5017
+440,
+680,
+1590,
+1923,
+2350,
+2713,
+2927,
+3780,
+4207,
+4570,
+4913,
+5653
 ],
 "vo100": [
 320,
@@ -2854,6 +2844,16 @@ const VO_WORD_TIMES = Object.freeze({
 2013,
 2452,
 2911
+],
+"vo042": [
+320,
+484,
+798,
+962,
+1126,
+1290,
+1618,
+1782
 ]
 });
 return { VO_WORD_TIMES };
@@ -4357,7 +4357,7 @@ badge: SHAPE_NAMES.right, tone: 'right', cues: { highlight: 'one angle equal to 
 narration: 'A triangle with one angle equal to 90° is called a right-angled triangle.', focus: 'right-angled' },
 { id: 'L17', kind: 'drag', triangle: { angles: [55, 90, 35], base: 5 }, keep: true, requires: 'right', goal: 'obtuse', hintVertex: 0,
 show: { angleArcs: true, angleLabels: true, square: true },
-narration: 'What if one of the angles was obtuse?', instruction: 'Drag any vertex to make any angle obtuse.',
+narration: 'What if one of the angles were obtuse?', instruction: 'Drag any vertex to make any angle obtuse.',
 success: { narration: 'Great job! That angle is greater than 90°.', praise: 'Great job!' },
 assisted: { explain: 'I moved this vertex until one corner opened wider than 90°.', narration: 'Now one angle is greater than 90°.' } },
 { id: 'L18', kind: 'discover', triangle: { angles: [110, 40, 30], base: 7 }, keep: true, requires: 'obtuse',

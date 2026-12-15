@@ -384,21 +384,21 @@
   "id": "vo041",
   "speaker": "builder",
   "line": "A triangle with one angle equal to 90° is called a right-angled triangle.",
-  "spoken": "A triangle with one angle equal to 90 degrees is called a right angled triangle.",
+  "spoken": "A triangle with one angle equal to 90 degrees is called a right-angled triangle.",
   "where": [
    "Triangle Workshop L16"
   ],
-  "seconds": 6.56
+  "seconds": 6.69
  },
  {
   "id": "vo042",
   "speaker": "builder",
-  "line": "What if one of the angles was obtuse?",
-  "spoken": "What if one of the angles was obtuse?",
+  "line": "What if one of the angles were obtuse?",
+  "spoken": "What if one of the angles were obtuse?",
   "where": [
    "Triangle Workshop L17"
   ],
-  "seconds": 3.27
+  "seconds": 2.79
  },
  {
   "id": "vo043",
@@ -928,7 +928,7 @@
   "where": [
    "Triangle workshop"
   ],
-  "seconds": 7.09
+  "seconds": 8.31
  },
  {
   "id": "vo098",
@@ -948,7 +948,7 @@
   "where": [
    "Triangle workshop"
   ],
-  "seconds": 5.86
+  "seconds": 6.72
  },
  {
   "id": "vo100",
