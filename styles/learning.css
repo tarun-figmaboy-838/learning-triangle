@@ -107,12 +107,23 @@
 /* ----- The narration strip: the whole line at once, as wide as its words, wrapping when long ----- */
 .ws-narration {
   position: absolute; left: 50%; top: 32px; translate: -50% 0; z-index: 4;
-  width: max-content; max-width: 1360px; padding: 19px 44px 20px; border-radius: 18px; text-align: center;
-  /* A cream plate with a brass rim and navy ink, like the picture cards, so it stands off the blue sheet (user: "the
-     narration box and page both are blue, use colour contrast"). Navy on cream 10.5:1 or more; the keyword's amber 5.2:1 or more. */
-  background: linear-gradient(180deg, #fffbf1 0%, #f5e9cf 100%); color: #16306a;
-  box-shadow: inset 0 0 0 2px #8a5600, inset 0 0 0 7px #e9b23a, inset 0 0 0 9px #fff2c8, 0 10px 18px rgba(8, 24, 52, 0.4);
+  width: max-content; max-width: 1360px; padding: 19px 44px 20px; border-radius: 3px; text-align: center;
+  /* A sheet of tracing paper taped onto the blueprint by its top corners, with the board's own masking tape (option A,
+     user 15 Dec: the narration box did not "compliment the theme"): off-white with a faint drafting grid, navy ink,
+     so it still stands off the blue sheet. Navy on the paper 12:1; the keyword's amber 6.5:1. */
+  background:
+    linear-gradient(rgba(29, 90, 165, 0.07) 1px, transparent 1px) 0 0 / 16px 16px,
+    linear-gradient(90deg, rgba(29, 90, 165, 0.07) 1px, transparent 1px) 0 0 / 16px 16px,
+    #fbf9f1;
+  color: #16306a;
+  box-shadow: 0 1px 3px rgba(8, 24, 52, 0.25), 0 8px 16px rgba(8, 24, 52, 0.3);
 }
+.ws-narration::before, .ws-narration::after {
+  content: ''; position: absolute; top: -12px; width: 88px; height: 26px; pointer-events: none;
+  background: rgba(226, 161, 61, 0.62); box-shadow: 0 1px 2px rgba(30, 20, 8, 0.18); clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 20%, 100% 40%, calc(100% - 4px) 60%, 100% 80%, calc(100% - 4px) 100%, 0 100%, 4px 80%, 0 60%, 4px 40%, 0 20%);
+}
+.ws-narration::before { left: -34px; rotate: -36deg; }
+.ws-narration::after { right: -34px; rotate: 36deg; }
 .ws-narration__text { margin: 0; font-size: 31px; font-weight: 600; line-height: 1.26; letter-spacing: 0.1px; text-wrap: balance; }
 .ws-narration .reveal-line .w { text-shadow: none; }
 .ws-narration .reveal-line .w.key { color: #9a4a00; font-weight: 700; text-shadow: none; }
@@ -181,15 +192,24 @@
 @keyframes ws-rise-in-dim { 0% { opacity: 0; transform: translateY(12px); } 100% { opacity: 0.42; transform: none; } }
 
 /* ----- Name tags, answer tags, praise ----- */
-/* Name plates in the lesson's construction theme, the same plate as a kind's on the recap: plain brass, the name
-   engraved in dark brown, a machined edge, no bolts and no icon; squared corners, so a name never reads as a button. */
+/* A name is a strip of masking tape stuck on the sheet, the name written on it in navy marker (option A, user 15 Dec:
+   "the name tag look button"): flat, torn ends, no gloss, no rim, no rounded pill. The strip is the ::before (its torn
+   ends a clip-path), so the tag's own box, layout and animations are unchanged; its shadow is a filter on the tag, as a
+   clip-path would cut a box-shadow off. Navy on the tape 9:1. The recap's kind plates are the same strip. */
 .ws-badge, .ws-tag {
   position: relative; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; text-align: center;
-  font: 800 32px/1.1 var(--font-display); letter-spacing: 0.3px; color: #3b2200; text-shadow: 0 1px 0 rgba(255, 247, 214, 0.9);
-  padding: 9px 28px 8px; border-radius: 10px;
-  background: linear-gradient(180deg, #ffe7a0 0%, #ffcf4f 45%, #eba51c 100%); border: 2px solid #9c6200;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7), inset 0 -2px 0 rgba(150, 90, 0, 0.4), 0 6px 14px rgba(4, 18, 46, 0.38);
+  font: 800 32px/1.1 var(--font-display); letter-spacing: 0.3px; padding: 9px 28px 8px;
 }
+.ws-badge, .ws-tag, .ws-kind-plate {
+  isolation: isolate; color: #16306a; text-shadow: none; background: none; border: 0; border-radius: 0; box-shadow: none;
+  filter: drop-shadow(0 2px 1.5px rgba(6, 20, 48, 0.35));
+}
+.ws-badge::before, .ws-tag::before, .ws-kind-plate::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: repeating-linear-gradient(90deg, rgba(120, 95, 40, 0.06) 0 2px, transparent 2px 7px), linear-gradient(180deg, #f4e8c1 0%, #ead9a6 100%);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 20%, 100% 40%, calc(100% - 4px) 60%, 100% 80%, calc(100% - 4px) 100%, 0 100%, 4px 80%, 0 60%, 4px 40%, 0 20%);
+}
+.ws-badge, .ws-tag:not(.ws-tag--loose) { rotate: -1deg; }    /* stuck on by hand */
 .ws-badge { position: absolute; pointer-events: none; }
 .ws-badge--centred { translate: -50% 0; }
 .ws-badge.is-entering { animation: ws-plate-in 360ms var(--ease-out) both; }
@@ -475,7 +495,7 @@
 .ws-label-card__slots { display: flex; gap: 18px; margin-top: 4px; }
 /* Where a tag goes: a ghost of a tag, its own size and corners, dashed in the card's ink, no words in it (user, 15 Dec:
    "add ghost placeholder but do not add side and angle word"). It breathes a little while it waits; filled, it goes. */
-.ws-slot { position: relative; display: flex; align-items: center; justify-content: center; width: 232px; height: 54px; border-radius: 10px;
+.ws-slot { position: relative; display: flex; align-items: center; justify-content: center; width: 232px; height: 54px; border-radius: 2px;
   border: 2.5px dashed color-mix(in srgb, var(--bp-line) 55%, transparent); background: color-mix(in srgb, var(--bp-line) 7%, transparent); }
 @supports not (background: color-mix(in srgb, red 50%, transparent)) { .ws-slot { border-color: rgba(22, 48, 106, 0.55); background: rgba(22, 48, 106, 0.07); } }
 .ws-slot:not(.is-filled) { animation: ws-slot-wait 2.4s ease-in-out infinite; }
@@ -483,23 +503,18 @@
 .ws-slot.is-filled { border-color: transparent; background: none; animation: none; }
 @media (prefers-reduced-motion: reduce) { .ws-slot:not(.is-filled) { animation: none; opacity: 1; } }
 .ws-label-tray { position: absolute; left: 50%; top: 544px; translate: -50% 0; display: flex; gap: 26px; }
-/* CFU06: a loose tag is an answer to pick, so it wears the answer pill (gold, the same 3-slice kit); placed in its
-   slot it becomes a name plate, like a picked answer. */
+/* CFU06: a loose tag is the same strip of tape, bigger, to peel off and stick in its place on a card (user 15 Dec:
+   names must not look like buttons); placed in its slot it is a name tag like any other. */
 .ws-tag.ws-tag--loose {
-  isolation: isolate; height: 84px; padding: 0 8px; border-radius: 0; background: none; box-shadow: none;
-  border: 0 solid transparent; border-width: 0 47px; border-image: var(--pill) 0 var(--cap) 0 var(--cap) fill stretch;
-  font: 800 30px/1 var(--font-display); letter-spacing: 0.3px; color: #5a2a00; text-shadow: 0 1px 0 var(--shade);
-  filter: drop-shadow(0 4px 0 var(--drop)); cursor: grab; touch-action: none; transition: transform 90ms, filter 90ms;
-  --pill: url("../assets/images/workshop/btn-uiPrimary.webp"); --cap: 82; --shade: rgba(255, 244, 200, 0.7); --drop: rgba(140, 80, 0, 0.35);
+  height: 66px; padding: 0 34px; font: 800 30px/1 var(--font-display); letter-spacing: 0.3px;
+  cursor: grab; touch-action: none; transition: transform 90ms, filter 90ms;
 }
-.ws-tag--loose::before {
-  content: ''; position: absolute; z-index: -1; pointer-events: none; top: 0; bottom: 0; left: -48px; right: -48px;
-  border-style: solid; border-width: 0 47px; border-image: inherit;
-}
-@media (hover: hover) { .ws-tag--loose:not(.is-dragging):not(.is-selected):hover { transform: translateY(-3px); filter: brightness(1.05) drop-shadow(0 6px 0 var(--drop)); } }
+.ws-tag--loose .ws-pill { display: none; }
+@media (hover: hover) { .ws-tag--loose:not(.is-dragging):not(.is-selected):hover { transform: translateY(-3px); filter: drop-shadow(0 6px 5px rgba(6, 20, 48, 0.32)); } }
 .ws-tag--loose.is-dragging { cursor: grabbing; z-index: 6; position: relative; transform: scale(1.06) rotate(-2deg); filter: drop-shadow(0 16px 14px rgba(0, 20, 60, 0.32)); }
-.ws-tag--loose.is-selected { transform: translateY(-4px) scale(1.04); filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 10px rgba(255, 196, 0, 0.95)) drop-shadow(0 4px 0 var(--drop)); }
-.ws-tag--loose.is-wrong { --shade: rgba(130, 20, 20, 0.5); --drop: rgba(130, 20, 20, 0.35); color: #fff; text-shadow: 0 2px 0 var(--shade); animation: ws-shake 520ms ease-in-out; }
+.ws-tag--loose.is-selected { transform: translateY(-4px) scale(1.04); filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 10px rgba(255, 196, 0, 0.95)) drop-shadow(0 4px 3px rgba(6, 20, 48, 0.3)); }
+.ws-tag--loose.is-wrong { color: #8a1c12; animation: ws-shake 520ms ease-in-out; }
+.ws-tag--loose.is-wrong::before { background: repeating-linear-gradient(90deg, rgba(120, 30, 20, 0.06) 0 2px, transparent 2px 7px), linear-gradient(180deg, #f9d3c9 0%, #f0b9ab 100%); }
 .ws-tag--loose.is-returning { transition: translate 420ms var(--ease-out); }
 .ws-tag.is-placed { cursor: default; font-size: 23px; padding: 6px 20px 5px; }
 .ws-label.is-entering .ws-tag { animation: ws-rise-in 460ms var(--ease-out) both; animation-delay: calc(var(--tags-at, 0ms) + var(--i, 0) * 80ms); }   /* the tags after the cards have landed */
@@ -631,35 +646,37 @@
 .ws-recap-card__figure { flex: none; }
 .ws-recap-card .ws-figure__edge, .ws-recap-card .ws-figure__label { stroke: var(--bp-card); }
 .ws-recap-card__name { font-size: 19px; }
-/* A kind's name plate: plain brass, the name engraved in dark brown, no bolts and no icon. Sized in em, so one plate
-   serves the row cards and the card in focus. */
+/* A kind's name: the same strip of masking tape as every name tag (the tape itself is set with .ws-badge above). Sized
+   in em, so one strip serves the row cards and the card in focus. */
 .ws-kind-plate {
   position: relative; display: inline-flex; align-items: center; white-space: nowrap; box-sizing: border-box;
-  padding: 0.24em 0.8em 0.2em; border: 2px solid #9c6200; border-radius: 0.45em;
-  font-weight: 800; font-family: var(--font-display); line-height: 1.1; letter-spacing: 0.3px; color: #3b2200;
-  text-shadow: 0 1px 0 rgba(255, 247, 214, 0.9);
-  background: linear-gradient(180deg, #ffe7a0 0%, #ffcf4f 45%, #eba51c 100%);
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7), inset 0 -2px 0 rgba(150, 90, 0, 0.4), 0 5px 10px rgba(4, 18, 46, 0.35);
+  padding: 0.26em 0.8em 0.22em;
+  font-weight: 800; font-family: var(--font-display); line-height: 1.1; letter-spacing: 0.3px;
 }
 @keyframes ws-hop { 0%, 100% { transform: none; } 45% { transform: scale(1.06); } }   /* a pop in place, not a hop */
 
-/* ----- Picture cards: cream drafting cards with a brass rim and dark ink, so they stand off the blue sheet (user:
-   "very bluish, make the card different, colour contrast"). The rim is inset shadows (no border): each card's layout
-   and its figure's place are unchanged. Inside a card the ink and value colours turn dark for the light face. ----- */
+/* ----- Picture cards: sheets of tracing paper taped onto the blueprint (option A, user 15 Dec: the cards did not
+   "compliment the theme"): off-white with a faint drafting grid, square-cornered, a strip of the board's own masking
+   tape across the top; no brass rim. They still stand off the blue sheet (user: "very bluish ... colour contrast").
+   The deck's cards (sort) are loose, so untaped. Inside a card the ink and value colours turn dark for the light face. ----- */
 .ws-pick, .ws-sort-card, .ws-label-card, .ws-recap-card, .ws-focus__card {
-  border-radius: 18px;
+  border-radius: 3px;
   background:
-    linear-gradient(rgba(29, 90, 165, 0.08) 1px, transparent 1px) 0 0 / 24px 24px,
-    linear-gradient(90deg, rgba(29, 90, 165, 0.08) 1px, transparent 1px) 0 0 / 24px 24px,
-    linear-gradient(180deg, #fffbf1 0%, #f5e9cf 100%);
-  box-shadow: inset 0 0 0 2px #8a5600, inset 0 0 0 7px #e9b23a, inset 0 0 0 9px #fff2c8;
+    linear-gradient(rgba(29, 90, 165, 0.07) 1px, transparent 1px) 0 0 / 16px 16px,
+    linear-gradient(90deg, rgba(29, 90, 165, 0.07) 1px, transparent 1px) 0 0 / 16px 16px,
+    #fbf9f1;
+  box-shadow: inset 0 0 0 1px rgba(22, 48, 106, 0.14);
+}
+.ws-pick::after, .ws-label-card::after, .ws-recap-card::after, .ws-focus__card::after {
+  content: ''; position: absolute; left: 50%; top: -11px; width: 104px; height: 26px; translate: -50% 0; rotate: -3deg; pointer-events: none;
+  background: rgba(226, 161, 61, 0.62); box-shadow: 0 1px 2px rgba(30, 20, 8, 0.18); clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 20%, 100% 40%, calc(100% - 4px) 60%, 100% 80%, calc(100% - 4px) 100%, 0 100%, 4px 80%, 0 60%, 4px 40%, 0 20%);
 }
 .ws-pick, .ws-sort-card, .ws-label-card, .ws-recap-card, .ws-focus__pane {
-  --bp-line: #16306a; --bp-card: #fbf4e2; --bp-paper-light: #fffaf0; --bp-gold: #b77600;
+  --bp-line: #16306a; --bp-card: #fbf9f1; --bp-paper-light: #fffdf6; --bp-gold: #b77600;
   --bp-hue-0: #08649e; --bp-hue-0-ink: #08649e; --bp-hue-1: #0b7038; --bp-hue-1-ink: #0b7038;   /* each 5.5:1 or more on the */
   --bp-hue-2: #9a4a00; --bp-hue-2-ink: #9a4a00; --bp-obtuse: #b52a22;                            /* cream face (small text) */
 }
-.ws-sort-card.is-sorted { box-shadow: inset 0 0 0 2px #8a5600, inset 0 0 0 5px #e9b23a; }
+.ws-sort-card.is-sorted { box-shadow: inset 0 0 0 2px rgba(22, 48, 106, 0.3); }
 .ws-focus__piece { stroke: #f4f8ff; }            /* the piece flying out onto the plan keeps the plan's white line */
 
 /* ----- The crew's huddle at the plan table (js/learning/crew-huddle.js): one painted scene, animated -----

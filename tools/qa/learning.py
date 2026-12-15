@@ -178,11 +178,10 @@ DESIGN_JS = """
   // 3. readable text: size and contrast against what it sits on
   const lum = (c) => { const m = c.match(/[\\d.]+/g); if (!m) return 1; const [r, g, b] = m.slice(0, 3).map((v) => { v = +v / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-  // The blueprint is blue paper with white lines (styles/learning.css --bp-paper); picture cards are cream drafting
-  // cards (rgb 251 244 226) with dark ink; the sort bins' names sit on a navy plate; the narration box is a cream plate
-  // (its darker foot, rgb 245 233 207, the worst case).
-  // Name plates are brass (the kind plate's mid tone, #ffcf4f).
-  const PLATE = 'rgb(245, 233, 207)', PAPER = 'rgb(29, 90, 165)', LIGHT = 'rgb(251, 244, 226)', NAVY = 'rgb(35, 63, 84)', GOLD = 'rgb(240, 170, 40)', TAG = 'rgb(250, 242, 222)', BRASS = 'rgb(255, 207, 79)';
+  // The blueprint is blue paper with white lines (styles/learning.css --bp-paper); picture cards and the narration box
+  // are tracing paper (rgb 251 249 241, its faint grid lines rgb 237 239 239 the worst case) with dark ink; the sort
+  // bins' names sit on a navy plate. Name tags are strips of masking tape (their darker foot, #ead9a6).
+  const PLATE = 'rgb(237, 239, 239)', PAPER = 'rgb(29, 90, 165)', LIGHT = 'rgb(237, 239, 239)', NAVY = 'rgb(35, 63, 84)', GOLD = 'rgb(240, 170, 40)', TAG = 'rgb(250, 242, 222)', BRASS = 'rgb(234, 217, 166)';
   const textChecks = [
     ['.ws-narration__text .w', PLATE], ['.ws-option:not(.is-selected):not(.is-correct):not(.is-incorrect)', GOLD], ['.ws-badge', BRASS], ['.ws-tag:not(.ws-tag--loose)', BRASS],
     ['.ws-tray__label', NAVY], ['.ws-tri .ws-side-label__text', PAPER], ['.ws-tri .ws-angle__label', PAPER], ['.ws-pick .ws-figure__label', LIGHT], ['.ws-recap-card .ws-figure__label', LIGHT], ['.ws-sort-card .ws-figure__label', LIGHT], ['.ws-label-card .ws-figure__label', LIGHT], ['.ws-example .ws-figure__label', PAPER],
