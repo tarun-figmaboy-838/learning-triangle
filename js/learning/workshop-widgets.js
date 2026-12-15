@@ -352,12 +352,12 @@ export function createMultiGrid({ overlayEl, cards, audio, onChange }) {
 /* ---------- Sorting: a dating-app deck, swiped card by card: left, down or right into the trays round it ---------- */
 
 /**
- * The deck (overlay px): a tall card in the middle, the next two fanned out behind it (each a little lower, smaller
- * and turned the other way, like a hand of cards), the rest waiting unseen. One place for these numbers: the cards'
- * --deck transform and the tests both read them from here.
+ * The deck (overlay px): one tall card in the middle, the rest waiting unseen (user, 15 Dec: one card at a time, no
+ * pile behind it); the next card comes up from just behind (`under`, a little lower and smaller) as the top one is
+ * sorted. One place for these numbers: the cards' --deck transform and the tests both read them from here.
  */
 export const DECK = Object.freeze({
-  width: 380, height: 432, top: 8, shown: 3,
+  width: 380, height: 432, top: 8, shown: 1,
   under: Object.freeze([
     Object.freeze({ y: 0, scale: 1, turn: 0 }),
     Object.freeze({ y: 6, scale: 0.97, turn: -5 }),
@@ -621,7 +621,7 @@ export function createSortBoard({ overlayEl, cards, bins, audio, onDrop, onAllSo
     next.classList.add('is-following');
     next.style.setProperty('--deck', deckTransform(deckPose(1 - p)));
   }
-  /** Lays the waiting cards in the deck: the top one in full, the next two fanned out behind it, the rest unseen. */
+  /** Lays the waiting cards in the deck: the top one in full, the rest unseen behind it (DECK.shown). */
   function restack() {
     waiting().forEach((card, depth) => {
       const node = cardEl(card.id);

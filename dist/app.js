@@ -5651,7 +5651,7 @@ remove: () => leave(root),
 };
 }
 const DECK = Object.freeze({
-width: 380, height: 432, top: 8, shown: 3,
+width: 380, height: 432, top: 8, shown: 1,
 under: Object.freeze([
 Object.freeze({ y: 0, scale: 1, turn: 0 }),
 Object.freeze({ y: 6, scale: 0.97, turn: -5 }),
