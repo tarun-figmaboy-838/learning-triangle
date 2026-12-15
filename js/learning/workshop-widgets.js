@@ -545,6 +545,11 @@ export function createSortBoard({ overlayEl, cards, bins, audio, onDrop, onAllSo
     return event.clientX > b.left && event.clientX < b.right && event.clientY > b.top - 30 && event.clientY < b.bottom;
   }) ?? null;
 
+  // One scale for the whole deck: the largest at which every card's triangle fits. Lengths then read true from card
+  // to card (a 4 cm side is drawn shorter than a 6 cm one), so two triangles of one shape (the 6-6-6 and 4-4-4
+  // equilaterals) never come out as the same picture, as they did when each card filled itself.
+  const FIGURE = { width: CARD.width - 52, height: CARD.height - 48, pad: 6, labels: 'sides', ticks: true, stroke: 5.5, labelSize: 27 };
+  const deckScale = Math.min(...cards.map((card) => buildTriangleFigure(card.spec, FIGURE).scale));
   const cardEls = cards.map((card, index) => {
     const node = element('button', 'ws-sort-card ws-interactive', '<span class="ws-sort-card__stamp" aria-hidden="true"></span>');
     node.type = 'button';
@@ -552,7 +557,7 @@ export function createSortBoard({ overlayEl, cards, bins, audio, onDrop, onAllSo
     // Dealt bottom card first, so the top card lands last, on the top.
     node.style.setProperty('--i', String(cards.length - 1 - index));
     node.setAttribute('aria-label', `Triangle ${card.id}`);
-    const figure = buildTriangleFigure(card.spec, { width: CARD.width - 52, height: CARD.height - 48, pad: 6, labels: 'sides', ticks: true, stroke: 5.5, labelSize: 27 });
+    const figure = buildTriangleFigure(card.spec, { ...FIGURE, maxScale: deckScale });
     node.append(figure.svg);
     place(node, { ...layout.cards[index], ...CARD });
     const stamp = node.querySelector('.ws-sort-card__stamp');

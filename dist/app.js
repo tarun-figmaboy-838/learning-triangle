@@ -5757,13 +5757,15 @@ const trayAtPointer = (event) => trays.find((t) => {
 const b = t.getBoundingClientRect();
 return event.clientX > b.left && event.clientX < b.right && event.clientY > b.top - 30 && event.clientY < b.bottom;
 }) ?? null;
+const FIGURE = { width: CARD.width - 52, height: CARD.height - 48, pad: 6, labels: 'sides', ticks: true, stroke: 5.5, labelSize: 27 };
+const deckScale = Math.min(...cards.map((card) => buildTriangleFigure(card.spec, FIGURE).scale));
 const cardEls = cards.map((card, index) => {
 const node = element('button', 'ws-sort-card ws-interactive', '<span class="ws-sort-card__stamp" aria-hidden="true"></span>');
 node.type = 'button';
 node.dataset.card = card.id;
 node.style.setProperty('--i', String(cards.length - 1 - index));
 node.setAttribute('aria-label', `Triangle ${card.id}`);
-const figure = buildTriangleFigure(card.spec, { width: CARD.width - 52, height: CARD.height - 48, pad: 6, labels: 'sides', ticks: true, stroke: 5.5, labelSize: 27 });
+const figure = buildTriangleFigure(card.spec, { ...FIGURE, maxScale: deckScale });
 node.append(figure.svg);
 place(node, { ...layout.cards[index], ...CARD });
 const stamp = node.querySelector('.ws-sort-card__stamp');
